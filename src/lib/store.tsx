@@ -2,49 +2,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import type { Profil } from './nutrition';
-import type { Lieu, Niveau } from './training';
+import { DONNEES_VIDES, type BilanEnregistre, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
 
-export interface ProfilComplet extends Profil {
-  niveauSport: Niveau;
-  lieuSport: Lieu;
-  joursSport: number;
-  debutProgramme: string; // ISO date
-}
-
-export interface Repas {
-  id: string;
-  date: string; // YYYY-MM-DD
-  moment: 'petit-dej' | 'dejeuner' | 'diner' | 'collation' | 'boisson';
-  nom: string;
-  kcal: number;
-  proteinesG: number;
-  lipidesG: number;
-  glucidesG: number;
-}
-
-export interface Pesee {
-  date: string; // YYYY-MM-DD
-  poidsKg: number;
-}
-
-export interface BilanEnregistre {
-  date: string;
-  kcalAvant: number;
-  kcalApres: number;
-  perteKg: number | null;
-}
-
-interface Donnees {
-  profil: ProfilComplet | null;
-  repas: Repas[];
-  pesees: Pesee[];
-  bilans: BilanEnregistre[];
-  seancesFaites: string[]; // clés « début du cycle:semaine:séance »
-  eauMl: Record<string, number>; // eau bue par jour (YYYY-MM-DD → ml)
-  pas: Record<string, number>; // pas par jour lus dans Health Connect
-  santeConnectee: boolean;
-}
+export type { BilanEnregistre, Donnees, Pesee, ProfilComplet, Repas } from './donnees';
 
 interface Store extends Donnees {
   pret: boolean;
@@ -59,12 +19,15 @@ interface Store extends Donnees {
   definirSanteConnectee: (v: boolean) => void;
   /** Ajoute les pesées venues d'une balance connectée, sans écraser celles notées à la main. */
   importerPesees: (p: Pesee[]) => void;
+  /** Remplace toutes les données par celles d'une sauvegarde (déjà vérifiée). */
+  restaurer: (d: Donnees) => void;
+  /** Note la date de la dernière sauvegarde exportée. */
+  noterSauvegarde: (date: string) => void;
 }
 
 export const cleSeance = (debutProgramme: string, semaine: number, seance: number) => `${debutProgramme}:${semaine}:${seance}`;
 
 const CLE = 'appli-minceur/v1';
-const VIDE: Donnees = { profil: null, repas: [], pesees: [], bilans: [], seancesFaites: [], eauMl: {}, pas: {}, santeConnectee: false };
 const Ctx = createContext<Store | null>(null);
 
 export function aujourdhui(): string {
@@ -75,13 +38,13 @@ export function aujourdhui(): string {
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [donnees, setDonnees] = useState<Donnees>(VIDE);
+  const [donnees, setDonnees] = useState<Donnees>(DONNEES_VIDES);
   const [pret, setPret] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(CLE)
       .then((brut) => {
-        if (brut) setDonnees({ ...VIDE, ...JSON.parse(brut) });
+        if (brut) setDonnees({ ...DONNEES_VIDES, ...JSON.parse(brut) });
       })
       .catch(() => {})
       .finally(() => setPret(true));
@@ -122,6 +85,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const derniere = pesees[pesees.length - 1];
           return { ...d, pesees, profil: d.profil ? { ...d.profil, poidsKg: derniere.poidsKg } : d.profil };
         }),
+      restaurer: (nouvelles) => setDonnees({ ...DONNEES_VIDES, ...nouvelles }),
+      noterSauvegarde: (date) => setDonnees((d) => ({ ...d, derniereSauvegarde: date })),
       basculerSeance: (cle) =>
         setDonnees((d) => ({
           ...d,

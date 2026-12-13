@@ -42,6 +42,11 @@ export default function AujourdhuiScreen() {
           </Texte>
           <Bouton titre="Créer mon profil" onPress={() => router.navigate('/profil')} />
         </Carte>
+        <Carte>
+          <Texte type="gras">Tu avais déjà l’appli sur un autre téléphone ?</Texte>
+          <Texte type="petit">Récupère tout (repas, pesées, profil) avec ton fichier de sauvegarde, en bas de la page Profil.</Texte>
+          <Bouton titre="Restaurer une sauvegarde" secondaire onPress={() => router.navigate('/profil')} />
+        </Carte>
       </Ecran>
     );
   }

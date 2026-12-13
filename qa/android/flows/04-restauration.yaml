@@ -1,0 +1,40 @@
+appId: com.appliminceur.app
+name: 04-restauration
+---
+# Le fichier appli-minceur-sauvegarde-test.json a été copié dans « Téléchargements » avant les tests.
+- tapOn:
+    point: "90%,96%"
+- scrollUntilVisible:
+    element: "Restaurer une sauvegarde"
+    direction: DOWN
+- tapOn: "Restaurer une sauvegarde"
+- waitForAnimationToEnd
+- takeScreenshot: 04-selecteur
+- runFlow:
+    when:
+      notVisible: "appli-minceur-sauvegarde-test.json"
+    commands:
+      - tapOn:
+          id: "com.google.android.documentsui:id/sub_menu_list"
+          optional: true
+      - tapOn:
+          text: "Show roots"
+          optional: true
+      - tapOn:
+          text: "Downloads"
+          optional: true
+      - waitForAnimationToEnd
+      - takeScreenshot: 04-selecteur-telechargements
+- tapOn: "appli-minceur-sauvegarde-test.json"
+- extendedWaitUntil:
+    visible: "Remplacer les données de ce téléphone ?"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Oui, restaurer"
+    direction: DOWN
+- takeScreenshot: 04-confirmation
+- tapOn: "Oui, restaurer"
+- extendedWaitUntil:
+    visible: "Données restaurées.*"
+    timeout: 10000
+- takeScreenshot: 04-restaure
