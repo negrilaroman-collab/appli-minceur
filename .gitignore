@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Sorties des tests Android
+qa-sortie/

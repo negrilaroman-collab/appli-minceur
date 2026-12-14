@@ -1,0 +1,30 @@
+appId: com.appliminceur.app
+name: 06-cle-gemini
+tags:
+  - ia
+---
+# Joué seulement si le secret GEMINI_API_KEY existe sur GitHub. Aucune capture n'est prise pendant que la clé est visible.
+- tapOn:
+    point: "90%,96%"
+- scrollUntilVisible:
+    element: "AIza..."
+    direction: DOWN
+- tapOn: "AIza..."
+- inputText: ${GEMINI_API_KEY}
+- hideKeyboard
+- tapOn: "3. Tester et enregistrer"
+- extendedWaitUntil:
+    visible: "Clé .*"
+    timeout: 30000
+- takeScreenshot: 06-cle-testee
+- tapOn:
+    point: "50%,96%"
+- tapOn: "Écris au coach…"
+- inputText: "Que manger ce soir ?"
+- tapOn: "➤"
+- extendedWaitUntil:
+    visible: "Le coach réfléchit pour toujours"   # n'existe pas : simple attente de 20 s pour la réponse
+    timeout: 20000
+    optional: true
+- hideKeyboard
+- takeScreenshot: 06-coach-reponse

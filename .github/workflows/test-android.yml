@@ -1,0 +1,109 @@
+# Teste la vraie appli Android sur un émulateur (gratuit sur GitHub) et publie les captures d'écran
+# dans la branche « qa-captures » (dossier runs/<numéro>/), pour que Claude puisse les regarder.
+name: Test Android (émulateur)
+
+on:
+  push:
+    branches: ['claude/**']
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: test-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emulateur:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-x86-${{ runner.os }}-${{ hashFiles('package-lock.json', 'app.json') }}
+          restore-keys: gradle-x86-${{ runner.os }}-
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Tests et types
+        run: |
+          npm test
+          npx tsc --noEmit
+
+      - name: Générer le projet Android
+        run: npx expo prebuild --platform android --no-install
+
+      # L'émulateur de GitHub est un PC (x86_64), pas un téléphone (arm64) : on construit pour lui.
+      - name: Construire l'APK pour l'émulateur
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+
+      - name: Activer l'accélération de l'émulateur (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Installer Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Jouer les parcours sur l'émulateur
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash qa/android/lancer.sh android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Masquer la clé Gemini dans les journaux
+        if: always()
+        env:
+          CLE: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          [ -n "$CLE" ] && [ -d qa-sortie ] && grep -rlF "$CLE" qa-sortie | xargs -r sed -i "s|$CLE|[CLE-MASQUEE]|g" || true
+
+      - name: Publier les captures dans la branche qa-captures
+        if: always()
+        run: |
+          [ -d qa-sortie ] || exit 0
+          DOSSIER="runs/${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin qa-captures || true
+          if git rev-parse --verify -q origin/qa-captures >/dev/null; then
+            git worktree add /tmp/qa origin/qa-captures && git -C /tmp/qa checkout -B qa-captures
+          else
+            git worktree add --detach /tmp/qa && git -C /tmp/qa checkout --orphan qa-captures && git -C /tmp/qa rm -rfq .
+          fi
+          mkdir -p "/tmp/qa/$DOSSIER"
+          cp -r qa-sortie/captures qa-sortie/*.txt qa-sortie/*.log qa-sortie/*.xml "/tmp/qa/$DOSSIER/" 2>/dev/null || true
+          printf 'Branche %s, commit %s\n' "$GITHUB_REF_NAME" "$GITHUB_SHA" > "/tmp/qa/$DOSSIER/infos.txt"
+          git -C /tmp/qa add -A
+          git -C /tmp/qa commit -qm "Captures du test Android ${GITHUB_RUN_NUMBER} (${GITHUB_REF_NAME})"
+          git -C /tmp/qa push origin qa-captures

@@ -1,0 +1,20 @@
+appId: com.appliminceur.app
+name: 02-onglets
+---
+# Barre d'onglets en bas : Aujourd'hui, Repas, Coach, Sport, Profil.
+- tapOn:
+    point: "30%,96%"
+- waitForAnimationToEnd
+- takeScreenshot: 02-repas
+- tapOn:
+    point: "50%,96%"
+- waitForAnimationToEnd
+- takeScreenshot: 02-coach
+- tapOn:
+    point: "70%,96%"
+- waitForAnimationToEnd
+- takeScreenshot: 02-sport
+- tapOn:
+    point: "90%,96%"
+- waitForAnimationToEnd
+- takeScreenshot: 02-profil
