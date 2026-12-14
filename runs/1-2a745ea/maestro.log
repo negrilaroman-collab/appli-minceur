@@ -1,0 +1,15 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+
+Requested 1 shards, but it cannot be higher than the number of flows (0). Will use 1 shards instead.
+
+Waiting for flows to complete...
+[Passed] 01-premier-lancement (49s)
+[Passed] 02-onglets (12s)
+[Passed] 03-sauvegarde (21s)
+[Passed] 04-restauration (23s)
+[Passed] 05-apres-restauration (13s)
+
+5/5 Flows Passed in 1m 58s
+
+Résultat Maestro : 0
