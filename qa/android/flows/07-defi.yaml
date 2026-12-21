@@ -7,8 +7,17 @@ name: 07-defi
 - waitForAnimationToEnd
 - tapOn:
     point: "10%,96%"
+# Depuis l'accueil compacté, le défi est rangé dans « Plus » : on ouvre la ligne (sauf si déjà ouverte).
 - scrollUntilVisible:
-    element: "DÉFI ENTRE AMIS"
+    element: "Défi entre amis"
+    direction: DOWN
+- runFlow:
+    when:
+      notVisible: "Envoyer mon score|Défie un ami|Nouveau code reçu.*"
+    commands:
+      - tapOn: "Défi entre amis"
+- scrollUntilVisible:
+    element: "Envoyer mon score"
     direction: DOWN
 - scroll
 - takeScreenshot: 07-defi-carte

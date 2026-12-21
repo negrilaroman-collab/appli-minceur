@@ -1,6 +1,6 @@
 // Carte « Bilan de la semaine » : résumé des 7 derniers jours et ajustement de l'objectif kcal.
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Bouton, C, Carte, Texte } from '@/components/ui';
 import { ajusterObjectif, objectifKcal } from '@/lib/nutrition';
@@ -38,14 +38,30 @@ export function BilanSemaine({ jour }: { jour: string }) {
 
   if (!ouvert) {
     return (
-      <Carte accent={C.orange}>
-        <Texte type="label" couleur={C.orange}>
-          BILAN DE LA SEMAINE
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setOuvert(true)}
+        style={({ pressed }) => ({
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 10,
+          backgroundColor: C.backgroundElement,
+          borderColor: C.orange,
+          borderWidth: 1,
+          borderRadius: 16,
+          paddingHorizontal: 14,
+          paddingVertical: 12,
+          opacity: pressed ? 0.75 : 1,
+        })}>
+        <Texte>📊</Texte>
+        <View style={{ flex: 1 }}>
+          <Texte type="gras">Ton bilan de la semaine est prêt</Texte>
+          <Texte type="petit">1 minute pour voir ta semaine</Texte>
+        </View>
+        <Texte type="gras" couleur={C.orange}>
+          Voir ›
         </Texte>
-        <Texte type="gras">Ton bilan est prêt 📊</Texte>
-        <Texte type="petit">Une minute pour voir ta semaine et ajuster ton objectif si besoin.</Texte>
-        <Bouton titre="Voir mon bilan" couleur={C.orange} onPress={() => setOuvert(true)} />
-      </Carte>
+      </Pressable>
     );
   }
 

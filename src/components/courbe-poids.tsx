@@ -93,7 +93,7 @@ export function CourbePoids({ pesees, cible, aujourdhui }: { pesees: { date: str
         )}
       </View>
       )}
-      <Texte type="petit">Points gris : tes pesées. Ligne verte : ta tendance (moyenne sur 7 jours), qui gomme les variations d’eau d’un jour à l’autre.</Texte>
+      <Texte type="petit">Points : tes pesées. Ligne verte : ta tendance (moyenne 7 jours).</Texte>
     </View>
   );
 }

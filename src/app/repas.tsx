@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
@@ -43,6 +44,16 @@ export default function RepasScreen() {
 
   const auj = aujourdhui();
   const [choisi, setChoisi] = useState<string | null>(null);
+  // Raccourcis de l'accueil (« Repas », « Scanner ») : ouvrent directement le bon mode.
+  const { mode: modeDemande, t } = useLocalSearchParams<{ mode?: Mode; t?: string }>();
+  const [demandeVue, setDemandeVue] = useState<string | undefined>(undefined);
+  if (t !== demandeVue) {
+    setDemandeVue(t);
+    if (modeDemande && ['photo', 'scan', 'texte', 'manuel'].includes(modeDemande)) {
+      setMode(modeDemande);
+      setChoisi(null);
+    }
+  }
   const jour = choisi ?? auj;
   const estAujourdhui = jour === auj;
   const objectifKcal = profil ? objectifMacros(profil).kcal : 2000;
@@ -89,41 +100,46 @@ export default function RepasScreen() {
 
   return (
     <Ecran titre="Repas" sousTitre={`${Math.round(totalJour)} / ${objectifKcal} kcal ${libelleJour}`}>
-      <Carte>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Pressable hitSlop={10} onPress={() => setChoisi(decalerJour(jour, -1))}>
+      {/* Les 7 derniers jours, en petit : on touche un jour pour voir ou compléter ses repas. */}
+      <View style={{ gap: 6 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+          <Pressable accessibilityLabel="Jour précédent" hitSlop={10} onPress={() => setChoisi(decalerJour(jour, -1))} style={{ height: 30, justifyContent: 'center', marginBottom: 17 }}>
             <Texte type="gras" couleur={C.accent}>
-              ‹ Veille
+              ‹
             </Texte>
           </Pressable>
-          <Texte type="gras">{libelleJour.charAt(0).toUpperCase() + libelleJour.slice(1)}</Texte>
-          <Pressable hitSlop={10} disabled={estAujourdhui} onPress={() => setChoisi(decalerJour(jour, 1) >= auj ? null : decalerJour(jour, 1))}>
-            <Texte type="gras" couleur={estAujourdhui ? C.backgroundSelected : C.accent}>
-              Lendemain ›
-            </Texte>
-          </Pressable>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, height: 74 }}>
           {semaine.map((d) => {
             const ratio = Math.min(d.kcal / (objectifKcal * 1.3), 1);
             const selection = d.date === jour;
             return (
-              <Pressable key={d.date} onPress={() => setChoisi(d.date === auj ? null : d.date)} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-                <View style={{ width: '100%', height: 50, justifyContent: 'flex-end', backgroundColor: C.backgroundSelected, borderRadius: 6, overflow: 'hidden', borderWidth: selection ? 2 : 0, borderColor: C.text }}>
+              <Pressable
+                key={d.date}
+                accessibilityLabel={`Voir les repas du ${d.date}`}
+                onPress={() => setChoisi(d.date === auj ? null : d.date)}
+                style={{ flex: 1, alignItems: 'center', gap: 3 }}>
+                <View style={{ width: '100%', height: 30, justifyContent: 'flex-end', backgroundColor: C.backgroundSelected, borderRadius: 5, overflow: 'hidden', borderWidth: selection ? 2 : 0, borderColor: C.text }}>
                   <View style={{ height: `${ratio * 100}%`, backgroundColor: d.kcal > objectifKcal ? C.danger : C.accent }} />
                 </View>
-                <Texte type="petit" couleur={selection ? C.text : C.textSecondary}>
+                <Texte type="petit" style={{ fontSize: 11, lineHeight: 14 }} couleur={selection ? C.text : C.textSecondary}>
                   {new Date(`${d.date}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}
                 </Texte>
               </Pressable>
             );
           })}
         </View>
-        <Texte type="petit">
-          Tes 7 derniers jours (vert : dans l’objectif, rouge : au-dessus). Touche un jour pour voir ses repas{estAujourdhui ? '' : ' ou en ajouter un oublié'}.
-        </Texte>
-        {!estAujourdhui && <Bouton titre="Revenir à aujourd'hui" secondaire onPress={() => setChoisi(null)} />}
-      </Carte>
+        {!estAujourdhui && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+            <Texte type="petit" couleur={C.text} style={{ flex: 1 }}>
+              Tu ajoutes un repas oublié ({libelleJour}).
+            </Texte>
+            <Pressable onPress={() => setChoisi(null)} hitSlop={8}>
+              <Texte type="gras" couleur={C.accent}>
+                Revenir à aujourd’hui
+              </Texte>
+            </Pressable>
+          </View>
+        )}
+      </View>
       <Choix valeur={moment} onChange={setMoment} options={MOMENTS} />
       <Segments
         valeur={mode}
@@ -157,19 +173,6 @@ export default function RepasScreen() {
         </View>
       )}
 
-      {estAujourdhui && (
-        <Pressable
-          onPress={() => setResto(true)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.backgroundElement, borderColor: C.orange, borderWidth: 1, borderRadius: 16, padding: 14 }}>
-          <Texte style={{ fontSize: 26 }}>🍽️</Texte>
-          <View style={{ flex: 1 }}>
-            <Texte type="gras">Au restaurant ?</Texte>
-            <Texte type="petit">Le coach te dit quoi commander selon tes kcal restantes.</Texte>
-          </View>
-          <Texte type="gras" couleur={C.orange}>›</Texte>
-        </Pressable>
-      )}
-      <ModeRestaurant visible={resto} onFermer={() => setResto(false)} />
 
       {mode === 'scan' ? (
         <ScannerProduit onValider={(r) => ajouterRepas({ date: jour, moment, ...r })} />
@@ -193,6 +196,19 @@ export default function RepasScreen() {
           <Bouton titre="Ajouter" onPress={ajouterManuel} />
         </Carte>
       )}
+
+      {estAujourdhui && (
+        <Pressable
+          onPress={() => setResto(true)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.backgroundElement, borderColor: C.orange, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12 }}>
+          <Texte>🍽️</Texte>
+          <Texte type="gras" style={{ flex: 1 }}>
+            Au restaurant ? Le coach t’aide à choisir
+          </Texte>
+          <Texte type="gras" couleur={C.orange}>›</Texte>
+        </Pressable>
+      )}
+      <ModeRestaurant visible={resto} onFermer={() => setResto(false)} />
 
       {MOMENTS.map((m) => {
         const liste = duJour.filter((r) => r.moment === m.valeur);

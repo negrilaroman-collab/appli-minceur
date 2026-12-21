@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
@@ -25,6 +25,16 @@ export default function SportScreen() {
   const [choisie, setChoisie] = useState<number | null>(null);
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [guidee, setGuidee] = useState<number | null>(null);
+  // Bouton « ▶ » de l'accueil : lance directement la séance guidée demandée (semaine en cours).
+  const { seance, t } = useLocalSearchParams<{ seance?: string; t?: string }>();
+  const [demandeVue, setDemandeVue] = useState<string | undefined>(undefined);
+  if (t !== demandeVue) {
+    setDemandeVue(t);
+    if (seance !== undefined) {
+      setChoisie(null);
+      setGuidee(Number(seance));
+    }
+  }
 
   if (!profil) {
     return (

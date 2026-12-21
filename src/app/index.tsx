@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { BilanSemaine } from '@/components/bilan-semaine';
 import { CarteActivite } from '@/components/activite';
@@ -10,7 +10,10 @@ import { CarteDefiAmis } from '@/components/defi-amis';
 import { CartePhotosProgression } from '@/components/photos-progression';
 import { CarteTourTaille } from '@/components/tour-taille';
 import { BandeauMiseAJour, BandeauNouveautes } from '@/components/mise-a-jour';
-import { Anneau, Barre, Bouton, C, Carte, Champ, Ecran, Segments, Texte } from '@/components/ui';
+import { ModeRestaurant } from '@/components/mode-restaurant';
+import { Anneau, Bouton, C, Carte, Champ, Ecran, MiniBarre, Raccourci, Repli, Segments, Texte } from '@/components/ui';
+import { medaille, scoresJours } from '@/lib/defi';
+import { bilanTourTaille } from '@/lib/seance-guidee';
 import { moyenne7Jours, objectifMacros } from '@/lib/nutrition';
 import { aujourdhui, cleSeance, useStore } from '@/lib/store';
 import { dateArrivee, decalerJour, libelleDateArrivee, semainesJusquaCible, serieJours, vitesseHebdo } from '@/lib/suivi';
@@ -31,9 +34,11 @@ function dateLongue(): string {
 }
 
 export default function AujourdhuiScreen() {
-  const { pret, profil, repas, pesees, ajouterPesee, seancesFaites } = useStore();
+  const { pret, profil, repas, pesees, ajouterPesee, seancesFaites, tourTaille } = useStore();
   const [poids, setPoids] = useState('');
   const [joursAvant, setJoursAvant] = useState<'0' | '1' | '2'>('0');
+  const [saisiePoids, setSaisiePoids] = useState(false);
+  const [resto, setResto] = useState(false);
 
   if (!pret) return <Ecran titre="Aujourd'hui">{null}</Ecran>;
 
@@ -79,153 +84,199 @@ export default function AujourdhuiScreen() {
   // Pesée oubliée : on peut la noter pour hier ou avant-hier.
   const datePesee = decalerJour(jour, -Number(joursAvant));
   const peseeExistante = pesees.find((p) => p.date === datePesee);
+  const peseeDuJour = pesees.some((p) => p.date === jour);
   const peser = () => {
     const v = Number(poids.replace(',', '.'));
     if (v >= 35 && v <= 300) {
       ajouterPesee({ date: datePesee, poidsKg: v });
       setPoids('');
       setJoursAvant('0');
+      setSaisiePoids(false);
     } else Alert.alert('Pesée', 'Entre ton poids en kg, par exemple 88,5.');
   };
 
+  const prochaine = semaine.seances.findIndex((_, i) => !seancesFaites.includes(cleSeance(profil.debutProgramme, semaineNum, i)));
+  const ouvrirSeance = () =>
+    prochaine >= 0 && semaine.seances[prochaine].exercices.length > 0
+      ? router.navigate({ pathname: '/sport', params: { seance: String(prochaine), t: String(Date.now()) } })
+      : router.navigate('/sport');
+
+  // Résumés des lignes repliées (pour voir l'essentiel sans ouvrir).
+  const scoreHier = scoresJours(repas, objectif.kcal, decalerJour(jour, -1), 1)[0];
+  const tour = bilanTourTaille(tourTaille ?? []);
+
   return (
-    <Ecran titre="Aujourd'hui" sousTitre={dateLongue()}>
+    <Ecran
+      titre={profil.prenom?.trim() ? `Salut ${profil.prenom.trim()} 👋` : "Aujourd'hui"}
+      sousTitre={dateLongue()}
+      droite={
+        serie >= 2 ? (
+          <View accessibilityLabel={`${serie} jours de suite à noter tes repas`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.backgroundElement, borderColor: C.orange, borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 6 }}>
+            <Texte type="gras" couleur={C.orange}>
+              🔥 {serie} j
+            </Texte>
+          </View>
+        ) : null
+      }>
       <BandeauMiseAJour />
       <BandeauNouveautes />
-      {serie >= 2 && (
-        <View style={{ alignSelf: 'flex-start', flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: C.backgroundElement, borderColor: C.orange, borderWidth: 1, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 }}>
-          <Texte type="gras" couleur={C.orange}>
-            🔥 {serie} jours de suite
-          </Texte>
-          <Texte type="petit">à noter tes repas</Texte>
-        </View>
-      )}
       <BilanSemaine jour={jour} />
+
+      {/* 1. Les kcal du jour : anneau + macros dans une seule carte */}
       <Carte>
-        <View style={{ alignItems: 'center', paddingVertical: 8 }}>
-          <Anneau valeur={total.kcal} cible={objectif.kcal}>
-            <Texte type="grosChiffre" couleur={restant >= 0 ? C.text : C.orange}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <Anneau valeur={total.kcal} cible={objectif.kcal} taille={128} epaisseur={11}>
+            <Texte type="chiffre" style={{ fontSize: 28 }} couleur={restant >= 0 ? C.text : C.orange}>
               {restant >= 0 ? restant : `+${-restant}`}
             </Texte>
-            <Texte type="label">{restant >= 0 ? 'KCAL RESTANTES' : 'KCAL EN PLUS'}</Texte>
-          </Anneau>
-        </View>
-        {restant < 0 && (
-          <Texte type="petit" style={{ textAlign: 'center' }}>
-            Ce n’est pas grave : une journée ne change rien. Ce qui compte, c’est la moyenne de la semaine. Demain, on reprend normalement, sans se priver.
-          </Texte>
-        )}
-        <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-          <View style={{ alignItems: 'center' }}>
-            <Texte type="chiffre">{Math.round(total.kcal)}</Texte>
-            <Texte type="label">MANGÉES</Texte>
-          </View>
-          <View style={{ alignItems: 'center' }}>
-            <Texte type="chiffre" couleur={C.accent}>
-              {objectif.kcal}
+            <Texte type="label" style={{ fontSize: 9 }}>
+              {restant >= 0 ? 'RESTANTES' : 'EN PLUS'}
             </Texte>
-            <Texte type="label">OBJECTIF</Texte>
+          </Anneau>
+          <View style={{ flex: 1, gap: 8 }}>
+            <Texte type="petit">
+              <Texte type="gras">{Math.round(total.kcal)}</Texte> mangées sur <Texte type="gras" couleur={C.accent}>{objectif.kcal}</Texte> kcal
+            </Texte>
+            <MiniBarre libelle="Protéines" valeur={total.p} cible={objectif.proteinesG} unite="g" couleur={C.orange} />
+            <MiniBarre libelle="Glucides" valeur={total.g} cible={objectif.glucidesG} unite="g" couleur={C.cyan} />
+            <MiniBarre libelle="Lipides" valeur={total.l} cible={objectif.lipidesG} unite="g" couleur={C.jaune} />
           </View>
         </View>
+        {restant < 0 && <Texte type="petit">Pas grave : c’est la moyenne de la semaine qui compte. Demain, on reprend normalement.</Texte>}
       </Carte>
 
-      <Carte>
-        <View style={{ flexDirection: 'row', gap: 14 }}>
-          <Barre libelle="Protéines" valeur={total.p} cible={objectif.proteinesG} unite="g" couleur={C.orange} />
-          <Barre libelle="Glucides" valeur={total.g} cible={objectif.glucidesG} unite="g" couleur={C.cyan} />
-          <Barre libelle="Lipides" valeur={total.l} cible={objectif.lipidesG} unite="g" couleur={C.jaune} />
-        </View>
-      </Carte>
-
-      <CarteBoissons jour={jour} />
-      <CarteActivite jour={jour} />
-
-      <View style={{ flexDirection: 'row', gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Bouton titre="+ Repas" onPress={() => router.navigate('/repas')} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Bouton titre="Coach IA" couleur={C.orange} onPress={() => router.navigate('/coach')} />
-        </View>
+      {/* 2. Raccourcis : ce qu'on fait le plus souvent, en un geste */}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Raccourci icone="📷" titre="Repas" onPress={() => router.navigate({ pathname: '/repas', params: { mode: 'photo', t: String(Date.now()) } })} />
+        <Raccourci icone="▥" titre="Scanner" couleur={C.cyan} onPress={() => router.navigate({ pathname: '/repas', params: { mode: 'scan', t: String(Date.now()) } })} />
+        <Raccourci icone="🍽️" titre="Resto" couleur={C.jaune} onPress={() => setResto(true)} />
+        <Raccourci icone="💬" titre="Coach" couleur={C.orange} onPress={() => router.navigate('/coach')} />
       </View>
 
-      <CarteDefiAmis jour={jour} />
-
+      {/* 3. Eau et pas : une ligne chacun */}
       <Carte>
-        <Texte type="label">SÉANCE · SEMAINE {semaineNum}/12</Texte>
-        <Texte type="gras">{semaine.bloc}</Texte>
-        <Texte type="petit">
-          {semaine.seances.length} séances cette semaine : {semaine.seances.map((s) => s.titre).join(', ')}.
-        </Texte>
-        <Barre libelle="Séances faites" valeur={faites} cible={semaine.seances.length} unite="" couleur={C.cyan} plusEstMieux />
-        <Bouton titre="Voir le programme" secondaire onPress={() => router.navigate('/sport')} />
+        <CarteBoissons jour={jour} compact />
+        <CarteActivite jour={jour} compact />
       </Carte>
 
+      {/* 4. Séance du jour */}
+      <Pressable
+        accessibilityRole="button"
+        onPress={ouvrirSeance}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.backgroundElement, borderRadius: 22, borderWidth: 1, borderColor: C.bordure, padding: 14, opacity: pressed ? 0.75 : 1 })}>
+        <View style={{ flex: 1, gap: 6 }}>
+          <Texte type="label">
+            SPORT · SEMAINE {semaineNum}/12 · {semaine.bloc.toUpperCase()}
+          </Texte>
+          <Texte type="gras">
+            {prochaine >= 0 ? `Prochaine : ${semaine.seances[prochaine].titre}` : 'Toutes les séances de la semaine sont faites 💪'}
+          </Texte>
+          <View style={{ flexDirection: 'row', gap: 4 }}>
+            {semaine.seances.map((_, i) => (
+              <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < faites ? C.cyan : C.backgroundSelected }} />
+            ))}
+          </View>
+        </View>
+        <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: prochaine >= 0 ? C.orange : C.backgroundSelected }}>
+          <Texte type="gras" couleur={prochaine >= 0 ? C.accentText : C.text}>
+            {prochaine >= 0 ? '▶' : '›'}
+          </Texte>
+        </View>
+      </Pressable>
+
+      {/* 5. Poids : chiffres + courbe ; la saisie s'ouvre d'un geste */}
       <Carte>
-        <Texte type="label">POIDS</Texte>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View>
-            <Texte type="chiffre">{moyenne ? moyenne.toFixed(1).replace('.', ',') : profil.poidsKg} kg</Texte>
-            <Texte type="petit">moyenne 7 jours</Texte>
-          </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Texte type="chiffre" couleur={perdu > 0 ? C.accent : C.text}>
-              {perdu > 0 ? `−${perdu.toFixed(1).replace('.', ',')}` : '0'} kg
+            <Texte type="label">POIDS · MOYENNE 7 J</Texte>
+            <Texte type="chiffre">
+              {moyenne ? moyenne.toFixed(1).replace('.', ',') : profil.poidsKg} kg{' '}
+              {perdu > 0 && (
+                <Texte type="gras" couleur={C.accent}>
+                  −{perdu.toFixed(1).replace('.', ',')}
+                </Texte>
+              )}
             </Texte>
-            <Texte type="petit">objectif {profil.poidsCibleKg} kg</Texte>
+            <Texte type="petit">objectif {String(profil.poidsCibleKg).replace('.', ',')} kg</Texte>
           </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setSaisiePoids(!saisiePoids)}
+            style={({ pressed }) => ({ backgroundColor: saisiePoids ? C.backgroundSelected : C.accent, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, opacity: pressed ? 0.75 : 1 })}>
+            <Texte type="gras" couleur={saisiePoids ? C.text : C.accentText}>
+              {saisiePoids ? 'Fermer' : peseeDuJour ? '✓ Pesé' : '+ Pesée'}
+            </Texte>
+          </Pressable>
         </View>
-        <Segments
-          valeur={joursAvant}
-          onChange={setJoursAvant}
-          options={[
-            { valeur: '0', texte: 'Aujourd’hui' },
-            { valeur: '1', texte: 'Hier' },
-            { valeur: '2', texte: 'Avant-hier' },
-          ]}
-        />
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
-          <View style={{ flex: 1 }}>
-            <Champ
-              keyboardType="decimal-pad"
-              value={poids}
-              onChangeText={setPoids}
-              placeholder={
-                peseeExistante
-                  ? `Corriger (${String(peseeExistante.poidsKg).replace('.', ',')} kg)`
-                  : joursAvant === '0'
-                    ? `Pesée du jour (${profil.poidsKg})`
-                    : `Pesée ${joursAvant === '1' ? 'd’hier' : 'd’avant-hier'} (kg)`
-              }
+        {saisiePoids && (
+          <>
+            <Segments
+              valeur={joursAvant}
+              onChange={setJoursAvant}
+              options={[
+                { valeur: '0', texte: 'Aujourd’hui' },
+                { valeur: '1', texte: 'Hier' },
+                { valeur: '2', texte: 'Avant-hier' },
+              ]}
             />
-          </View>
-          <Bouton titre="OK" secondaire onPress={peser} />
-        </View>
+            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
+              <View style={{ flex: 1 }}>
+                <Champ
+                  autoFocus
+                  keyboardType="decimal-pad"
+                  value={poids}
+                  onChangeText={setPoids}
+                  onSubmitEditing={peser}
+                  placeholder={
+                    peseeExistante
+                      ? `Corriger (${String(peseeExistante.poidsKg).replace('.', ',')} kg)`
+                      : joursAvant === '0'
+                        ? `Pesée du jour (${profil.poidsKg})`
+                        : `Pesée ${joursAvant === '1' ? 'd’hier' : 'd’avant-hier'} (kg)`
+                  }
+                />
+              </View>
+              <Bouton titre="OK" onPress={peser} />
+            </View>
+          </>
+        )}
+        <CourbePoids pesees={pesees} cible={profil.poidsCibleKg} aujourdhui={jour} />
         {vitesse !== null && (
           <Texte type="petit" couleur={vitesse < 0 ? C.accent : C.text}>
             {vitesse < -0.05
-              ? `Tu perds environ ${(-vitesse).toFixed(1).replace('.', ',')} kg par semaine.`
+              ? `−${(-vitesse).toFixed(1).replace('.', ',')} kg par semaine.`
               : vitesse > 0.05
-                ? `Ton poids monte d’environ ${vitesse.toFixed(1).replace('.', ',')} kg par semaine ces 4 dernières semaines.`
-                : 'Ton poids est stable ces 4 dernières semaines.'}
-            {semainesRestantes
-              ? ` À ce rythme, ${profil.poidsCibleKg} kg vers ${libelleDateArrivee(dateArrivee(jour, semainesRestantes), jour)} (dans environ ${semainesRestantes} semaine${semainesRestantes > 1 ? 's' : ''}).`
-              : ''}
+                ? `+${vitesse.toFixed(1).replace('.', ',')} kg par semaine ces 4 dernières semaines.`
+                : 'Poids stable ces 4 dernières semaines.'}
+            {semainesRestantes ? ` ${String(profil.poidsCibleKg).replace('.', ',')} kg vers ${libelleDateArrivee(dateArrivee(jour, semainesRestantes), jour)}.` : ''}
           </Texte>
         )}
-        <CourbePoids pesees={pesees} cible={profil.poidsCibleKg} aujourdhui={jour} />
       </Carte>
 
-      <CarteTourTaille jour={jour} />
+      {/* 6. Le reste, rangé : on ouvre seulement ce qu'on veut */}
+      <View style={{ gap: 8 }}>
+        <Texte type="label">PLUS</Texte>
+        <Repli cle="defi" icone="🏆" titre="Défi entre amis" resume={scoreHier === null ? 'hier : pas noté' : `hier : ${medaille(scoreHier).emoji} ${scoreHier} %`}>
+          <CarteDefiAmis jour={jour} />
+        </Repli>
+        <Repli
+          cle="tour-taille"
+          icone="📏"
+          titre="Tour de taille"
+          resume={tour ? `${String(tour.dernier.cm).replace('.', ',')} cm${tour.ecartCm < 0 ? ` (−${String(Math.round(-tour.ecartCm * 10) / 10).replace('.', ',')})` : ''}` : 'à mesurer'}
+          couleurResume={tour && tour.ecartCm < 0 ? C.accent : undefined}>
+          <CarteTourTaille jour={jour} />
+        </Repli>
+        <Repli cle="photos" icone="📸" titre="Photos de progression">
+          <CartePhotosProgression jour={jour} />
+        </Repli>
+      </View>
 
-      <CartePhotosProgression jour={jour} />
+      <Texte type="petit" style={{ textAlign: 'center', paddingHorizontal: 8 }}>
+        💡 {conseil}
+      </Texte>
 
-      <Carte accent={C.bordure}>
-        <Texte type="label" couleur={C.orange}>
-          CONSEIL DU JOUR
-        </Texte>
-        <Texte>{conseil}</Texte>
-      </Carte>
+      <ModeRestaurant visible={resto} onFermer={() => setResto(false)} />
     </Ecran>
   );
 }

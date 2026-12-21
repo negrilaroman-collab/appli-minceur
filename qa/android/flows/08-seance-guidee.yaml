@@ -7,6 +7,11 @@ name: 08-seance-guidee
 - waitForAnimationToEnd
 - tapOn:
     point: "10%,96%"
+# Accueil compacté : la saisie de la pesée s'ouvre avec « + Pesée ».
+- scrollUntilVisible:
+    element: "\\+ Pesée|✓ Pesé"
+    direction: DOWN
+- tapOn: "\\+ Pesée|✓ Pesé"
 - scrollUntilVisible:
     element: "Avant-hier"
     direction: DOWN
@@ -15,9 +20,16 @@ name: 08-seance-guidee
 - inputText: "87,4"
 - hideKeyboard
 - takeScreenshot: 08-pesee-hier
+# Le tour de taille est rangé dans « Plus » : on ouvre la ligne (sauf si déjà ouverte).
+# (Maestro ignore les majuscules : on teste un texte propre à la carte ouverte.)
 - scrollUntilVisible:
-    element: "TOUR DE TAILLE"
+    element: "Tour de taille"
     direction: DOWN
+- runFlow:
+    when:
+      notVisible: "comment mesurer.*|masquer.*"
+    commands:
+      - tapOn: "Tour de taille"
 - scrollUntilVisible:
     element: "Tour de taille \\(cm\\)"
     direction: DOWN

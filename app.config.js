@@ -17,7 +17,8 @@ module.exports = ({ config }) => {
           // Vérifie au lancement, sans faire attendre l'écran d'accueil.
           checkAutomatically: 'ON_LOAD',
           fallbackToCacheTimeout: 0,
-          requestHeaders: { 'expo-channel-name': 'production' },
+          // CANAL_MAJ=qa pour l'APK de test (canal sans mise à jour : il garde le code de la branche).
+          requestHeaders: { 'expo-channel-name': process.env.CANAL_MAJ || 'production' },
         },
       }
     : { updates: { enabled: false } };

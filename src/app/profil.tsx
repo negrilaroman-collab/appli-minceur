@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 
+import { CarteChoixTheme } from '@/components/choix-theme';
 import { ThemedText } from '@/components/themed-text';
 import { CarteCleGemini } from '@/components/cle-gemini';
 import { CarteSauvegarde } from '@/components/sauvegarde';
@@ -209,6 +210,7 @@ export default function ProfilScreen() {
       <Bouton titre="Enregistrer" onPress={enregistrer} />
 
       {!cleEnHaut && <CarteCleGemini />}
+      <CarteChoixTheme />
       <CarteSauvegarde />
       <CarteSignalerProbleme />
       <ThemedText type="small" themeColor="textSecondary">
