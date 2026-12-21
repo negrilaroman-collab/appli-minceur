@@ -21,6 +21,8 @@ const exemple: Donnees = {
   eauMl: { '2026-12-01': 1500 },
   pas: { '2026-12-01': 8000 },
   santeConnectee: true,
+  tourTaille: [{ date: '2026-11-01', cm: 104 }, { date: '2026-12-03', cm: 101 }],
+  charges: { 'Goblet squat': { kg: 16, prochaineKg: 17, date: '2026-12-03' } },
 };
 
 test('sauvegarde : aller-retour sans perte', () => {

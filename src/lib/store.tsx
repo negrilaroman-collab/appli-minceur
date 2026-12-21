@@ -3,9 +3,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { fusionnerCode, type CodeDefi } from './defi';
-import { DONNEES_VIDES, type BilanEnregistre, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
+import { DONNEES_VIDES, type BilanEnregistre, type ChargeExo, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
+import { ajouterMesure, type TourTaille } from './seance-guidee';
 
-export type { BilanEnregistre, Donnees, Pesee, ProfilComplet, Repas } from './donnees';
+export type { BilanEnregistre, ChargeExo, Donnees, Pesee, ProfilComplet, Repas } from './donnees';
 
 interface Store extends Donnees {
   pret: boolean;
@@ -14,6 +15,10 @@ interface Store extends Donnees {
   supprimerRepas: (id: string) => void;
   modifierRepas: (id: string, changements: Partial<Omit<Repas, 'id'>>) => void;
   ajouterPesee: (p: Pesee) => void;
+  supprimerPesee: (date: string) => void;
+  ajouterTourTaille: (m: TourTaille) => void;
+  supprimerTourTaille: (date: string) => void;
+  noterCharge: (exercice: string, c: ChargeExo) => void;
   enregistrerBilan: (b: BilanEnregistre) => void;
   basculerSeance: (cle: string) => void;
   ajouterEau: (date: string, ml: number) => void;
@@ -69,12 +74,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       supprimerRepas: (id) => setDonnees((d) => ({ ...d, repas: d.repas.filter((r) => r.id !== id) })),
       modifierRepas: (id, changements) =>
         setDonnees((d) => ({ ...d, repas: d.repas.map((r) => (r.id === id ? { ...r, ...changements } : r)) })),
+      // Le poids du profil suit toujours la pesée la plus récente (une pesée notée pour hier ne l'écrase pas).
       ajouterPesee: (p) =>
-        setDonnees((d) => ({
-          ...d,
-          pesees: [...d.pesees.filter((x) => x.date !== p.date), p].sort((a, b) => a.date.localeCompare(b.date)),
-          profil: d.profil ? { ...d.profil, poidsKg: p.poidsKg } : d.profil,
-        })),
+        setDonnees((d) => {
+          const pesees = [...d.pesees.filter((x) => x.date !== p.date), p].sort((a, b) => a.date.localeCompare(b.date));
+          return { ...d, pesees, profil: d.profil ? { ...d.profil, poidsKg: pesees[pesees.length - 1].poidsKg } : d.profil };
+        }),
+      supprimerPesee: (date) =>
+        setDonnees((d) => {
+          const pesees = d.pesees.filter((x) => x.date !== date);
+          const derniere = pesees[pesees.length - 1];
+          return { ...d, pesees, profil: d.profil && derniere ? { ...d.profil, poidsKg: derniere.poidsKg } : d.profil };
+        }),
+      ajouterTourTaille: (m) => setDonnees((d) => ({ ...d, tourTaille: ajouterMesure(d.tourTaille ?? [], m) })),
+      supprimerTourTaille: (date) => setDonnees((d) => ({ ...d, tourTaille: (d.tourTaille ?? []).filter((m) => m.date !== date) })),
+      noterCharge: (exercice, c) => setDonnees((d) => ({ ...d, charges: { ...(d.charges ?? {}), [exercice]: c } })),
       enregistrerBilan: (b) =>
         setDonnees((d) => ({
           ...d,

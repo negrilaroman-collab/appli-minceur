@@ -24,10 +24,15 @@ name: 07-scanner
 - inputText: "3017620422003"
 - hideKeyboard
 - tapOn: "OK"
+# La fiche s'ouvre en haut (nom, note) : « COMBIEN TU EN MANGES ? » est plus bas, on fait défiler.
 - extendedWaitUntil:
-    visible: "COMBIEN TU EN MANGES ?"
+    visible: ".*/100.*|.*Nutri-Score.*|.*Pâte à tartiner.*|.*Nutella.*"
     timeout: 20000
 - takeScreenshot: 07-scanner-fiche-haut
+- scrollUntilVisible:
+    element: "COMBIEN TU EN MANGES ?"
+    direction: DOWN
+    timeout: 20000
 - scrollUntilVisible:
     element: "Ajouter au repas"
     direction: DOWN
@@ -47,6 +52,10 @@ name: 07-scanner
 - hideKeyboard
 - tapOn: "OK"
 - extendedWaitUntil:
-    visible: "COMBIEN TU EN MANGES ?"
+    visible: ".*/100.*|.*Nutri-Score.*|.*Coca.*"
     timeout: 20000
 - takeScreenshot: 07-scanner-fiche-2
+- scrollUntilVisible:
+    element: "COMBIEN TU EN MANGES ?"
+    direction: DOWN
+    timeout: 20000

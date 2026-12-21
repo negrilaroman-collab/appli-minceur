@@ -4,6 +4,7 @@ import { Linking, Pressable, View } from 'react-native';
 
 import { AnimationExercice } from '@/components/animation-exercice';
 import { MinuteurRepos } from '@/components/minuteur-repos';
+import { SeanceGuidee } from '@/components/seance-guidee';
 import { Bouton, C, Carte, Ecran, Texte } from '@/components/ui';
 import { animationExercice } from '@/lib/animations-exercices';
 import { consigneExercice, lienVideo } from '@/lib/exercices';
@@ -23,6 +24,7 @@ export default function SportScreen() {
   );
   const [choisie, setChoisie] = useState<number | null>(null);
   const [ouvert, setOuvert] = useState<string | null>(null);
+  const [guidee, setGuidee] = useState<number | null>(null);
 
   if (!profil) {
     return (
@@ -86,6 +88,7 @@ export default function SportScreen() {
           </Texte>
           <Texte type="chiffre">{s.titre}</Texte>
           {s.cardio && <Texte>{s.cardio}</Texte>}
+          {s.exercices.length > 0 && <Bouton titre="▶ Démarrer la séance guidée" couleur={C.orange} onPress={() => setGuidee(i)} />}
           {s.exercices.map((e) => {
             const cleExo = `${i}:${e.nom}`;
             const deplie = ouvert === cleExo;
@@ -128,10 +131,19 @@ export default function SportScreen() {
         );
       })}
 
+      <SeanceGuidee
+        seance={guidee !== null ? semaine.seances[guidee] : null}
+        numero={(guidee ?? 0) + 1}
+        lieu={profil.lieuSport}
+        dejaFaite={guidee !== null && seancesFaites.includes(cleSeance(profil.debutProgramme, num, guidee))}
+        onFermer={() => setGuidee(null)}
+        onTerminee={() => guidee !== null && basculerSeance(cleSeance(profil.debutProgramme, num, guidee))}
+      />
+
       <Carte>
         <Texte type="label">RÈGLE DE PROGRESSION</Texte>
         <Texte type="petit">
-          Quand tu fais le haut de la fourchette de reps sur toutes les séries sans être à fond (difficulté 8/10 ou moins), augmente la charge ou passe à une variante plus dure à la séance suivante. Échauffe-toi 5 min avant chaque séance.
+          Avec la séance guidée, note ta charge et ton ressenti : l’appli te dit quoi mettre la fois suivante. Quand tu fais le haut de la fourchette de reps sur toutes les séries sans être à fond (difficulté 8/10 ou moins), augmente la charge ou passe à une variante plus dure à la séance suivante. Échauffe-toi 5 min avant chaque séance.
         </Texte>
       </Carte>
     </Ecran>

@@ -2,6 +2,7 @@
 import type { Profil } from './nutrition.ts';
 import type { AmiDefi } from './defi.ts';
 import type { Lieu, Niveau } from './training.ts';
+import type { TourTaille } from './seance-guidee.ts';
 
 export interface ProfilComplet extends Profil {
   niveauSport: Niveau;
@@ -44,6 +45,14 @@ export interface Donnees {
   santeConnectee: boolean;
   derniereSauvegarde?: string; // YYYY-MM-DD du dernier export
   amisDefi?: Record<string, AmiDefi>; // scores reçus des amis (défi), par prénom
+  tourTaille?: TourTaille[]; // mesures du tour de taille, triées par date
+  charges?: Record<string, ChargeExo>; // dernière charge notée par exercice (séance guidée)
+}
+
+export interface ChargeExo {
+  kg: number; // charge utilisée la dernière fois
+  prochaineKg: number; // charge conseillée pour la prochaine fois
+  date: string; // YYYY-MM-DD
 }
 
 export const DONNEES_VIDES: Donnees = { profil: null, repas: [], pesees: [], bilans: [], seancesFaites: [], eauMl: {}, pas: {}, santeConnectee: false };

@@ -1,0 +1,45 @@
+appId: com.appliminceur.app
+name: 08-seance-guidee
+---
+# Pesée d'un autre jour, tour de taille, puis séance guidée pas à pas.
+- stopApp
+- launchApp
+- waitForAnimationToEnd
+- tapOn:
+    point: "10%,96%"
+- scrollUntilVisible:
+    element: "Avant-hier"
+    direction: DOWN
+- tapOn: "Hier"
+- tapOn: "Pesée d’hier.*"
+- inputText: "87,4"
+- hideKeyboard
+- takeScreenshot: 08-pesee-hier
+- scrollUntilVisible:
+    element: "TOUR DE TAILLE"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Tour de taille \\(cm\\)"
+    direction: DOWN
+- tapOn: "Tour de taille \\(cm\\)"
+- inputText: "98"
+- hideKeyboard
+- takeScreenshot: 08-tour-taille
+# Séance guidée
+- tapOn:
+    point: "70%,96%"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "▶ Démarrer la séance guidée"
+    direction: DOWN
+- tapOn: "▶ Démarrer la séance guidée"
+- waitForAnimationToEnd
+- takeScreenshot: 08-seance-serie
+- tapOn: "Série faite ✓"
+- takeScreenshot: 08-seance-repos
+- tapOn: "Passer le repos"
+- takeScreenshot: 08-seance-serie-2
+- tapOn: "✕ Quitter"
+- tapOn:
+    text: "Arrêter|ARRÊTER"
+    optional: true
