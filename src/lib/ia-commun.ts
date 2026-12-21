@@ -17,4 +17,4 @@ export async function enregistrerCleApi(cle: string): Promise<void> {
   else await SecureStore.deleteItemAsync(CLE_STOCKAGE);
 }
 
-export { ErreurAnalyse, SYSTEME, textePremierTour, texteReponses } from './ia-texte';
+export { ErreurAnalyse, ErreurQuota, formatHeure, quandCaRemarche, SYSTEME, textePremierTour, texteReponses } from './ia-texte';
