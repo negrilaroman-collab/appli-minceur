@@ -53,6 +53,7 @@
           "barcodeScannerEnabled": true
         }
       ],
+      "expo-updates",
       "react-native-health-connect",
       [
         "expo-build-properties",

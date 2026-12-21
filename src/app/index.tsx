@@ -8,7 +8,7 @@ import { CarteBoissons } from '@/components/boissons';
 import { CourbePoids } from '@/components/courbe-poids';
 import { CarteDefiAmis } from '@/components/defi-amis';
 import { CartePhotosProgression } from '@/components/photos-progression';
-import { BandeauMiseAJour } from '@/components/mise-a-jour';
+import { BandeauMiseAJour, BandeauNouveautes } from '@/components/mise-a-jour';
 import { Anneau, Barre, Bouton, C, Carte, Champ, Ecran, Texte } from '@/components/ui';
 import { moyenne7Jours, objectifMacros } from '@/lib/nutrition';
 import { aujourdhui, cleSeance, useStore } from '@/lib/store';
@@ -85,6 +85,7 @@ export default function AujourdhuiScreen() {
   return (
     <Ecran titre="Aujourd'hui" sousTitre={dateLongue()}>
       <BandeauMiseAJour />
+      <BandeauNouveautes />
       {serie >= 2 && (
         <View style={{ alignSelf: 'flex-start', flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: C.backgroundElement, borderColor: C.orange, borderWidth: 1, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 }}>
           <Texte type="gras" couleur={C.orange}>
