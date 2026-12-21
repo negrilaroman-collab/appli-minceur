@@ -45,6 +45,7 @@
         }
       ],
       "expo-secure-store",
+      "expo-updates",
       "react-native-health-connect",
       [
         "expo-build-properties",
