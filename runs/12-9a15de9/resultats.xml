@@ -1,19 +1,17 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <testsuites>
-  <testsuite name="Test Suite" device="test" tests="6" failures="4" time="166.685" timestamp="2026-12-21T04:06:16">
-    <testcase id="01-premier-lancement" name="01-premier-lancement" classname="01-premier-lancement" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/01-premier-lancement.yaml" time="93.984" timestamp="2026-12-21T04:06:16" status="ERROR">
-      <failure>Assertion is false: "Créer mon profil" is visible</failure>
+  <testsuite name="Test Suite" device="test" tests="6" failures="3" time="165.24" timestamp="2026-12-21T04:22:13">
+    <testcase id="01-premier-lancement" name="01-premier-lancement" classname="01-premier-lancement" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/01-premier-lancement.yaml" time="46.878" timestamp="2026-12-21T04:22:14" status="SUCCESS"/>
+    <testcase id="02-onglets" name="02-onglets" classname="02-onglets" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/02-onglets.yaml" time="8.858" timestamp="2026-12-21T04:23:00" status="SUCCESS"/>
+    <testcase id="03-sauvegarde" name="03-sauvegarde" classname="03-sauvegarde" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/03-sauvegarde.yaml" time="27.871" timestamp="2026-12-21T04:23:09" status="ERROR">
+      <failure>Assertion is false: "Sauvegarde prête.*" is visible</failure>
     </testcase>
-    <testcase id="02-onglets" name="02-onglets" classname="02-onglets" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/02-onglets.yaml" time="4.471" timestamp="2026-12-21T04:07:50" status="SUCCESS"/>
-    <testcase id="03-sauvegarde" name="03-sauvegarde" classname="03-sauvegarde" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/03-sauvegarde.yaml" time="21.56" timestamp="2026-12-21T04:07:54" status="ERROR">
-      <failure>No visible element found: "Restaurer une sauvegarde"</failure>
+    <testcase id="04-restauration" name="04-restauration" classname="04-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/04-restauration.yaml" time="25.22" timestamp="2026-12-21T04:23:37" status="ERROR">
+      <failure>Assertion is false: "Remplacer les données de ce téléphone ?" is visible</failure>
     </testcase>
-    <testcase id="04-restauration" name="04-restauration" classname="04-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/04-restauration.yaml" time="21.283" timestamp="2026-12-21T04:08:16" status="ERROR">
-      <failure>No visible element found: "Restaurer une sauvegarde"</failure>
-    </testcase>
-    <testcase id="05-apres-restauration" name="05-apres-restauration" classname="05-apres-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/05-apres-restauration.yaml" time="7.314" timestamp="2026-12-21T04:08:37" status="SUCCESS"/>
-    <testcase id="07-scanner" name="07-scanner" classname="07-scanner" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/07-scanner.yaml" time="18.044" timestamp="2026-12-21T04:08:45" status="ERROR">
-      <failure>Element not found: Text matching regex: Scanner</failure>
+    <testcase id="05-apres-restauration" name="05-apres-restauration" classname="05-apres-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/05-apres-restauration.yaml" time="10.931" timestamp="2026-12-21T04:24:02" status="SUCCESS"/>
+    <testcase id="07-scanner" name="07-scanner" classname="07-scanner" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/07-scanner.yaml" time="45.442" timestamp="2026-12-21T04:24:13" status="ERROR">
+      <failure>Assertion is false: "COMBIEN TU EN MANGES ?" is visible</failure>
     </testcase>
   </testsuite>
 </testsuites>
