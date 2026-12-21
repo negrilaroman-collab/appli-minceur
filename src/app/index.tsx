@@ -6,7 +6,9 @@ import { BilanSemaine } from '@/components/bilan-semaine';
 import { CarteActivite } from '@/components/activite';
 import { CarteBoissons } from '@/components/boissons';
 import { CourbePoids } from '@/components/courbe-poids';
-import { BandeauMiseAJour } from '@/components/mise-a-jour';
+import { CarteDefiAmis } from '@/components/defi-amis';
+import { CartePhotosProgression } from '@/components/photos-progression';
+import { BandeauMiseAJour, BandeauNouveautes } from '@/components/mise-a-jour';
 import { Anneau, Barre, Bouton, C, Carte, Champ, Ecran, Texte } from '@/components/ui';
 import { moyenne7Jours, objectifMacros } from '@/lib/nutrition';
 import { aujourdhui, cleSeance, useStore } from '@/lib/store';
@@ -83,6 +85,7 @@ export default function AujourdhuiScreen() {
   return (
     <Ecran titre="Aujourd'hui" sousTitre={dateLongue()}>
       <BandeauMiseAJour />
+      <BandeauNouveautes />
       {serie >= 2 && (
         <View style={{ alignSelf: 'flex-start', flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: C.backgroundElement, borderColor: C.orange, borderWidth: 1, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6 }}>
           <Texte type="gras" couleur={C.orange}>
@@ -140,6 +143,8 @@ export default function AujourdhuiScreen() {
         </View>
       </View>
 
+      <CarteDefiAmis jour={jour} />
+
       <Carte>
         <Texte type="label">SÉANCE · SEMAINE {semaineNum}/12</Texte>
         <Texte type="gras">{semaine.bloc}</Texte>
@@ -184,6 +189,8 @@ export default function AujourdhuiScreen() {
         )}
         <CourbePoids pesees={pesees} cible={profil.poidsCibleKg} aujourdhui={jour} />
       </Carte>
+
+      <CartePhotosProgression jour={jour} />
 
       <Carte accent={C.bordure}>
         <Texte type="label" couleur={C.orange}>

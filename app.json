@@ -45,6 +45,15 @@
         }
       ],
       "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "L'appli utilise la caméra pour photographier tes repas et scanner les codes-barres.",
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": true
+        }
+      ],
+      "expo-updates",
       "react-native-health-connect",
       [
         "expo-build-properties",
@@ -58,6 +67,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "575e3d1a-d703-441b-8cce-1b9c267d843e"
+      }
     }
   }
 }

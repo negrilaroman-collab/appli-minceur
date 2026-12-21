@@ -1,0 +1,85 @@
+# Mises à jour à distance (EAS Update, offre gratuite d'Expo) : à chaque push sur photo-kcal,
+# le nouveau code JavaScript est envoyé aux téléphones en ~3 minutes, sans réinstaller l'APK.
+# L'appli les télécharge en arrière-plan et propose « Nouveautés prêtes ✨ ».
+#
+# Une mise à jour n'atteint que les APK qui ont exactement le même code natif (empreinte
+# « fingerprint ») : si un module natif change, il faut un nouvel APK (workflow « APK Android »).
+#
+# Besoin : le secret EXPO_TOKEN (Settings → Secrets and variables → Actions), créé par Roman
+# sur expo.dev, et extra.eas.projectId dans app.json. Sans eux, ce workflow ne fait rien.
+name: Mise à jour à distance
+
+on:
+  push:
+    branches: [photo-kcal]
+    paths-ignore: ['docs/**', '**.md', 'qa/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ota-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Vérifier que le token Expo existe
+        id: token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::notice::Secret EXPO_TOKEN absent : pas de mise à jour à distance."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.ok == 'true'
+
+      - name: Vérifier que le projet Expo est relié
+        id: projet
+        if: steps.token.outputs.ok == 'true'
+        run: |
+          if node -e 'process.exit(require("./app.json").expo.extra?.eas?.projectId ? 0 : 1)'; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::extra.eas.projectId absent de app.json : pas de mise à jour à distance."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.projet.outputs.ok == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        if: steps.projet.outputs.ok == 'true'
+        run: npm ci
+
+      - name: Tests et types
+        if: steps.projet.outputs.ok == 'true'
+        run: |
+          npm test
+          npx tsc --noEmit
+
+      - name: Publier la mise à jour
+        if: steps.projet.outputs.ok == 'true'
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          MESSAGE="$(printf '%s' "${COMMIT_MSG:-Mise à jour}" | head -n1 | cut -c1-120)"
+          npx eas-cli@latest update \
+            --channel production \
+            --environment production \
+            --platform android \
+            --message "$MESSAGE (${GITHUB_SHA::7})" \
+            --non-interactive
+          echo "Empreinte du code natif : $(npx @expo/fingerprint fingerprint:generate --platform android | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).hash))')"

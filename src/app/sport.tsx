@@ -2,8 +2,10 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
+import { AnimationExercice } from '@/components/animation-exercice';
 import { MinuteurRepos } from '@/components/minuteur-repos';
 import { Bouton, C, Carte, Ecran, Texte } from '@/components/ui';
+import { animationExercice } from '@/lib/animations-exercices';
 import { consigneExercice, lienVideo } from '@/lib/exercices';
 import { aujourdhui, cleSeance, useStore } from '@/lib/store';
 import { genererProgramme } from '@/lib/training';
@@ -100,6 +102,7 @@ export default function SportScreen() {
                 </Pressable>
                 {deplie && (
                   <View style={{ gap: 8 }}>
+                    {animationExercice(e.nom) && <AnimationExercice animation={animationExercice(e.nom)!} />}
                     <Texte type="petit" couleur={C.text}>
                       {consigneExercice(e.nom)}
                     </Texte>
@@ -107,7 +110,7 @@ export default function SportScreen() {
                       <MinuteurRepos secondes={e.reposS} />
                       <Pressable onPress={() => Linking.openURL(lienVideo(e.nom))} hitSlop={6}>
                         <Texte type="gras" couleur={C.cyan}>
-                          ▶ Voir en vidéo
+                          ▶ Vraie vidéo
                         </Texte>
                       </Pressable>
                     </View>

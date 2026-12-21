@@ -1,5 +1,6 @@
 // Forme des données de l'appli (sans React, pour pouvoir la tester).
 import type { Profil } from './nutrition.ts';
+import type { AmiDefi } from './defi.ts';
 import type { Lieu, Niveau } from './training.ts';
 
 export interface ProfilComplet extends Profil {
@@ -42,6 +43,7 @@ export interface Donnees {
   pas: Record<string, number>; // pas par jour lus dans Health Connect
   santeConnectee: boolean;
   derniereSauvegarde?: string; // YYYY-MM-DD du dernier export
+  amisDefi?: Record<string, AmiDefi>; // scores reçus des amis (défi), par prénom
 }
 
 export const DONNEES_VIDES: Donnees = { profil: null, repas: [], pesees: [], bilans: [], seancesFaites: [], eauMl: {}, pas: {}, santeConnectee: false };
