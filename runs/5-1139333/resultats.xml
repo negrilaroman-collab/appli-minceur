@@ -1,0 +1,13 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="6" failures="1" time="155.655" timestamp="2026-12-21T03:48:03">
+    <testcase id="01-premier-lancement" name="01-premier-lancement" classname="01-premier-lancement" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/01-premier-lancement.yaml" time="44.287" timestamp="2026-12-21T03:48:03" status="SUCCESS"/>
+    <testcase id="02-onglets" name="02-onglets" classname="02-onglets" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/02-onglets.yaml" time="10.027" timestamp="2026-12-21T03:48:48" status="SUCCESS"/>
+    <testcase id="03-sauvegarde" name="03-sauvegarde" classname="03-sauvegarde" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/03-sauvegarde.yaml" time="20.119" timestamp="2026-12-21T03:48:58" status="SUCCESS"/>
+    <testcase id="04-restauration" name="04-restauration" classname="04-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/04-restauration.yaml" time="17.851" timestamp="2026-12-21T03:49:18" status="SUCCESS"/>
+    <testcase id="05-apres-restauration" name="05-apres-restauration" classname="05-apres-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/05-apres-restauration.yaml" time="11.739" timestamp="2026-12-21T03:49:36" status="SUCCESS"/>
+    <testcase id="07-defi" name="07-defi" classname="07-defi" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/07-defi.yaml" time="51.596" timestamp="2026-12-21T03:49:47" status="ERROR">
+      <failure>Element not found: Text matching regex: Comparer</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

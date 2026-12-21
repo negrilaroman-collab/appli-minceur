@@ -1,0 +1,14 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+
+Waiting for flows to complete...
+[Passed] 01-premier-lancement (44s)
+[Passed] 02-onglets (10s)
+[Passed] 03-sauvegarde (20s)
+[Passed] 04-restauration (18s)
+[Passed] 05-apres-restauration (12s)
+[Failed] 07-defi (52s) (Element not found: Text matching regex: Comparer)
+
+1/6 Flow Failed
+
+Résultat Maestro : 1
