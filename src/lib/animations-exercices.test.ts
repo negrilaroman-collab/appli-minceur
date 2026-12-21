@@ -4,10 +4,16 @@ import assert from 'node:assert/strict';
 
 import { animationExercice, EXERCICES_ANIMES, membreVers, poseAuTemps, squelette, LARGEUR, SOL } from './animations-exercices.ts';
 import { consigneExercice } from './exercices.ts';
+import { genererProgramme, type Lieu } from './training.ts';
 
-test('les exercices animés existent dans les consignes', () => {
+test('chaque exercice du programme a son animation', () => {
+  for (const lieu of ['maison', 'halteres', 'salle'] as Lieu[]) {
+    for (const sem of genererProgramme({ niveau: 'avance', lieu, joursParSemaine: 5 })) {
+      for (const s of sem.seances) for (const e of s.exercices) assert.ok(animationExercice(e.nom), e.nom);
+    }
+  }
   for (const nom of EXERCICES_ANIMES) assert.ok(!consigneExercice(nom).startsWith('Mouvement lent'), nom);
-  assert.equal(animationExercice('Leg curl'), null);
+  assert.equal(animationExercice('Exercice inconnu'), null);
 });
 
 test('le bonhomme reste dans le cadre et ne passe pas sous le sol', () => {

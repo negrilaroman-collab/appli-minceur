@@ -110,7 +110,7 @@ export default function SportScreen() {
                       <MinuteurRepos secondes={e.reposS} />
                       <Pressable onPress={() => Linking.openURL(lienVideo(e.nom))} hitSlop={6}>
                         <Texte type="gras" couleur={C.cyan}>
-                          {animationExercice(e.nom) ? '▶ Vraie vidéo' : '▶ Voir en vidéo'}
+                          ▶ Vraie vidéo
                         </Texte>
                       </Pressable>
                     </View>
