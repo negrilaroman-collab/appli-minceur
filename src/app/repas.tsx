@@ -3,6 +3,7 @@ import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { EstimationRepas } from '@/components/estimation-repas';
 import { ModifierRepas } from '@/components/modifier-repas';
+import { ScannerProduit } from '@/components/scanner-produit';
 import { Bouton, C, Carte, Champ, Choix, Ecran, Segments, Texte } from '@/components/ui';
 import { objectifMacros } from '@/lib/nutrition';
 import { aujourdhui, useStore, type Repas } from '@/lib/store';
@@ -24,7 +25,7 @@ function momentParDefaut(): Repas['moment'] {
   return 'diner';
 }
 
-type Mode = 'photo' | 'texte' | 'manuel';
+type Mode = 'photo' | 'scan' | 'texte' | 'manuel';
 const n = (s: string) => Math.max(0, Number(s.replace(',', '.')) || 0);
 
 export default function RepasScreen() {
@@ -127,8 +128,9 @@ export default function RepasScreen() {
         onChange={setMode}
         options={[
           { valeur: 'photo', texte: 'Photo' },
+          { valeur: 'scan', texte: 'Scanner' },
           { valeur: 'texte', texte: 'Décrire' },
-          { valeur: 'manuel', texte: 'À la main' },
+          { valeur: 'manuel', texte: 'Manuel' },
         ]}
       />
 
@@ -153,7 +155,9 @@ export default function RepasScreen() {
         </View>
       )}
 
-      {mode !== 'manuel' ? (
+      {mode === 'scan' ? (
+        <ScannerProduit onValider={(r) => ajouterRepas({ date: jour, moment, ...r })} />
+      ) : mode !== 'manuel' ? (
         <EstimationRepas key={mode} mode={mode} onValider={(r) => ajouterRepas({ date: jour, moment, ...r })} />
       ) : (
         <Carte>
