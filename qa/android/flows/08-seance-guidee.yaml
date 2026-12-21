@@ -21,17 +21,15 @@ name: 08-seance-guidee
 - hideKeyboard
 - takeScreenshot: 08-pesee-hier
 # Le tour de taille est rangé dans « Plus » : on ouvre la ligne (sauf si déjà ouverte).
+# (Maestro ignore les majuscules : on teste un texte propre à la carte ouverte.)
 - scrollUntilVisible:
     element: "Tour de taille"
     direction: DOWN
 - runFlow:
     when:
-      notVisible: "TOUR DE TAILLE"
+      notVisible: "comment mesurer.*|masquer.*"
     commands:
       - tapOn: "Tour de taille"
-- scrollUntilVisible:
-    element: "TOUR DE TAILLE"
-    direction: DOWN
 - scrollUntilVisible:
     element: "Tour de taille \\(cm\\)"
     direction: DOWN

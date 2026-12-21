@@ -13,11 +13,11 @@ name: 07-defi
     direction: DOWN
 - runFlow:
     when:
-      notVisible: "DÉFI ENTRE AMIS"
+      notVisible: "Envoyer mon score|Défie un ami|Nouveau code reçu.*"
     commands:
       - tapOn: "Défi entre amis"
 - scrollUntilVisible:
-    element: "DÉFI ENTRE AMIS"
+    element: "Envoyer mon score"
     direction: DOWN
 - scroll
 - takeScreenshot: 07-defi-carte
