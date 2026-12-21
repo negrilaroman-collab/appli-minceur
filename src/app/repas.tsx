@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
@@ -43,6 +44,16 @@ export default function RepasScreen() {
 
   const auj = aujourdhui();
   const [choisi, setChoisi] = useState<string | null>(null);
+  // Raccourcis de l'accueil (« Repas », « Scanner ») : ouvrent directement le bon mode.
+  const { mode: modeDemande, t } = useLocalSearchParams<{ mode?: Mode; t?: string }>();
+  const [demandeVue, setDemandeVue] = useState<string | undefined>(undefined);
+  if (t !== demandeVue) {
+    setDemandeVue(t);
+    if (modeDemande && ['photo', 'scan', 'texte', 'manuel'].includes(modeDemande)) {
+      setMode(modeDemande);
+      setChoisi(null);
+    }
+  }
   const jour = choisi ?? auj;
   const estAujourdhui = jour === auj;
   const objectifKcal = profil ? objectifMacros(profil).kcal : 2000;

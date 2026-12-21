@@ -1,5 +1,5 @@
 // Composants d'interface partagés — style « sombre et sportif ».
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -10,19 +10,37 @@ export const C = Colors.dark;
 /** Couleur d'accent principale (vert fluo). */
 export const VERT = C.accent;
 
-export function Titre({ children, sousTitre }: { children: ReactNode; sousTitre?: string }) {
+export function Titre({ children, sousTitre, droite }: { children: ReactNode; sousTitre?: string; droite?: ReactNode }) {
   return (
-    <View style={{ gap: 2 }}>
-      {sousTitre ? <Text style={styles.surTitre}>{sousTitre.toUpperCase()}</Text> : null}
-      <Text style={styles.titre}>{children}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 8 }}>
+      <View style={{ gap: 2, flexShrink: 1 }}>
+        {sousTitre ? <Text style={styles.surTitre}>{sousTitre.toUpperCase()}</Text> : null}
+        <Text style={styles.titre}>{children}</Text>
+      </View>
+      {droite}
     </View>
   );
 }
 
-export function Ecran({ titre, sousTitre, children, defilement = true }: { titre: string; sousTitre?: string; children: ReactNode; defilement?: boolean }) {
+export function Ecran({
+  titre,
+  sousTitre,
+  droite,
+  children,
+  defilement = true,
+}: {
+  titre: string;
+  sousTitre?: string;
+  /** Petit élément affiché à droite du titre (ex. la série de jours). */
+  droite?: ReactNode;
+  children: ReactNode;
+  defilement?: boolean;
+}) {
   const contenu = (
     <>
-      <Titre sousTitre={sousTitre}>{titre}</Titre>
+      <Titre sousTitre={sousTitre} droite={droite}>
+        {titre}
+      </Titre>
       {children}
     </>
   );
@@ -198,7 +216,106 @@ export function Anneau({ valeur, cible, taille = 210, epaisseur = 16, children }
   );
 }
 
+/** Barre fine sur une ligne : « Protéines 57/143 g ». Pour les écrans où la place compte. */
+export function MiniBarre({
+  libelle,
+  valeur,
+  cible,
+  unite,
+  couleur = C.accent,
+  decimales = 0,
+  plusEstMieux = false,
+}: {
+  libelle: string;
+  valeur: number;
+  cible: number;
+  unite: string;
+  couleur?: string;
+  decimales?: number;
+  plusEstMieux?: boolean;
+}) {
+  const ratio = cible > 0 ? Math.min(valeur / cible, 1) : 0;
+  const fmt = (n: number) => (decimales ? n.toFixed(decimales) : Math.round(n).toLocaleString('fr-FR')).replace('.', ',').replace(/[\u202f\u00a0]/g, ' ');
+  return (
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 6 }}>
+        <Text style={styles.petit} numberOfLines={1}>
+          {libelle}
+        </Text>
+        <Text style={[styles.petit, { color: C.text, fontWeight: '800' }]}>
+          {fmt(valeur)}
+          <Text style={styles.petit}>{` / ${fmt(cible)}${unite ? ` ${unite}` : ''}`}</Text>
+        </Text>
+      </View>
+      <View style={[styles.piste, { height: 6 }]}>
+        <View style={[styles.remplissage, { width: `${ratio * 100}%`, backgroundColor: valeur > cible && !plusEstMieux ? C.danger : couleur }]} />
+      </View>
+    </View>
+  );
+}
+
+/** Gros bouton carré de l'accueil : une icône (emoji) et un mot. */
+export function Raccourci({ icone, titre, onPress, couleur = C.accent }: { icone: string; titre: string; onPress: () => void; couleur?: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={titre}
+      onPress={onPress}
+      style={({ pressed }) => [styles.raccourci, { opacity: pressed ? 0.7 : 1 }]}>
+      <View style={[styles.raccourciRond, { backgroundColor: couleur }]}>
+        <Text style={{ fontSize: 20 }}>{icone}</Text>
+      </View>
+      <Text style={styles.raccourciTexte} numberOfLines={1} adjustsFontSizeToFit>
+        {titre}
+      </Text>
+    </Pressable>
+  );
+}
+
+/**
+ * Ligne repliable : titre + petit résumé, on touche pour ouvrir le contenu complet.
+ * Sert à ranger ce qui n'est pas utile tous les jours sans le cacher.
+ */
+export function Repli({ icone, titre, resume, couleurResume, children }: { icone: string; titre: string; resume?: string; couleurResume?: string; children: ReactNode }) {
+  const [ouvert, setOuvert] = useState(false);
+  return (
+    <View style={{ gap: Spacing.two }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: ouvert }}
+        onPress={() => setOuvert(!ouvert)}
+        style={({ pressed }) => [styles.repli, ouvert ? { borderColor: C.textSecondary } : null, { opacity: pressed ? 0.75 : 1 }]}>
+        <Text style={{ fontSize: 18 }}>{icone}</Text>
+        <Text style={[styles.gras, { flex: 1 }]} numberOfLines={1}>
+          {titre}
+        </Text>
+        {resume ? (
+          <Text style={[styles.petit, couleurResume ? { color: couleurResume } : null]} numberOfLines={1}>
+            {resume}
+          </Text>
+        ) : null}
+        <Text style={[styles.gras, { color: C.textSecondary }]}>{ouvert ? '▴' : '▾'}</Text>
+      </Pressable>
+      {ouvert ? children : null}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  raccourci: { flex: 1, alignItems: 'center', gap: 6, backgroundColor: C.backgroundElement, borderRadius: 18, paddingVertical: 12, borderWidth: 1, borderColor: C.bordure },
+  raccourciRond: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  raccourciTexte: { color: C.text, fontSize: 12, fontWeight: '800' },
+  repli: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: C.backgroundElement,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    borderWidth: 1,
+    borderColor: C.bordure,
+  },
   contenu: { padding: Spacing.three, gap: Spacing.three, paddingBottom: BottomTabInset + Spacing.four },
   surTitre: { color: C.accent, fontSize: 12, fontWeight: '800', letterSpacing: 1.5 },
   titre: { color: C.text, fontSize: 32, fontWeight: '900', letterSpacing: -0.5 },
