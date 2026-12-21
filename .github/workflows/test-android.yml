@@ -49,8 +49,12 @@ jobs:
           npm test
           npx tsc --noEmit
 
+      # Canal « qa » (vide) : sinon l'APK de test télécharge la mise à jour publiée pour les amis
+      # et on testerait l'ancienne version au lieu du code de la branche.
       - name: Générer le projet Android
         run: npx expo prebuild --platform android --no-install
+        env:
+          CANAL_MAJ: qa
 
       # L'émulateur de GitHub est un PC (x86_64), pas un téléphone (arm64) : on construit pour lui.
       - name: Construire l'APK pour l'émulateur
