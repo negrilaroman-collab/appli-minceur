@@ -23,6 +23,9 @@ name: 07-defi
 - tapOn: "…ou colle le message ici"
 - inputText: "DEFI1|Max|2026-12-20|90,95,-,88,97,99,98"
 - hideKeyboard
+- scrollUntilVisible:
+    element: "Comparer"
+    direction: DOWN
 - tapOn: "Comparer"
 - waitForAnimationToEnd
 - scrollUntilVisible:

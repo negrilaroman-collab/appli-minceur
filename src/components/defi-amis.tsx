@@ -79,7 +79,7 @@ export function CarteDefiAmis({ jour }: { jour: string }) {
       </Texte>
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Texte style={{ fontSize: 44 }}>{monHier === null ? '📝' : m.emoji}</Texte>
+        <Texte style={{ fontSize: 44, lineHeight: 54 }}>{monHier === null ? '📝' : m.emoji}</Texte>
         <View style={{ flex: 1 }}>
           <Texte type="petit">Hier ({jourCourt(hier)})</Texte>
           <Texte type="chiffre">
@@ -110,7 +110,7 @@ export function CarteDefiAmis({ jour }: { jour: string }) {
           ] as const
         ).map(([e, n]) => (
           <View key={e} style={{ alignItems: 'center' }}>
-            <Texte style={{ fontSize: 22 }}>{e}</Texte>
+            <Texte style={{ fontSize: 22, lineHeight: 30 }}>{e}</Texte>
             <Texte type="gras">{n}</Texte>
           </View>
         ))}
