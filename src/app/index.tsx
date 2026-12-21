@@ -6,6 +6,7 @@ import { BilanSemaine } from '@/components/bilan-semaine';
 import { CarteActivite } from '@/components/activite';
 import { CarteBoissons } from '@/components/boissons';
 import { CourbePoids } from '@/components/courbe-poids';
+import { CartePhotosProgression } from '@/components/photos-progression';
 import { BandeauMiseAJour } from '@/components/mise-a-jour';
 import { Anneau, Barre, Bouton, C, Carte, Champ, Ecran, Texte } from '@/components/ui';
 import { moyenne7Jours, objectifMacros } from '@/lib/nutrition';
@@ -184,6 +185,8 @@ export default function AujourdhuiScreen() {
         )}
         <CourbePoids pesees={pesees} cible={profil.poidsCibleKg} aujourdhui={jour} />
       </Carte>
+
+      <CartePhotosProgression jour={jour} />
 
       <Carte accent={C.bordure}>
         <Texte type="label" couleur={C.orange}>
