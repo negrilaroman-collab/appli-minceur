@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Keyboard, Modal, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 
 import { ModeRestaurant } from '@/components/mode-restaurant';
+import { PlanningSemaine } from '@/components/planning-semaine';
 import { C, Ecran, Texte } from '@/components/ui';
 import { BottomTabInset } from '@/constants/theme';
 import { demanderCoach, ErreurAnalyse, type MessageCoach } from '@/lib/ia';
@@ -31,6 +32,7 @@ export default function CoachScreen() {
   const [attente, setAttente] = useState(false);
   const [grande, setGrande] = useState<string | null>(null);
   const [resto, setResto] = useState(false);
+  const [planning, setPlanning] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
   const racine = useRef<ViewInstance>(null);
   // Hauteur du clavier qui recouvre l'écran (Android affiche l'appli sous le clavier).
@@ -146,6 +148,19 @@ export default function CoachScreen() {
 
   return (
     <Ecran titre="Coach" sousTitre="Ton coach IA" defilement={false}>
+      <Pressable
+        onPress={() => setPlanning(true)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.backgroundElement, borderColor: C.accent, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10 }}>
+        <Texte type="chiffre">📅</Texte>
+        <View style={{ flex: 1 }}>
+          <Texte type="gras">Menus de la semaine</Texte>
+          <Texte type="petit">Tes repas des 7 jours, recettes et courses</Texte>
+        </View>
+        <Texte type="gras" couleur={C.accent}>
+          ›
+        </Texte>
+      </Pressable>
+      <PlanningSemaine visible={planning} onFermer={() => setPlanning(false)} />
       <View ref={racine} style={{ flex: 1 }}>
         <Pressable
           onPress={() => setResto(true)}
