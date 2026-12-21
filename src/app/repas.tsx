@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { EstimationRepas } from '@/components/estimation-repas';
+import { ModeRestaurant } from '@/components/mode-restaurant';
 import { ModifierRepas } from '@/components/modifier-repas';
 import { ScannerProduit } from '@/components/scanner-produit';
 import { Bouton, C, Carte, Champ, Choix, Ecran, Segments, Texte } from '@/components/ui';
@@ -31,6 +32,7 @@ const n = (s: string) => Math.max(0, Number(s.replace(',', '.')) || 0);
 export default function RepasScreen() {
   const { profil, repas, ajouterRepas, supprimerRepas, modifierRepas } = useStore();
   const [enEdition, setEnEdition] = useState<Repas | null>(null);
+  const [resto, setResto] = useState(false);
   const [moment, setMoment] = useState<Repas['moment']>(momentParDefaut());
   const [mode, setMode] = useState<Mode>('photo');
   const [nom, setNom] = useState('');
@@ -154,6 +156,20 @@ export default function RepasScreen() {
           </ScrollView>
         </View>
       )}
+
+      {estAujourdhui && (
+        <Pressable
+          onPress={() => setResto(true)}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.backgroundElement, borderColor: C.orange, borderWidth: 1, borderRadius: 16, padding: 14 }}>
+          <Texte style={{ fontSize: 26 }}>🍽️</Texte>
+          <View style={{ flex: 1 }}>
+            <Texte type="gras">Au restaurant ?</Texte>
+            <Texte type="petit">Le coach te dit quoi commander selon tes kcal restantes.</Texte>
+          </View>
+          <Texte type="gras" couleur={C.orange}>›</Texte>
+        </Pressable>
+      )}
+      <ModeRestaurant visible={resto} onFermer={() => setResto(false)} />
 
       {mode === 'scan' ? (
         <ScannerProduit onValider={(r) => ajouterRepas({ date: jour, moment, ...r })} />

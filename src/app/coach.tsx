@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Keyboard, Modal, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 
+import { ModeRestaurant } from '@/components/mode-restaurant';
 import { C, Ecran, Texte } from '@/components/ui';
 import { BottomTabInset } from '@/constants/theme';
 import { demanderCoach, ErreurAnalyse, type MessageCoach } from '@/lib/ia';
@@ -29,6 +30,7 @@ export default function CoachScreen() {
   const [image, setImage] = useState<{ uri: string; base64: string } | null>(null);
   const [attente, setAttente] = useState(false);
   const [grande, setGrande] = useState<string | null>(null);
+  const [resto, setResto] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
   const racine = useRef<ViewInstance>(null);
   // Hauteur du clavier qui recouvre l'écran (Android affiche l'appli sous le clavier).
@@ -145,6 +147,13 @@ export default function CoachScreen() {
   return (
     <Ecran titre="Coach" sousTitre="Ton coach IA" defilement={false}>
       <View ref={racine} style={{ flex: 1 }}>
+        <Pressable
+          onPress={() => setResto(true)}
+          style={{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10, borderRadius: 999, borderColor: C.orange, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 7 }}>
+          <Texte type="petit" couleur={C.orange}>
+            🍽️ Au restaurant ? Mode restaurant
+          </Texte>
+        </Pressable>
         <ScrollView
           ref={scroll}
           style={{ flex: 1 }}
@@ -277,6 +286,7 @@ export default function CoachScreen() {
           </View>
         </Pressable>
       </Modal>
+      <ModeRestaurant visible={resto} onFermer={() => setResto(false)} />
     </Ecran>
   );
 }
