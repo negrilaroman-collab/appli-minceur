@@ -7,6 +7,15 @@ name: 07-defi
 - waitForAnimationToEnd
 - tapOn:
     point: "10%,96%"
+# Depuis l'accueil compacté, le défi est rangé dans « Plus » : on ouvre la ligne (sauf si déjà ouverte).
+- scrollUntilVisible:
+    element: "Défi entre amis"
+    direction: DOWN
+- runFlow:
+    when:
+      notVisible: "DÉFI ENTRE AMIS"
+    commands:
+      - tapOn: "Défi entre amis"
 - scrollUntilVisible:
     element: "DÉFI ENTRE AMIS"
     direction: DOWN
