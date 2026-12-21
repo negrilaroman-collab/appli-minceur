@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { CarteCleGemini } from '@/components/cle-gemini';
 import { CarteSauvegarde } from '@/components/sauvegarde';
+import { CarteSignalerProbleme } from '@/components/signaler-probleme';
 import { Bouton, Carte, Champ, Choix, Ecran } from '@/components/ui';
 import {
   LIBELLES_ACTIVITE,
@@ -209,6 +210,7 @@ export default function ProfilScreen() {
 
       {!cleEnHaut && <CarteCleGemini />}
       <CarteSauvegarde />
+      <CarteSignalerProbleme />
       <ThemedText type="small" themeColor="textSecondary">
         Conseils généraux, ne remplace pas un avis médical. En cas de maladie, grossesse ou troubles alimentaires, demande l'avis d'un professionnel.
       </ThemedText>
