@@ -18,6 +18,13 @@ test('majDisponible seulement si la version publiée est plus grande', () => {
   assert.equal(majDisponible(10, null), false);
 });
 
+test('même code natif que l’APK publié → pas de bandeau (les nouveautés arrivent à distance)', () => {
+  // Après une mise à jour à distance, l'appli lit versionCode = 1 (celui d'app.json).
+  assert.equal(majDisponible(1, { versionCode: 15, empreinte: 'abc123' }, 'abc123'), false);
+  assert.equal(majDisponible(1, { versionCode: 15, empreinte: 'abc123' }, 'def456'), true);
+  assert.equal(majDisponible(1, { versionCode: 15 }, 'abc123'), true);
+});
+
 test('versionPubliee renvoie null sans réseau ou si le fichier manque', async () => {
   const panne = (async () => { throw new Error('hors ligne'); }) as unknown as typeof fetch;
   assert.equal(await versionPubliee(panne), null);
