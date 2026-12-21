@@ -1,0 +1,52 @@
+appId: com.appliminceur.app
+name: 07-scanner
+---
+# Scanner un produit : caméra, puis code tapé à la main (la caméra de l'émulateur ne voit pas de vrai code-barres),
+# fiche Open Food Facts (vraie base en ligne), ajout au repas.
+- tapOn:
+    point: "30%,96%"
+- waitForAnimationToEnd
+- tapOn: "Scanner"
+- waitForAnimationToEnd
+- takeScreenshot: 07-scanner-accueil
+- tapOn: ".*Scanner le code-barres.*"
+- tapOn:
+    text: "While using the app|Lorsque vous utilisez l'appli|Only this time"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 07-scanner-camera
+- scrollUntilVisible:
+    element: "Annuler"
+    direction: DOWN
+- tapOn: "Annuler"
+- tapOn:
+    text: "3017620422003"
+- inputText: "3017620422003"
+- hideKeyboard
+- tapOn: "OK"
+- extendedWaitUntil:
+    visible: "COMBIEN TU EN MANGES ?"
+    timeout: 20000
+- takeScreenshot: 07-scanner-fiche-haut
+- scrollUntilVisible:
+    element: "Ajouter au repas"
+    direction: DOWN
+- takeScreenshot: 07-scanner-fiche-bas
+- tapOn: "Ajouter au repas"
+- waitForAnimationToEnd
+- takeScreenshot: 07-scanner-ajoute
+- scroll
+- takeScreenshot: 07-scanner-repas-liste
+# Une boisson pour comparer (Coca-Cola, en ml).
+- scrollUntilVisible:
+    element: "Scanne un produit"
+    direction: UP
+- tapOn:
+    text: "3017620422003"
+- inputText: "5449000000996"
+- hideKeyboard
+- tapOn: "OK"
+- extendedWaitUntil:
+    visible: "COMBIEN TU EN MANGES ?"
+    timeout: 20000
+- takeScreenshot: 07-scanner-fiche-2
