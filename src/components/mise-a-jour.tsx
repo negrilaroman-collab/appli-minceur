@@ -15,7 +15,7 @@ export function BandeauMiseAJour() {
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
-    const verifier = () => versionPubliee().then((v) => setDispo(majDisponible(versionInstallee, v)));
+    const verifier = () => versionPubliee().then((v) => setDispo(majDisponible(versionInstallee, v, Updates.runtimeVersion)));
     verifier();
     const abo = AppState.addEventListener('change', (etat) => etat === 'active' && verifier());
     return () => abo.remove();
