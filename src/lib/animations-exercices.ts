@@ -368,17 +368,26 @@ function superman(): Animation {
 }
 
 function russianTwist(): Animation {
-  const hanche = { x: 92, y: 141 };
-  const tronc = -148;
-  const e = epauleDe(hanche, tronc);
-  const pose = (main: Point, tete: number) => P({ hanche, tronc, tete, chevilleA: sol(150), chevilleB: sol(147), mainA: main, coudes: -1 });
-  const centre = { x: e.x + 42, y: e.y + 12 };
+  // Vu de face (de profil, la rotation ne se voit pas) : assis au sol, genoux pliés écartés,
+  // les deux mains jointes tiennent un poids qui va toucher le sol à droite puis à gauche.
+  const hanche = { x: 110, y: SOL - 8 };
+  // Chaque genou pointe vers le haut, de son côté (droite pour A, gauche pour B).
+  const [cuisseA, tibiaA] = jambe(hanche, sol(134), 1);
+  const [cuisseB, tibiaB] = jambe(hanche, sol(86), -1);
+  const pose = (incl: number, main: Point, tete: number): Pose => ({
+    ...P({ hanche, tronc: 180 + incl, tete, chevilleA: sol(134), chevilleB: sol(86), piedA: 90, piedB: -90, mainA: main, mainB: main, coudes: incl >= 0 ? 1 : -1 }),
+    cuisseA, tibiaA, cuisseB, tibiaB,
+  });
+  const e = epauleDe(hanche, 180);
+  const centre = { x: e.x, y: e.y + 26 };
+  const droite = { x: hanche.x + 34, y: SOL - 6 };
+  const gauche = { x: hanche.x - 34, y: SOL - 6 };
   return creer([
-    { pose: pose(centre, -160), texte: 'Tourne le buste d’un côté…', duree: 500, pause: 150 },
-    { pose: pose({ x: hanche.x + 14, y: SOL - 5 }, -200), texte: '…touche le sol', duree: 500, pause: 150 },
-    { pose: pose(centre, -160), texte: 'Puis de l’autre côté', duree: 500, pause: 150 },
-    { pose: pose({ x: hanche.x + 2, y: SOL - 5 }, -130), texte: 'Dos droit, sans à-coups', duree: 500, pause: 150 },
-  ], { coudes: -1 });
+    { pose: pose(0, centre, 180), texte: 'Assis, buste un peu en arrière', duree: 600, pause: 200 },
+    { pose: pose(-14, droite, 160), texte: 'Tourne-toi, le poids touche le sol', duree: 600, pause: 200 },
+    { pose: pose(0, centre, 180), texte: 'Reviens au centre…', duree: 600, pause: 200 },
+    { pose: pose(14, gauche, 200), texte: '…puis de l’autre côté', duree: 600, pause: 200 },
+  ], { coudes: 1, jambesParAngles: true, objets: [{ sur: 'mainA', forme: 'haltere' }] });
 }
 
 // --- Tirages et développés

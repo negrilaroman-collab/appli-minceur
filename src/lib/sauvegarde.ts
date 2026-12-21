@@ -1,7 +1,8 @@
 // Sauvegarde / restauration : transforme les données en fichier texte (JSON) et relit ce fichier.
 // Pas de React ici pour pouvoir tester avec `npm test`.
 import { lireAmis } from './defi.ts';
-import { DONNEES_VIDES, type Donnees } from './donnees.ts';
+import { DONNEES_VIDES, type ChargeExo, type Donnees } from './donnees.ts';
+import type { TourTaille } from './seance-guidee.ts';
 
 export const FORMAT_SAUVEGARDE = 'appli-minceur-sauvegarde';
 export const VERSION_SAUVEGARDE = 1;
@@ -102,6 +103,16 @@ export function lireSauvegarde(texte: string): Lecture {
     ...(estDate(d.derniereSauvegarde) ? { derniereSauvegarde: d.derniereSauvegarde } : {}),
     ...(Object.keys(lireAmis(d.amisDefi)).length ? { amisDefi: lireAmis(d.amisDefi) } : {}),
   };
+  const tours = (Array.isArray(d.tourTaille) ? d.tourTaille : [])
+    .filter((m): m is TourTaille => estObjet(m) && estDate(m.date) && estNombre(m.cm))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (tours.length) donnees.tourTaille = tours;
+  if (estObjet(d.charges)) {
+    const charges = Object.fromEntries(
+      Object.entries(d.charges).filter(([, c]) => estObjet(c) && estNombre(c.kg) && estNombre(c.prochaineKg) && estDate(c.date)),
+    ) as Record<string, ChargeExo>;
+    if (Object.keys(charges).length) donnees.charges = charges;
+  }
   if (!donnees.profil && !donnees.repas.length && !donnees.pesees.length) {
     return { ok: false, erreur: 'Cette sauvegarde est vide : il n’y a rien à restaurer.' };
   }
