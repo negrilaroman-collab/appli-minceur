@@ -2,6 +2,88 @@
 
 export class ErreurAnalyse extends Error {}
 
+// ---------- Limite gratuite de Gemini (erreur 429) ----------
+
+/** Limite gratuite atteinte : `jusqua` = moment (ms) où l'IA devrait remarcher. */
+export class ErreurQuota extends ErreurAnalyse {
+  jusqua: number;
+  parJour: boolean;
+  constructor(jusqua: number, parJour: boolean, maintenant: number = Date.now()) {
+    super(texteQuota(jusqua, parJour, maintenant));
+    this.jusqua = jusqua;
+    this.parJour = parJour;
+  }
+}
+
+/** Heure lisible, dans le fuseau du téléphone : « 9 h 00 ». */
+export function formatHeure(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** « demain vers 9 h 00 », « vers 15 h 32 »… */
+export function quandCaRemarche(jusqua: number, maintenant: number = Date.now()): string {
+  const a = new Date(maintenant);
+  const b = new Date(jusqua);
+  const memeJour = a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (memeJour) return `vers ${formatHeure(jusqua)}`;
+  const demain = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1);
+  const estDemain = demain.getFullYear() === b.getFullYear() && demain.getMonth() === b.getMonth() && demain.getDate() === b.getDate();
+  return `${estDemain ? 'demain' : 'le ' + b.getDate() + '/' + (b.getMonth() + 1)} vers ${formatHeure(jusqua)}`;
+}
+
+export function texteQuota(jusqua: number, parJour: boolean, maintenant: number = Date.now()): string {
+  if (parJour) return `Limite gratuite de Gemini atteinte pour aujourd’hui. L’IA remarche ${quandCaRemarche(jusqua, maintenant)}.`;
+  const s = Math.max(1, Math.ceil((jusqua - maintenant) / 1000));
+  const delai = s < 60 ? `${s} s` : `${Math.ceil(s / 60)} min`;
+  return `Trop de demandes d’un coup pour Gemini gratuit. Ça remarche dans ${delai} (${quandCaRemarche(jusqua, maintenant)}).`;
+}
+
+/** La côte ouest des États-Unis est-elle à l'heure d'été (UTC-7) ? Sinon UTC-8. */
+function heureEtePacifique(ms: number): boolean {
+  const an = new Date(ms).getUTCFullYear();
+  const dimanche = (mois: number, rang: number) => {
+    const dow = new Date(Date.UTC(an, mois, 1)).getUTCDay();
+    return 1 + ((7 - dow) % 7) + 7 * (rang - 1);
+  };
+  // Début : 2e dimanche de mars à 2 h (UTC-8) ; fin : 1er dimanche de novembre à 2 h (UTC-7).
+  const debut = Date.UTC(an, 2, dimanche(2, 2), 10);
+  const fin = Date.UTC(an, 10, dimanche(10, 1), 9);
+  return ms >= debut && ms < fin;
+}
+
+/** Le quota du jour de Gemini repart à minuit, heure du Pacifique (9 h à Paris l'hiver). */
+export function prochainMinuitPacifique(maintenant: number): number {
+  const decalage = (ms: number) => (heureEtePacifique(ms) ? 7 : 8) * 3600_000;
+  const local = new Date(maintenant - decalage(maintenant));
+  const minuit = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + 1);
+  return minuit + decalage(minuit + 8 * 3600_000);
+}
+
+/** Lit la réponse 429 de Google : limite du jour ou de la minute, et délai conseillé. */
+export function lireQuota(texte: string, maintenant: number): { jusqua: number; parJour: boolean } {
+  let parJour = false;
+  let delaiS = 60;
+  try {
+    const details: any[] = JSON.parse(texte)?.error?.details ?? [];
+    for (const d of details) {
+      const type = String(d?.['@type'] ?? '');
+      if (type.endsWith('QuotaFailure')) {
+        for (const v of d.violations ?? []) if (/PerDay/i.test(String(v?.quotaId ?? ''))) parJour = true;
+      }
+      if (type.endsWith('RetryInfo')) {
+        const n = parseFloat(String(d.retryDelay ?? ''));
+        if (Number.isFinite(n) && n > 0) delaiS = n;
+      }
+    }
+  } catch {
+    // corps illisible : on garde les valeurs par défaut
+  }
+  if (!parJour && /per ?day|daily/i.test(texte)) parJour = true;
+  if (parJour) return { jusqua: prochainMinuitPacifique(maintenant), parJour };
+  return { jusqua: maintenant + Math.max(5, Math.ceil(delaiS)) * 1000, parJour };
+}
+
 export const SYSTEME = `Tu es un diététicien expert qui estime les calories d'un repas à partir d'une photo.
 
 Pour chaque aliment visible :
@@ -34,13 +116,15 @@ export interface ContexteCoach {
   poidsKg: number;
   poidsCibleKg: number;
   regime?: string;
+  /** Heure actuelle (« 19 h 40 ») pour savoir quel repas arrive. */
+  heure?: string;
 }
 
 export function systemeCoach(c: ContexteCoach): string {
   const reste = Math.round(c.objectifKcal - c.kcalMangees);
-  return `Tu es le coach nutrition et sport de l'appli Appli Minceur. Tu parles français, tu tutoies, tu es bienveillant, concret et bref (5 à 8 lignes sauf si on te demande une recette détaillée). Pas de markdown lourd : phrases simples et listes courtes avec des tirets.
+  return `Tu es le coach nutrition et sport de l'appli Appli Minceur. Tu parles français, tu tutoies, tu es bienveillant, concret et bref : va droit au but, 3 à 6 lignes, sauf si on te demande une recette détaillée. Pas de markdown lourd : phrases simples et listes courtes avec des tirets.
 
-${c.prenom ? `La personne s'appelle ${c.prenom} : utilise son prénom de temps en temps.\n\n` : ''}Situation de l'utilisateur aujourd'hui :
+${c.prenom ? `La personne s'appelle ${c.prenom} : utilise son prénom de temps en temps.\n\n` : ''}Situation de l'utilisateur aujourd'hui${c.heure ? ` (il est ${c.heure})` : ''} :
 - Objectif : ${c.objectifKcal} kcal/jour, dont ${c.proteinesG} g de protéines.
 - Déjà mangé : ${Math.round(c.kcalMangees)} kcal, ${Math.round(c.proteinesMangees)} g de protéines. Il reste environ ${reste} kcal.
 - Repas du jour : ${c.repasDuJour.length ? c.repasDuJour.join(' ; ') : 'aucun pour l’instant'}.
