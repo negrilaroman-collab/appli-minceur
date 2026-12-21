@@ -100,7 +100,7 @@ export function ScannerProduit({ onValider }: { onValider: (r: ResultatQuantite)
 
       {etape.nom === 'camera' && (
         <>
-          <View style={{ height: 300, borderRadius: 16, overflow: 'hidden', backgroundColor: '#000' }}>
+          <View style={{ height: 240, borderRadius: 16, overflow: 'hidden', backgroundColor: '#000' }}>
             <CameraView
               style={{ flex: 1 }}
               facing="back"
