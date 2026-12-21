@@ -3,11 +3,11 @@ Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environmen
 
 Waiting for flows to complete...
 [Failed] 01-premier-lancement (1m 33s) (Assertion is false: "Créer mon profil" is visible)
-[Passed] 02-onglets (6s)
+[Passed] 02-onglets (5s)
 [Failed] 03-sauvegarde (21s) (No visible element found: "Restaurer une sauvegarde")
-[Failed] 04-restauration (21s) (No visible element found: "Restaurer une sauvegarde")
+[Failed] 04-restauration (22s) (No visible element found: "Restaurer une sauvegarde")
 [Passed] 05-apres-restauration (9s)
-[Failed] 07-defi (26s) (No visible element found: "DÉFI ENTRE AMIS")
+[Failed] 07-defi (25s) (No visible element found: "DÉFI ENTRE AMIS")
 
 4/6 Flows Failed
 
