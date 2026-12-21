@@ -1,0 +1,32 @@
+appId: com.appliminceur.app
+name: 07-defi
+---
+# Défi entre amis : la carte s'affiche, on envoie son score (menu de partage) et on colle le code d'un ami.
+- stopApp
+- launchApp
+- waitForAnimationToEnd
+- tapOn:
+    point: "10%,96%"
+- scrollUntilVisible:
+    element: "DÉFI ENTRE AMIS"
+    direction: DOWN
+- scroll
+- takeScreenshot: 07-defi-carte
+- tapOn: "Envoyer mon score"
+- waitForAnimationToEnd
+- takeScreenshot: 07-defi-partager
+- back
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "…ou colle le message ici"
+    direction: DOWN
+- tapOn: "…ou colle le message ici"
+- inputText: "DEFI1|Max|2026-12-20|90,95,-,88,97,99,98"
+- hideKeyboard
+- tapOn: "Comparer"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "TOI CONTRE MAX.*"
+    direction: DOWN
+- scroll
+- takeScreenshot: 07-defi-duel
