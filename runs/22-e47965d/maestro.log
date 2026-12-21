@@ -1,0 +1,15 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+
+Waiting for flows to complete...
+[Passed] 01-premier-lancement (50s)
+[Passed] 02-onglets (7s)
+[Passed] 03-sauvegarde (17s)
+[Passed] 04-restauration (18s)
+[Passed] 05-apres-restauration (12s)
+[Passed] 07-defi (40s)
+[Failed] 07-scanner (49s) (Assertion is false: "COMBIEN TU EN MANGES ?" is visible)
+
+1/7 Flow Failed
+
+Résultat Maestro : 1
