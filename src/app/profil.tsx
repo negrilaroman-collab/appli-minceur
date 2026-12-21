@@ -34,6 +34,8 @@ export default function ProfilScreen() {
   const [niveau, setNiveau] = useState<Niveau>(profil?.niveauSport ?? 'debutant');
   const [lieu, setLieu] = useState<Lieu>(profil?.lieuSport ?? 'maison');
   const [jours, setJours] = useState(String(profil?.joursSport ?? 3));
+  const [prenom, setPrenom] = useState(profil?.prenom ?? '');
+  const [regime, setRegime] = useState(profil?.regime ?? '');
 
   // L'écran reste chargé entre les onglets : on recopie le profil enregistré (ex. après une pesée sur « Aujourd'hui »).
   useEffect(() => {
@@ -48,6 +50,8 @@ export default function ProfilScreen() {
     setNiveau(profil.niveauSport);
     setLieu(profil.lieuSport);
     setJours(String(profil.joursSport));
+    setPrenom(profil.prenom ?? '');
+    setRegime(profil.regime ?? '');
   }, [profil]);
   const brouillon: ProfilComplet = {
     sexe,
@@ -62,6 +66,8 @@ export default function ProfilScreen() {
     joursSport: Math.min(6, Math.max(2, nombre(jours) || 3)),
     debutProgramme: profil?.debutProgramme ?? aujourdhui(),
     ajustementKcal: profil?.ajustementKcal,
+    prenom: prenom.trim() || undefined,
+    regime: regime.trim() || undefined,
   };
   const valide =
     brouillon.age >= 16 && brouillon.age <= 100 && brouillon.tailleCm >= 120 && brouillon.tailleCm <= 230 &&
@@ -105,6 +111,7 @@ export default function ProfilScreen() {
     <Ecran titre="Mon profil">
       {cleEnHaut && <CarteCleGemini />}
       <Carte>
+        <Champ libelle="Prénom (facultatif)" value={prenom} onChangeText={setPrenom} placeholder="Roman" autoCapitalize="words" />
         <Choix libelle="Sexe" valeur={sexe} onChange={setSexe} options={[{ valeur: 'homme', texte: 'Homme' }, { valeur: 'femme', texte: 'Femme' }]} />
         <Champ libelle="Âge" keyboardType="number-pad" value={age} onChangeText={setAge} placeholder="30" />
         <Champ libelle="Taille (cm)" keyboardType="number-pad" value={taille} onChangeText={setTaille} placeholder="180" />
@@ -156,15 +163,44 @@ export default function ProfilScreen() {
         <Champ libelle="Jours de sport par semaine (2 à 6)" keyboardType="number-pad" value={jours} onChangeText={setJours} />
       </Carte>
 
+      <Carte>
+        <ThemedText type="smallBold">Pour le coach IA</ThemedText>
+        <Champ
+          libelle="Régime ou allergies (facultatif)"
+          value={regime}
+          onChangeText={setRegime}
+          placeholder="Ex. pas de porc, allergie aux noix, végétarien"
+          multiline
+        />
+        <ThemedText type="small" themeColor="textSecondary">
+          Le coach en tiendra compte dans ses idées de repas.
+        </ThemedText>
+      </Carte>
+
       {macros && (
         <Carte>
           <ThemedText type="smallBold">Tes chiffres</ThemedText>
           <ThemedText type="small">Métabolisme de base : {metabolismeDeBase(brouillon)} kcal</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Ce que ton corps brûle même au repos complet (respirer, battre du cœur, garder sa chaleur).
+          </ThemedText>
           <ThemedText type="small">Dépense totale : {depenseTotale(brouillon)} kcal</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Ce que tu brûles en tout dans une journée, avec tes déplacements et ton sport. Manger autant = poids stable.
+          </ThemedText>
           <ThemedText type="small">
             Objectif : {macros.kcal} kcal/jour · {macros.proteinesG} g protéines · {macros.lipidesG} g lipides · {macros.glucidesG} g glucides
           </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Un peu moins que ta dépense : ton corps puise la différence dans ses réserves. Les protéines protègent tes muscles et calent.
+          </ThemedText>
           <ThemedText type="small">Perte attendue : environ {perteHebdoAttendue(brouillon).toFixed(2).replace('.', ',')} kg/semaine</ThemedText>
+          {brouillon.poidsKg > brouillon.poidsCibleKg && perteHebdoAttendue(brouillon) > 0 && (
+            <ThemedText type="small" themeColor="textSecondary">
+              Soit environ {Math.ceil((brouillon.poidsKg - brouillon.poidsCibleKg) / perteHebdoAttendue(brouillon))} semaines pour atteindre{' '}
+              {brouillon.poidsCibleKg} kg. Le poids varie d’un jour à l’autre : regarde la tendance, pas une seule pesée.
+            </ThemedText>
+          )}
         </Carte>
       )}
 

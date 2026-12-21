@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { bilanSemaine, courbePoids, decalerJour, kcalParJour, semainesJusquaCible, serieJours, vitesseHebdo } from './suivi.ts';
+import { bilanSemaine, courbePoids, dateArrivee, decalerJour, libelleDateArrivee, kcalParJour, semainesJusquaCible, serieJours, vitesseHebdo } from './suivi.ts';
 
 test('dates : décalage avec changement de mois', () => {
   assert.equal(decalerJour('2026-11-30', 1), '2026-12-01');
@@ -52,4 +52,11 @@ test('bilan : une seule semaine de pesées → pas d’ajustement', () => {
   const b = bilanSemaine(pesees, [], '2026-11-15', 2330, () => 2455);
   assert.equal(b.kcalPropose, 2330);
   assert.match(b.message, /eau/);
+});
+
+test("date d'arrivée estimée", () => {
+  assert.equal(dateArrivee('2026-12-21', 17), '2027-04-19');
+  assert.equal(libelleDateArrivee('2027-04-19', '2026-12-21'), 'mi-avril 2027');
+  assert.equal(libelleDateArrivee('2026-12-05', '2026-11-30'), 'début décembre');
+  assert.equal(libelleDateArrivee('2027-01-28', '2027-01-02'), 'fin janvier');
 });

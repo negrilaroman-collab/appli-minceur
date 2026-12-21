@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
+import { MinuteurRepos } from '@/components/minuteur-repos';
 import { Bouton, C, Carte, Ecran, Texte } from '@/components/ui';
+import { consigneExercice, lienVideo } from '@/lib/exercices';
 import { aujourdhui, cleSeance, useStore } from '@/lib/store';
 import { genererProgramme } from '@/lib/training';
 
@@ -18,6 +20,7 @@ export default function SportScreen() {
     [profil],
   );
   const [choisie, setChoisie] = useState<number | null>(null);
+  const [ouvert, setOuvert] = useState<string | null>(null);
 
   if (!profil) {
     return (
@@ -81,17 +84,38 @@ export default function SportScreen() {
           </Texte>
           <Texte type="chiffre">{s.titre}</Texte>
           {s.cardio && <Texte>{s.cardio}</Texte>}
-          {s.exercices.map((e) => (
-            <View key={e.nom} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.bordure }}>
-              <View style={{ flex: 1 }}>
-                <Texte>{e.nom}</Texte>
-                <Texte type="petit">repos {e.reposS} s</Texte>
+          {s.exercices.map((e) => {
+            const cleExo = `${i}:${e.nom}`;
+            const deplie = ouvert === cleExo;
+            return (
+              <View key={e.nom} style={{ paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.bordure, gap: 8 }}>
+                <Pressable onPress={() => setOuvert(deplie ? null : cleExo)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <View style={{ flex: 1 }}>
+                    <Texte>{e.nom}</Texte>
+                    <Texte type="petit">repos {e.reposS} s · {deplie ? 'masquer ▴' : 'comment faire ▾'}</Texte>
+                  </View>
+                  <Texte type="gras" couleur={C.accent}>
+                    {e.series} × {e.reps}
+                  </Texte>
+                </Pressable>
+                {deplie && (
+                  <View style={{ gap: 8 }}>
+                    <Texte type="petit" couleur={C.text}>
+                      {consigneExercice(e.nom)}
+                    </Texte>
+                    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                      <MinuteurRepos secondes={e.reposS} />
+                      <Pressable onPress={() => Linking.openURL(lienVideo(e.nom))} hitSlop={6}>
+                        <Texte type="gras" couleur={C.cyan}>
+                          ▶ Voir en vidéo
+                        </Texte>
+                      </Pressable>
+                    </View>
+                  </View>
+                )}
               </View>
-              <Texte type="gras" couleur={C.accent}>
-                {e.series} × {e.reps}
-              </Texte>
-            </View>
-          ))}
+            );
+          })}
           <Bouton
             titre={faite ? '✓ Séance faite' : 'J’ai fait cette séance'}
             secondaire={!faite}

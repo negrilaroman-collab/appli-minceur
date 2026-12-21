@@ -51,6 +51,7 @@ interface Store extends Donnees {
   enregistrerProfil: (p: ProfilComplet) => void;
   ajouterRepas: (r: Omit<Repas, 'id'>) => void;
   supprimerRepas: (id: string) => void;
+  modifierRepas: (id: string, changements: Partial<Omit<Repas, 'id'>>) => void;
   ajouterPesee: (p: Pesee) => void;
   enregistrerBilan: (b: BilanEnregistre) => void;
   basculerSeance: (cle: string) => void;
@@ -99,6 +100,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ajouterRepas: (r) =>
         setDonnees((d) => ({ ...d, repas: [...d.repas, { ...r, id: `${Date.now()}-${Math.random()}` }] })),
       supprimerRepas: (id) => setDonnees((d) => ({ ...d, repas: d.repas.filter((r) => r.id !== id) })),
+      modifierRepas: (id, changements) =>
+        setDonnees((d) => ({ ...d, repas: d.repas.map((r) => (r.id === id ? { ...r, ...changements } : r)) })),
       ajouterPesee: (p) =>
         setDonnees((d) => ({
           ...d,

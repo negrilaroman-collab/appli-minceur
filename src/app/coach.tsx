@@ -78,6 +78,8 @@ export default function CoachScreen() {
       repasDuJour: duJour.map((r) => `${r.nom} (${r.kcal} kcal)`),
       poidsKg: profil?.poidsKg ?? 0,
       poidsCibleKg: profil?.poidsCibleKg ?? 0,
+      prenom: profil?.prenom,
+      regime: profil?.regime,
     };
   };
 

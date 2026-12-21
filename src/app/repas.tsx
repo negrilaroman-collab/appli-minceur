@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { EstimationRepas } from '@/components/estimation-repas';
+import { ModifierRepas } from '@/components/modifier-repas';
 import { Bouton, C, Carte, Champ, Choix, Ecran, Segments, Texte } from '@/components/ui';
 import { objectifMacros } from '@/lib/nutrition';
 import { aujourdhui, useStore, type Repas } from '@/lib/store';
@@ -27,7 +28,8 @@ type Mode = 'photo' | 'texte' | 'manuel';
 const n = (s: string) => Math.max(0, Number(s.replace(',', '.')) || 0);
 
 export default function RepasScreen() {
-  const { profil, repas, ajouterRepas, supprimerRepas } = useStore();
+  const { profil, repas, ajouterRepas, supprimerRepas, modifierRepas } = useStore();
+  const [enEdition, setEnEdition] = useState<Repas | null>(null);
   const [moment, setMoment] = useState<Repas['moment']>(momentParDefaut());
   const [mode, setMode] = useState<Mode>('photo');
   const [nom, setNom] = useState('');
@@ -186,6 +188,7 @@ export default function RepasScreen() {
             {liste.map((r) => (
               <Pressable
                 key={r.id}
+                onPress={() => setEnEdition(r)}
                 onLongPress={() =>
                   Alert.alert('Supprimer ?', r.nom, [
                     { text: 'Annuler', style: 'cancel' },
@@ -202,7 +205,20 @@ export default function RepasScreen() {
         );
       })}
       {duJour.length === 0 && !estAujourdhui && <Texte type="petit">Aucun repas noté ce jour-là.</Texte>}
-      {duJour.length > 0 && <Texte type="petit">Appui long sur un repas pour le supprimer.</Texte>}
+      {duJour.length > 0 && <Texte type="petit">Touche un repas pour le corriger, appui long pour le supprimer.</Texte>}
+      <ModifierRepas
+        repas={enEdition}
+        moments={MOMENTS}
+        onFermer={() => setEnEdition(null)}
+        onEnregistrer={(id, changements) => {
+          modifierRepas(id, changements);
+          setEnEdition(null);
+        }}
+        onSupprimer={(id) => {
+          supprimerRepas(id);
+          setEnEdition(null);
+        }}
+      />
     </Ecran>
   );
 }
