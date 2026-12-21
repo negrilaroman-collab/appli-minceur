@@ -107,7 +107,7 @@ export default function AujourdhuiScreen() {
 
   return (
     <Ecran
-      titre="Aujourd'hui"
+      titre={profil.prenom?.trim() ? `Salut ${profil.prenom.trim()} 👋` : "Aujourd'hui"}
       sousTitre={dateLongue()}
       droite={
         serie >= 2 ? (
@@ -256,17 +256,18 @@ export default function AujourdhuiScreen() {
       {/* 6. Le reste, rangé : on ouvre seulement ce qu'on veut */}
       <View style={{ gap: 8 }}>
         <Texte type="label">PLUS</Texte>
-        <Repli icone="🏆" titre="Défi entre amis" resume={scoreHier === null ? 'hier : pas noté' : `hier : ${medaille(scoreHier).emoji} ${scoreHier} %`}>
+        <Repli cle="defi" icone="🏆" titre="Défi entre amis" resume={scoreHier === null ? 'hier : pas noté' : `hier : ${medaille(scoreHier).emoji} ${scoreHier} %`}>
           <CarteDefiAmis jour={jour} />
         </Repli>
         <Repli
+          cle="tour-taille"
           icone="📏"
           titre="Tour de taille"
           resume={tour ? `${String(tour.dernier.cm).replace('.', ',')} cm${tour.ecartCm < 0 ? ` (−${String(Math.round(-tour.ecartCm * 10) / 10).replace('.', ',')})` : ''}` : 'à mesurer'}
           couleurResume={tour && tour.ecartCm < 0 ? C.accent : undefined}>
           <CarteTourTaille jour={jour} />
         </Repli>
-        <Repli icone="📸" titre="Photos de progression">
+        <Repli cle="photos" icone="📸" titre="Photos de progression">
           <CartePhotosProgression jour={jour} />
         </Repli>
       </View>

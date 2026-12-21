@@ -1,5 +1,6 @@
 // Composants d'interface partagés — style « sombre et sportif ».
-import { useState, type ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -272,12 +273,49 @@ export function Raccourci({ icone, titre, onPress, couleur = C.accent }: { icone
   );
 }
 
+const CLE_REPLIS = 'appli-minceur/replis-ouverts';
+
 /**
  * Ligne repliable : titre + petit résumé, on touche pour ouvrir le contenu complet.
  * Sert à ranger ce qui n'est pas utile tous les jours sans le cacher.
+ * Avec `cle`, l'appli se souvient si la ligne était ouverte (ex. le défi qu'on regarde tous les jours).
  */
-export function Repli({ icone, titre, resume, couleurResume, children }: { icone: string; titre: string; resume?: string; couleurResume?: string; children: ReactNode }) {
-  const [ouvert, setOuvert] = useState(false);
+export function Repli({
+  icone,
+  titre,
+  resume,
+  couleurResume,
+  cle,
+  children,
+}: {
+  icone: string;
+  titre: string;
+  resume?: string;
+  couleurResume?: string;
+  cle?: string;
+  children: ReactNode;
+}) {
+  const [ouvert, setOuvertLocal] = useState(false);
+  useEffect(() => {
+    if (!cle) return;
+    AsyncStorage.getItem(CLE_REPLIS)
+      .then((brut) => {
+        if (brut && (JSON.parse(brut) as string[]).includes(cle)) setOuvertLocal(true);
+      })
+      .catch(() => {});
+  }, [cle]);
+  const setOuvert = (v: boolean) => {
+    setOuvertLocal(v);
+    if (!cle) return;
+    AsyncStorage.getItem(CLE_REPLIS)
+      .then((brut) => {
+        const liste = new Set<string>(brut ? JSON.parse(brut) : []);
+        if (v) liste.add(cle);
+        else liste.delete(cle);
+        return AsyncStorage.setItem(CLE_REPLIS, JSON.stringify([...liste]));
+      })
+      .catch(() => {});
+  };
   return (
     <View style={{ gap: Spacing.two }}>
       <Pressable
