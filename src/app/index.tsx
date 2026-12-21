@@ -8,11 +8,12 @@ import { CarteBoissons } from '@/components/boissons';
 import { CourbePoids } from '@/components/courbe-poids';
 import { CarteDefiAmis } from '@/components/defi-amis';
 import { CartePhotosProgression } from '@/components/photos-progression';
+import { CarteTourTaille } from '@/components/tour-taille';
 import { BandeauMiseAJour, BandeauNouveautes } from '@/components/mise-a-jour';
-import { Anneau, Barre, Bouton, C, Carte, Champ, Ecran, Texte } from '@/components/ui';
+import { Anneau, Barre, Bouton, C, Carte, Champ, Ecran, Segments, Texte } from '@/components/ui';
 import { moyenne7Jours, objectifMacros } from '@/lib/nutrition';
 import { aujourdhui, cleSeance, useStore } from '@/lib/store';
-import { dateArrivee, libelleDateArrivee, semainesJusquaCible, serieJours, vitesseHebdo } from '@/lib/suivi';
+import { dateArrivee, decalerJour, libelleDateArrivee, semainesJusquaCible, serieJours, vitesseHebdo } from '@/lib/suivi';
 import { genererProgramme } from '@/lib/training';
 
 const CONSEILS = [
@@ -32,6 +33,7 @@ function dateLongue(): string {
 export default function AujourdhuiScreen() {
   const { pret, profil, repas, pesees, ajouterPesee, seancesFaites } = useStore();
   const [poids, setPoids] = useState('');
+  const [joursAvant, setJoursAvant] = useState<'0' | '1' | '2'>('0');
 
   if (!pret) return <Ecran titre="Aujourd'hui">{null}</Ecran>;
 
@@ -74,11 +76,15 @@ export default function AujourdhuiScreen() {
   const serie = serieJours(repas, jour);
   const faites = semaine.seances.filter((_, i) => seancesFaites.includes(cleSeance(profil.debutProgramme, semaineNum, i))).length;
 
+  // Pesée oubliée : on peut la noter pour hier ou avant-hier.
+  const datePesee = decalerJour(jour, -Number(joursAvant));
+  const peseeExistante = pesees.find((p) => p.date === datePesee);
   const peser = () => {
     const v = Number(poids.replace(',', '.'));
     if (v >= 35 && v <= 300) {
-      ajouterPesee({ date: jour, poidsKg: v });
+      ajouterPesee({ date: datePesee, poidsKg: v });
       setPoids('');
+      setJoursAvant('0');
     } else Alert.alert('Pesée', 'Entre ton poids en kg, par exemple 88,5.');
   };
 
@@ -169,9 +175,29 @@ export default function AujourdhuiScreen() {
             <Texte type="petit">objectif {profil.poidsCibleKg} kg</Texte>
           </View>
         </View>
+        <Segments
+          valeur={joursAvant}
+          onChange={setJoursAvant}
+          options={[
+            { valeur: '0', texte: 'Aujourd’hui' },
+            { valeur: '1', texte: 'Hier' },
+            { valeur: '2', texte: 'Avant-hier' },
+          ]}
+        />
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
           <View style={{ flex: 1 }}>
-            <Champ keyboardType="decimal-pad" value={poids} onChangeText={setPoids} placeholder={`Pesée du jour (${profil.poidsKg})`} />
+            <Champ
+              keyboardType="decimal-pad"
+              value={poids}
+              onChangeText={setPoids}
+              placeholder={
+                peseeExistante
+                  ? `Corriger (${String(peseeExistante.poidsKg).replace('.', ',')} kg)`
+                  : joursAvant === '0'
+                    ? `Pesée du jour (${profil.poidsKg})`
+                    : `Pesée ${joursAvant === '1' ? 'd’hier' : 'd’avant-hier'} (kg)`
+              }
+            />
           </View>
           <Bouton titre="OK" secondaire onPress={peser} />
         </View>
@@ -189,6 +215,8 @@ export default function AujourdhuiScreen() {
         )}
         <CourbePoids pesees={pesees} cible={profil.poidsCibleKg} aujourdhui={jour} />
       </Carte>
+
+      <CarteTourTaille jour={jour} />
 
       <CartePhotosProgression jour={jour} />
 
