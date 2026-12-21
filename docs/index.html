@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Appli Minceur : installer l'appli</title>
+<meta name="description" content="Télécharger et installer l'Appli Minceur sur un téléphone Android, en 3 étapes.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A0B0D">
+<link rel="icon" href="icone.png">
+<style>
+  :root {
+    --fond: #0A0B0D;
+    --carte: #15171B;
+    --bord: #24272D;
+    --texte: #F2F4F5;
+    --doux: #9BA1A8;
+    --vert: #C6FF3D;
+    --orange: #FF7A1A;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fond); color: var(--texte); }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 56px; }
+
+  header { display: flex; align-items: center; gap: 16px; margin-bottom: 28px; }
+  header img { width: 64px; height: 64px; border-radius: 16px; }
+  h1 { font-size: 28px; line-height: 1.15; margin: 0; letter-spacing: -0.01em; }
+  .accroche { color: var(--doux); margin: 4px 0 0; }
+
+  .telecharger {
+    background: var(--carte); border: 1px solid var(--bord); border-radius: 20px;
+    padding: 24px; display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center;
+  }
+  .bouton {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: var(--vert); color: #0A0B0D; text-decoration: none;
+    font-weight: 800; font-size: 20px; padding: 18px 24px; border-radius: 14px; min-height: 60px;
+  }
+  .bouton:hover { filter: brightness(1.06); }
+  .bouton:focus-visible { outline: 3px solid var(--texte); outline-offset: 3px; }
+  .bouton svg { width: 24px; height: 24px; flex: none; }
+  .infos { color: var(--doux); font-size: 14px; margin: 12px 0 0; }
+  .infos strong { color: var(--texte); font-weight: 600; }
+  .qr { text-align: center; }
+  .qr img { width: 148px; height: auto; display: block; border-radius: 10px; background: #fff; }
+  .qr p { margin: 8px 0 0; font-size: 13px; color: var(--doux); max-width: 148px; }
+
+  h2 { font-size: 20px; margin: 40px 0 6px; }
+  .sous { color: var(--doux); margin: 0 0 18px; }
+
+  .etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+  .etape {
+    background: var(--carte); border: 1px solid var(--bord); border-radius: 18px;
+    padding: 18px; display: grid; grid-template-columns: 1fr 150px; gap: 18px; align-items: center;
+  }
+  .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 50%; background: var(--vert); color: #0A0B0D;
+    font-weight: 800; margin-bottom: 8px;
+  }
+  .etape h3 { margin: 0 0 6px; font-size: 17px; }
+  .etape p { margin: 0; color: var(--doux); }
+  .etape p + p { margin-top: 6px; }
+  .etape b { color: var(--texte); }
+  .etape .tel b { color: inherit; }
+
+  /* Petits téléphones dessinés */
+  .tel {
+    width: 150px; height: 230px; border-radius: 22px; background: #000; border: 2px solid #33373E;
+    padding: 10px 8px; position: relative; font-size: 10px; line-height: 1.3; color: #1d1d1f;
+  }
+  .ecran { background: #F3F4F6; border-radius: 14px; height: 100%; padding: 10px 8px; position: relative; overflow: hidden; }
+  .ecran.sombre { background: #1B1D21; color: #E8EAED; }
+  .barre { height: 6px; width: 40%; background: #D7DAE0; border-radius: 3px; margin-bottom: 10px; }
+  .notif { color: #1d1d1f; background: #fff; border-radius: 10px; padding: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.15); display: flex; gap: 6px; align-items: center; }
+  .notif .pastille { width: 18px; height: 18px; border-radius: 5px; background: var(--vert); flex: none; }
+  .notif small { display: block; color: #6b7280; }
+  .doigt { position: absolute; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,122,26,.35); border: 2px solid var(--orange); }
+  .boite { background: #fff; border-radius: 12px; padding: 10px; position: absolute; left: 8px; right: 8px; bottom: 10px; }
+  .ecran.sombre .boite { background: #2A2D33; }
+  .boite .titre { font-weight: 700; margin-bottom: 4px; }
+  .liens { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; font-weight: 700; color: #1a73e8; }
+  .ligne { display: flex; align-items: center; justify-content: space-between; background: #fff; border-radius: 10px; padding: 8px; margin-top: 8px; }
+  .interrupteur { width: 28px; height: 16px; border-radius: 8px; background: #1a73e8; position: relative; flex: none; }
+  .interrupteur::after { content: ""; position: absolute; right: 2px; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+  .appli-icone { width: 44px; height: 44px; border-radius: 12px; display: block; margin: 18px auto 6px; }
+  .centre { text-align: center; }
+
+  .note {
+    margin-top: 24px; border-left: 3px solid var(--orange); background: var(--carte);
+    border-radius: 0 14px 14px 0; padding: 14px 16px; color: var(--doux);
+  }
+  .note b { color: var(--texte); }
+  .faq { margin-top: 12px; }
+  details { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 12px 16px; margin-top: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { color: var(--doux); margin: 8px 0 2px; }
+  footer { margin-top: 40px; color: var(--doux); font-size: 13px; text-align: center; }
+
+  @media (max-width: 560px) {
+    main { padding-top: 24px; }
+    h1 { font-size: 24px; }
+    .telecharger { grid-template-columns: 1fr; padding: 18px; }
+    .qr { display: none; }
+    .etape { grid-template-columns: 1fr; }
+    .tel { margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icone.png" alt="" width="64" height="64">
+    <div>
+      <h1>Appli Minceur</h1>
+      <p class="accroche">Calories en photo, coach, sport et courbe de poids. Gratuit, pour Android.</p>
+    </div>
+  </header>
+
+  <section class="telecharger" aria-label="Télécharger">
+    <div>
+      <a class="bouton" id="bouton" href="https://github.com/negrilaroman-collab/appli-minceur/releases/download/apk/appli-minceur.apk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M6.5 10.5 12 16l5.5-5.5M5 20h14"/></svg>
+        Télécharger l'appli
+      </a>
+      <p class="infos" id="infos">Fichier APK pour Android, environ 35 Mo.</p>
+    </div>
+    <div class="qr">
+      <img src="qr-apk.png" alt="QR code du téléchargement" width="148">
+      <p>Sur ordinateur ? Scanne avec ton téléphone.</p>
+    </div>
+  </section>
+
+  <h2>Installer en 3 étapes</h2>
+  <p class="sous">L'appli n'est pas sur le Play Store, alors Android demande ton accord une seule fois.</p>
+
+  <ol class="etapes">
+    <li class="etape">
+      <div>
+        <span class="num">1</span>
+        <h3>Ouvre le fichier téléchargé</h3>
+        <p>Touche le bouton vert. Quand le téléchargement est fini, touche <b>Ouvrir</b> dans la notification.</p>
+        <p>Pas de notification ? Va dans l'appli <b>Fichiers</b>, puis <b>Téléchargements</b>, et touche <b>appli-minceur.apk</b>.</p>
+      </div>
+      <div class="tel" aria-hidden="true">
+        <div class="ecran">
+          <div class="barre"></div>
+          <div class="notif">
+            <span class="pastille"></span>
+            <div><b>appli-minceur.apk</b><small>Téléchargement terminé</small></div>
+          </div>
+          <div class="liens" style="justify-content:flex-start;padding-left:4px">Ouvrir</div>
+          <span class="doigt" style="left:46px;top:90px"></span>
+        </div>
+      </div>
+    </li>
+
+    <li class="etape">
+      <div>
+        <span class="num">2</span>
+        <h3>Autorise l'installation</h3>
+        <p>Android affiche « <b>Pour votre sécurité, l'installation d'applis inconnues est bloquée</b> ». Touche <b>Paramètres</b>.</p>
+        <p>Active <b>Autoriser cette source</b>, puis reviens en arrière avec la flèche.</p>
+      </div>
+      <div class="tel" aria-hidden="true">
+        <div class="ecran">
+          <div class="barre"></div>
+          <b style="font-size:11px">Installer des applis inconnues</b>
+          <div class="ligne"><span>Autoriser cette source</span><span class="interrupteur"></span></div>
+          <div style="color:#6b7280;margin-top:6px">Chrome</div>
+          <span class="doigt" style="right:4px;top:62px"></span>
+          <div style="color:#6b7280;margin-top:14px;font-size:9px">Les applis inconnues peuvent mettre en danger ton téléphone.</div>
+        </div>
+      </div>
+    </li>
+
+    <li class="etape">
+      <div>
+        <span class="num">3</span>
+        <h3>Touche « Installer »</h3>
+        <p>Touche <b>Installer</b>, puis <b>Ouvrir</b>. C'est fini.</p>
+        <p>Si Play Protect affiche un avertissement, touche <b>Plus de détails</b> puis <b>Installer quand même</b>. C'est normal pour une appli hors Play Store.</p>
+      </div>
+      <div class="tel" aria-hidden="true">
+        <div class="ecran">
+          <div class="barre"></div>
+          <img class="appli-icone" src="icone.png" alt="">
+          <div class="centre"><b>Appli Minceur</b><br>Voulez-vous installer cette appli ?</div>
+          <div class="boite" style="background:transparent;padding:0">
+            <div class="liens" style="justify-content:space-around"><span style="color:#6b7280">Annuler</span><span>Installer</span></div>
+          </div>
+          <span class="doigt" style="right:2px;bottom:2px"></span>
+        </div>
+      </div>
+    </li>
+  </ol>
+
+  <div class="note">
+    <b>Mises à jour :</b> quand une nouvelle version sort, l'appli affiche « Nouvelle version disponible ». Reviens sur cette page et refais les étapes 1 et 3. Tes repas et ton poids restent sur le téléphone, rien n'est effacé.
+  </div>
+
+  <div class="faq">
+    <details>
+      <summary>Ça marche sur iPhone ?</summary>
+      <p>Non, pour l'instant l'appli existe seulement pour Android.</p>
+    </details>
+    <details>
+      <summary>Le téléchargement dit « fichier dangereux »</summary>
+      <p>Chrome prévient pour tous les fichiers APK. Touche <b>Télécharger quand même</b>. L'appli vient directement du projet de Roman.</p>
+    </details>
+    <details>
+      <summary>« Appli non installée » ou erreur</summary>
+      <p>Vérifie qu'il reste un peu de place (environ 100 Mo), puis réessaie. Si ça bloque encore, dis-le à Roman.</p>
+    </details>
+  </div>
+
+  <footer>Appli Minceur · gratuite · faite pour Roman et ses amis</footer>
+</main>
+
+<script>
+  // Affiche la version et la date de la dernière version, depuis la release "apk".
+  (function () {
+    var infos = document.getElementById('infos');
+    fetch('https://api.github.com/repos/negrilaroman-collab/appli-minceur/releases/tags/apk')
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (rel) {
+        var apk = (rel.assets || []).filter(function (a) { return a.name === 'appli-minceur.apk'; })[0];
+        if (!apk) return;
+        var date = new Date(apk.updated_at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+        var mo = Math.round(apk.size / 1048576);
+        var m = /Version (\d+)/.exec(rel.body || '');
+        infos.textContent = '';
+        var t = document.createElement('strong');
+        t.textContent = (m ? 'Version ' + m[1] + ', ' : 'Dernière version, ') + 'du ' + date;
+        infos.appendChild(t);
+        infos.appendChild(document.createTextNode(' · APK pour Android, ' + mo + ' Mo'));
+      })
+      .catch(function () { /* on garde le texte par défaut */ });
+  })();
+</script>
+</body>
+</html>
