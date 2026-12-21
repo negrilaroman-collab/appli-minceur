@@ -1,5 +1,6 @@
 // Sauvegarde / restauration : transforme les données en fichier texte (JSON) et relit ce fichier.
 // Pas de React ici pour pouvoir tester avec `npm test`.
+import { lireAmis } from './defi.ts';
 import { DONNEES_VIDES, type Donnees } from './donnees.ts';
 
 export const FORMAT_SAUVEGARDE = 'appli-minceur-sauvegarde';
@@ -99,6 +100,7 @@ export function lireSauvegarde(texte: string): Lecture {
     // Health Connect est une autorisation du téléphone : on la redemande sur le nouveau téléphone.
     santeConnectee: false,
     ...(estDate(d.derniereSauvegarde) ? { derniereSauvegarde: d.derniereSauvegarde } : {}),
+    ...(Object.keys(lireAmis(d.amisDefi)).length ? { amisDefi: lireAmis(d.amisDefi) } : {}),
   };
   if (!donnees.profil && !donnees.repas.length && !donnees.pesees.length) {
     return { ok: false, erreur: 'Cette sauvegarde est vide : il n’y a rien à restaurer.' };

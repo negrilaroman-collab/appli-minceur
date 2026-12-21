@@ -6,6 +6,7 @@ import { BilanSemaine } from '@/components/bilan-semaine';
 import { CarteActivite } from '@/components/activite';
 import { CarteBoissons } from '@/components/boissons';
 import { CourbePoids } from '@/components/courbe-poids';
+import { CarteDefiAmis } from '@/components/defi-amis';
 import { BandeauMiseAJour } from '@/components/mise-a-jour';
 import { Anneau, Barre, Bouton, C, Carte, Champ, Ecran, Texte } from '@/components/ui';
 import { moyenne7Jours, objectifMacros } from '@/lib/nutrition';
@@ -139,6 +140,8 @@ export default function AujourdhuiScreen() {
           <Bouton titre="Coach IA" couleur={C.orange} onPress={() => router.navigate('/coach')} />
         </View>
       </View>
+
+      <CarteDefiAmis jour={jour} />
 
       <Carte>
         <Texte type="label">SÉANCE · SEMAINE {semaineNum}/12</Texte>

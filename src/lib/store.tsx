@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { fusionnerCode, type CodeDefi } from './defi';
 import { DONNEES_VIDES, type BilanEnregistre, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
 
 export type { BilanEnregistre, Donnees, Pesee, ProfilComplet, Repas } from './donnees';
@@ -24,6 +25,9 @@ interface Store extends Donnees {
   restaurer: (d: Donnees) => void;
   /** Note la date de la dernière sauvegarde exportée. */
   noterSauvegarde: (date: string) => void;
+  /** Enregistre le code de score d'un ami (défi). */
+  ajouterCodeAmi: (c: CodeDefi) => void;
+  retirerAmi: (prenom: string) => void;
 }
 
 export const cleSeance = (debutProgramme: string, semaine: number, seance: number) => `${debutProgramme}:${semaine}:${seance}`;
@@ -90,6 +94,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }),
       restaurer: (nouvelles) => setDonnees({ ...DONNEES_VIDES, ...nouvelles }),
       noterSauvegarde: (date) => setDonnees((d) => ({ ...d, derniereSauvegarde: date })),
+      ajouterCodeAmi: (c) => setDonnees((d) => ({ ...d, amisDefi: fusionnerCode(d.amisDefi ?? {}, c) })),
+      retirerAmi: (prenom) =>
+        setDonnees((d) => {
+          const amis = { ...(d.amisDefi ?? {}) };
+          delete amis[prenom];
+          return { ...d, amisDefi: amis };
+        }),
       basculerSeance: (cle) =>
         setDonnees((d) => ({
           ...d,
