@@ -9,7 +9,7 @@ import { CourbePoids } from '@/components/courbe-poids';
 import { Anneau, Barre, Bouton, C, Carte, Champ, Ecran, Texte } from '@/components/ui';
 import { moyenne7Jours, objectifMacros } from '@/lib/nutrition';
 import { aujourdhui, cleSeance, useStore } from '@/lib/store';
-import { semainesJusquaCible, serieJours, vitesseHebdo } from '@/lib/suivi';
+import { dateArrivee, libelleDateArrivee, semainesJusquaCible, serieJours, vitesseHebdo } from '@/lib/suivi';
 import { genererProgramme } from '@/lib/training';
 
 const CONSEILS = [
@@ -93,12 +93,17 @@ export default function AujourdhuiScreen() {
       <Carte>
         <View style={{ alignItems: 'center', paddingVertical: 8 }}>
           <Anneau valeur={total.kcal} cible={objectif.kcal}>
-            <Texte type="grosChiffre" couleur={restant >= 0 ? C.text : C.danger}>
-              {Math.abs(restant)}
+            <Texte type="grosChiffre" couleur={restant >= 0 ? C.text : C.orange}>
+              {restant >= 0 ? restant : `+${-restant}`}
             </Texte>
-            <Texte type="label">{restant >= 0 ? 'KCAL RESTANTES' : 'KCAL EN TROP'}</Texte>
+            <Texte type="label">{restant >= 0 ? 'KCAL RESTANTES' : 'KCAL EN PLUS'}</Texte>
           </Anneau>
         </View>
+        {restant < 0 && (
+          <Texte type="petit" style={{ textAlign: 'center' }}>
+            Ce n’est pas grave : une journée ne change rien. Ce qui compte, c’est la moyenne de la semaine. Demain, on reprend normalement, sans se priver.
+          </Texte>
+        )}
         <View style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
           <View style={{ alignItems: 'center' }}>
             <Texte type="chiffre">{Math.round(total.kcal)}</Texte>
@@ -170,7 +175,9 @@ export default function AujourdhuiScreen() {
               : vitesse > 0.05
                 ? `Ton poids monte d’environ ${vitesse.toFixed(1).replace('.', ',')} kg par semaine ces 4 dernières semaines.`
                 : 'Ton poids est stable ces 4 dernières semaines.'}
-            {semainesRestantes ? ` À ce rythme, objectif atteint dans environ ${semainesRestantes} semaine${semainesRestantes > 1 ? 's' : ''}.` : ''}
+            {semainesRestantes
+              ? ` À ce rythme, ${profil.poidsCibleKg} kg vers ${libelleDateArrivee(dateArrivee(jour, semainesRestantes), jour)} (dans environ ${semainesRestantes} semaine${semainesRestantes > 1 ? 's' : ''}).`
+              : ''}
           </Texte>
         )}
         <CourbePoids pesees={pesees} cible={profil.poidsCibleKg} aujourdhui={jour} />

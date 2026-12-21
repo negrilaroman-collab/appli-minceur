@@ -16,6 +16,10 @@ export interface Profil {
   rythme: Rythme;
   /** Correction en kcal décidée lors des bilans de la semaine (0 par défaut). */
   ajustementKcal?: number;
+  /** Prénom, pour que le coach appelle chacun par son nom (facultatif). */
+  prenom?: string;
+  /** Régime ou allergies, envoyés au coach (ex. « pas de porc, allergie aux noix »). */
+  regime?: string;
 }
 
 export const FACTEURS_ACTIVITE: Record<NiveauActivite, number> = {

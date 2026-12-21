@@ -50,6 +50,20 @@ export function semainesJusquaCible(poidsActuel: number, cible: number, vitesse:
   return Math.ceil((poidsActuel - cible) / -vitesse);
 }
 
+/** Date (YYYY-MM-DD) à laquelle la cible serait atteinte dans `semaines` semaines. */
+export function dateArrivee(aujourdhuiISO: string, semaines: number): string {
+  return decalerJour(aujourdhuiISO, Math.max(0, Math.round(semaines)) * 7);
+}
+
+/** Mois en toutes lettres, ex. « mi-avril 2027 » ou « début mai » (l'année seulement si ce n'est pas l'année en cours). */
+export function libelleDateArrivee(cibleISO: string, aujourdhuiISO: string): string {
+  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const [a, m, j] = cibleISO.split('-').map(Number);
+  const moment = j <= 10 ? 'début ' : j <= 20 ? 'mi-' : 'fin ';
+  const annee = a !== Number(aujourdhuiISO.slice(0, 4)) ? ` ${a}` : '';
+  return `${moment}${MOIS[m - 1]}${annee}`;
+}
+
 /** kcal mangées par jour sur `nbJours` jours finissant à `finISO` (du plus ancien au plus récent). */
 export function kcalParJour(repas: { date: string; kcal: number }[], finISO: string, nbJours: number): { date: string; kcal: number }[] {
   const jours = Array.from({ length: nbJours }, (_, i) => decalerJour(finISO, i - nbJours + 1));
