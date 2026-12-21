@@ -1,0 +1,28 @@
+appId: com.appliminceur.app
+name: 01-premier-lancement
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Créer mon profil"
+    timeout: 90000
+- takeScreenshot: 01-bienvenue
+- tapOn: "Créer mon profil"
+- tapOn: "30"
+- inputText: "34"
+- tapOn: "180"
+- inputText: "178"
+- tapOn: "90"
+- inputText: "88"
+- tapOn: "80"
+- inputText: "80"
+- hideKeyboard
+- takeScreenshot: 01-profil-rempli
+- scrollUntilVisible:
+    element: "Enregistrer"
+    direction: DOWN
+- tapOn: "Enregistrer"
+- extendedWaitUntil:
+    notVisible: "Créer mon profil"
+    timeout: 10000
+- takeScreenshot: 01-accueil

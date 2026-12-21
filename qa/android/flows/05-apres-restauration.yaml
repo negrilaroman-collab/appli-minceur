@@ -1,0 +1,18 @@
+appId: com.appliminceur.app
+name: 05-apres-restauration
+---
+# On relance l'appli pour vérifier que les données restaurées sont bien enregistrées.
+- stopApp
+- launchApp
+- waitForAnimationToEnd
+- takeScreenshot: 05-accueil
+- scroll
+- takeScreenshot: 05-accueil-bas
+- tapOn:
+    point: "30%,96%"
+- waitForAnimationToEnd
+- takeScreenshot: 05-repas
+- tapOn:
+    point: "70%,96%"
+- waitForAnimationToEnd
+- takeScreenshot: 05-sport

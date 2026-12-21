@@ -1,0 +1,12 @@
+# Parcours de test Maestro, joués dans l'ordre sur l'émulateur Android (voir .github/workflows/test-android.yml).
+flows:
+  - flows/*
+executionOrder:
+  continueOnFailure: true
+  flowsOrder:
+    - 01-premier-lancement
+    - 02-onglets
+    - 03-sauvegarde
+    - 04-restauration
+    - 05-apres-restauration
+    - 06-cle-gemini
