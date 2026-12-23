@@ -11,7 +11,8 @@ import path from 'node:path';
 
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
 const racine = path.resolve(import.meta.dirname, '../..');
-const site = path.join(racine, 'dist/app');
+// SITE=docs/app pour tester un autre dossier que celui de la construction locale.
+const site = path.resolve(racine, process.env.SITE ?? 'dist/app');
 const captures = path.resolve(process.argv[2] ?? path.join(racine, 'qa-sortie/iphone'));
 mkdirSync(captures, { recursive: true });
 
