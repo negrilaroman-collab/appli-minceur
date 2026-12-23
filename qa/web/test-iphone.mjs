@@ -54,6 +54,18 @@ const navigateur = await chromium.launch({
   args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${videoCodeBarres('3017620422003')}`],
 });
 
+// Réponse du coach telle que Gemini l'écrit : texte, puis lignes transformées en boutons par l'appli.
+const reponseCoach = `Pour ce soir, il te reste de quoi te faire plaisir :
+- Une **omelette aux légumes**, environ 400 kcal et 28 g de protéines
+- Un skyr avec des fruits rouges, environ 180 kcal
+
+Tu as des œufs chez toi ?
+
+[[REPAS|Omelette aux légumes|diner|400|28|12|26]]
+[[REPAS|Skyr aux fruits rouges||180|18|22|1]]
+[[SUITE|Oui, donne-moi la recette]]
+[[SUITE|Une idée sans œufs ?]]`;
+
 async function iphone({ installee = true, donnees = true, sw = 'block' } = {}) {
   const ctx = await navigateur.newContext({ ...devices['iPhone 15'], locale: 'fr-FR', timezoneId: 'Europe/Paris', permissions: ['camera', 'clipboard-read', 'clipboard-write'], serviceWorkers: sw });
   await ctx.addInitScript(({ installee, donnees }) => {
@@ -78,7 +90,7 @@ async function iphone({ installee = true, donnees = true, sw = 'block' } = {}) {
     const q = route.request();
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
-    const rep = JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: 'Une omelette aux légumes, environ 400 kcal.' }] }, finishReason: 'STOP' }] });
+    const rep = JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: reponseCoach }] }, finishReason: 'STOP' }] });
     const flux = q.url().includes('streamGenerateContent');
     return route.fulfill({ status: 200, headers: cors, contentType: flux ? 'text/event-stream' : 'application/json', body: flux ? `data: ${rep}\n\n` : rep });
   });
@@ -187,9 +199,66 @@ const tests = {
     const image = JSON.stringify(q.postDataJSON()).match(/"data":"([^"]+)"/)[1];
     const taille = await page.evaluate(async (b) => { const i = new Image(); i.src = `data:image/jpeg;base64,${b}`; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, image);
     assert.deepEqual(taille, [1024, 1365]);
-    await page.getByText('omelette aux légumes').waitFor();
+    await page.getByText('omelette aux légumes').first().waitFor();
     await photo('07-coach');
     assert.ok((await page.evaluate(() => localStorage.getItem('appli-minceur/coach-v1').length)) < 5000, 'la photo ne doit pas remplir le stockage');
+    return { ctx, erreurs };
+  },
+  async 'Coach : copier, ajouter les kcal au journal, annuler, question rapide'() {
+    const { ctx, page, erreurs, photo, onglet } = await iphone();
+    await page.goto(`${URL_APPLI}profil`);
+    await page.getByPlaceholder('AIza...').fill('AIzaFAUSSE-CLE-DE-TEST');
+    await page.getByText('3. Tester et enregistrer', { exact: true }).click();
+    await page.getByText('Clé valide et enregistrée').waitFor();
+    const journal = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.filter((r) => r.id !== 'r1'));
+    const reste = async () => Number((await page.getByText(/^il te reste \d+ kcal$/i).filter({ visible: true }).first().textContent()).match(/\d+/)[0]);
+    await onglet('Coach');
+    const avant = await reste();
+    await page.waitForTimeout(400);
+    await photo('11-coach-vide');
+    await page.getByPlaceholder('Écris au coach…').fill('Je mange quoi ?');
+    await page.getByText('➤').click();
+    await page.getByText('📋 Copier').waitFor();
+    assert.equal(await page.getByText(/REPAS\||SUITE\||\*\*/).count(), 0);
+    // La conversation suit la réponse jusqu'aux questions rapides, tout en bas.
+    await page.waitForTimeout(800);
+    const bas = await page.getByText('Une idée sans œufs ?').boundingBox();
+    const champ = await page.getByPlaceholder('Écris au coach…').boundingBox();
+    assert.ok(bas.y + bas.height <= champ.y, 'questions rapides cachées sous la zone de texte');
+    await photo('12-coach-reponse');
+
+    await page.getByText('📋 Copier').click();
+    await page.getByText('✓ Copié').waitFor();
+    const copie = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(copie, /omelette aux légumes, environ 400 kcal/);
+    assert.doesNotMatch(copie, /\[\[|\*\*/);
+
+    await page.getByLabel('Ajouter Omelette aux légumes au journal').click();
+    await page.getByText('Ajouter à mon journal').waitFor();
+    await page.getByText('1,5', { exact: true }).click();
+    await page.getByText(`Il te restera ${avant - 600} kcal`).waitFor();
+    await photo('13-coach-ajouter');
+    await page.getByText('Ajouter 600 kcal').click();
+    await page.getByText('✓ 600 kcal au dîner').waitFor();
+    assert.deepEqual((await journal()).map(({ nom, moment, kcal, proteinesG }) => ({ nom, moment, kcal, proteinesG })), [{ nom: 'Omelette aux légumes (×1,5)', moment: 'diner', kcal: 600, proteinesG: 42 }]);
+    assert.equal(await reste(), avant - 600);
+    await photo('14-coach-ajoute');
+
+    // L'ajout est retenu après relance : pas de double comptage.
+    await page.reload();
+    await page.getByLabel('Annuler l’ajout de Omelette aux légumes').click();
+    await page.getByLabel('Ajouter Omelette aux légumes au journal').waitFor();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.length === 1);
+    assert.equal(await reste(), avant);
+
+    // Une question rapide part avec l'historique et garde le brouillon en cours.
+    await page.getByPlaceholder('Écris au coach…').fill('brouillon');
+    const [q] = await Promise.all([page.waitForRequest((r) => /googleapis/.test(r.url()) && r.method() === 'POST'), page.getByText('Oui, donne-moi la recette').click()]);
+    const envoi = q.postDataJSON().contents;
+    assert.equal(envoi.at(-1).parts[0].text, 'Oui, donne-moi la recette');
+    assert.match(envoi.at(-2).parts[0].text, /\[\[REPAS\|Omelette aux légumes\|diner\|400/);
+    await page.getByText('📋 Copier').nth(1).waitFor();
+    assert.equal(await page.getByPlaceholder('Écris au coach…').inputValue(), 'brouillon');
     return { ctx, erreurs };
   },
   async 'Scanner : code-barres lu par la caméra, sans serveur tiers'() {

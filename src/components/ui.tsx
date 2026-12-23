@@ -69,13 +69,16 @@ export function Texte({
   type = 'normal',
   couleur,
   style,
+  selectionnable,
 }: {
   children: ReactNode;
   type?: 'normal' | 'petit' | 'gras' | 'label' | 'chiffre' | 'grosChiffre';
   couleur?: string;
   style?: object;
+  /** Appui long pour sélectionner et copier un morceau du texte. */
+  selectionnable?: boolean;
 }) {
-  return <Text style={[styles[type], couleur ? { color: couleur } : null, style]}>{children}</Text>;
+  return <Text selectable={selectionnable} style={[styles[type], couleur ? { color: couleur } : null, style]}>{children}</Text>;
 }
 
 export function Bouton({

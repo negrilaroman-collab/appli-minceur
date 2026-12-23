@@ -7,25 +7,10 @@ import { ModeRestaurant } from '@/components/mode-restaurant';
 import { ModifierRepas } from '@/components/modifier-repas';
 import { ScannerProduit } from '@/components/scanner-produit';
 import { Bouton, C, Carte, Champ, Choix, Ecran, Segments, Texte } from '@/components/ui';
+import { libelleMoment, MOMENTS, momentParDefaut } from '@/lib/moments';
 import { objectifMacros } from '@/lib/nutrition';
 import { aujourdhui, useStore, type Repas } from '@/lib/store';
 import { decalerJour, kcalParJour } from '@/lib/suivi';
-
-const MOMENTS: { valeur: Repas['moment']; texte: string }[] = [
-  { valeur: 'petit-dej', texte: 'Petit-déj' },
-  { valeur: 'dejeuner', texte: 'Déjeuner' },
-  { valeur: 'diner', texte: 'Dîner' },
-  { valeur: 'collation', texte: 'Collation' },
-  { valeur: 'boisson', texte: 'Boisson' },
-];
-
-function momentParDefaut(): Repas['moment'] {
-  const h = new Date().getHours();
-  if (h < 11) return 'petit-dej';
-  if (h < 15) return 'dejeuner';
-  if (h < 18) return 'collation';
-  return 'diner';
-}
 
 type Mode = 'photo' | 'scan' | 'texte' | 'manuel';
 const n = (s: string) => Math.max(0, Number(s.replace(',', '.')) || 0);
@@ -72,9 +57,8 @@ export default function RepasScreen() {
     if (recents.length >= 10) break;
     if (!recents.some((x) => x.nom.toLowerCase() === r.nom.toLowerCase())) recents.push(r);
   }
-  const libelleMoment = moment === 'collation' ? 'en collation' : moment === 'boisson' ? 'en boisson' : `au ${MOMENTS.find((m) => m.valeur === moment)?.texte.toLowerCase()}`;
   const refaire = (r: Repas) =>
-    Alert.alert('Refaire ce repas ?', `${r.nom} (${r.kcal} kcal) ${libelleMoment}, ${libelleJour}.`, [
+    Alert.alert('Refaire ce repas ?', `${r.nom} (${r.kcal} kcal) ${libelleMoment(moment)}, ${libelleJour}.`, [
       { text: 'Annuler', style: 'cancel' },
       {
         text: 'Ajouter',
