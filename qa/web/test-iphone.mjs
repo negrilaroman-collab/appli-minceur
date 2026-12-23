@@ -169,6 +169,120 @@ const tests = {
     await page.getByText('Prénom (facultatif)').filter({ visible: true }).waitFor();
     return { ctx, erreurs };
   },
+  async 'Sport : échauffement, séance, remplacement et progrès'() {
+    const { ctx, page, photo, erreurs, onglet } = await iphone();
+    const donnees = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    // Saute dans le temps comme un téléphone verrouillé (sans dessiner chaque image de l'animation).
+    const avance = async (ms) => {
+      await page.clock.fastForward(ms);
+      await page.clock.runFor(400);
+    };
+    await page.goto(URL_APPLI);
+    // Profil avec haltères et anciennes séances cochées avant l'arrivée du journal.
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      const debut = new Date(Date.now() - 21 * 864e5).toLocaleDateString('sv-SE');
+      Object.assign(d.profil, { lieuSport: 'halteres', joursSport: 4, debutProgramme: debut });
+      d.seancesFaites = [1, 2, 3].flatMap((n) => [0, 1, 2].map((i) => `${debut}:${n}:${i}`));
+      d.charges = { 'Goblet squat': { kg: 10, prochaineKg: 11, date: debut } };
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await onglet('Sport');
+    await vu('▶ Démarrer la séance guidée').waitFor();
+    await photo('11-sport-programme');
+
+    // Remplacer un exercice : le choix est gardé.
+    await vu('Fentes avec haltères').click();
+    await vu('⇄ Remplacer').click();
+    await vu('Pont fessier').waitFor();
+    await vu('⇄ Remplacer').scrollIntoViewIfNeeded();
+    await photo('12-sport-remplacer');
+    await vu('Pont fessier').click();
+    await vu('repos 60 s · remplacé').waitFor();
+    assert.deepEqual((await donnees()).remplacements, { 'Fentes avec haltères': 'Pont fessier' });
+
+    // Version express : échauffement (accéléré en faisant avancer l'horloge), puis 4 exercices de 2 séries.
+    await vu(/^Express/).click();
+    await page.clock.install();
+    await vu('▶ Démarrer la séance guidée').click();
+    await vu('Prépare-toi').waitFor();
+    await avance(10_000);
+    await vu('Marche sur place').waitFor();
+    await photo('13-sport-echauffement');
+    await vu('Pause', { exact: true }).click();
+    const fige = await page.getByText(/^Reste /).innerText();
+    await avance(20_000);
+    assert.equal(await page.getByText(/^Reste /).innerText(), fige);
+    await vu('▶ Reprendre').click();
+    // Téléphone verrouillé 10 min : au retour, l'échauffement est fini.
+    await avance(600_000);
+    await vu('Commencer la séance').click();
+    for (let serie = 1; serie <= 8; serie++) {
+      await avance(30_000);
+      await page.getByText(/érie faite ✓/).filter({ visible: true }).click();
+      if (serie === 2) {
+        await page.getByPlaceholder('ex. 12,5').fill('12');
+        await vu('😎 Facile').click();
+      } else if (serie === 4 || serie === 8) {
+        // Pompes : pas de charge. Dernier exercice (rowing haltère) : on passe la saisie.
+        if (serie === 8) await vu('Passer (sans noter de charge)').click();
+      }
+      if (serie < 8) await vu('Passer le repos').click();
+    }
+    await vu('Séance terminée !').waitFor();
+    await vu('🏆 Record ! Goblet squat : 12 kg').waitFor();
+    await page.clock.runFor(500);
+    await photo('14-sport-fin');
+    await vu('🧘 M’étirer 5 min').click();
+    await vu('Prépare-toi').waitFor();
+    await avance(60_000);
+    await photo('15-sport-etirements');
+    await avance(900_000);
+    await vu('Bien joué !').waitFor();
+    await vu('Fermer', { exact: true }).click();
+    let d = await donnees();
+    assert.equal(d.seancesFaites.length, 10);
+    assert.deepEqual(d.journalSport.map((s) => [s.titre, s.type, s.dureeMin]), [['Corps entier', 'muscu', 4], ['Étirements', 'souplesse', 5]]);
+    assert.deepEqual(d.historiqueCharges['Goblet squat'].map((p) => p.kg), [10, 12]);
+
+    // Bonus : une activité, puis une séance créée.
+    await vu('Bonus', { exact: true }).click();
+    await photo('16-sport-bonus');
+    await vu('🚴 Vélo').click();
+    await vu('Ajouter', { exact: true }).click();
+    await vu('🚴 Vélo, 30 min : ajouté ✓').waitFor();
+    await vu('+ Créer ma séance').click();
+    await page.getByPlaceholder('Ex. Express du matin').fill('Express du matin');
+    await page.getByRole('button', { name: 'Ajouter Squat au poids du corps' }).click();
+    await page.getByRole('button', { name: 'Ajouter Pont fessier' }).click();
+    await page.clock.runFor(500);
+    await photo('17-sport-creer');
+    await vu(/^Enregistrer · /).click();
+    await page.getByRole('button', { name: 'Lancer Express du matin' }).click();
+    await avance(100_000);
+    await page.getByRole('button', { name: 'Quitter la séance' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Garder 2 min' }).click();
+
+    // Progrès : tout est compté une seule fois.
+    await vu('Progrès', { exact: true }).click();
+    await vu('CETTE SEMAINE').waitFor();
+    await page.clock.runFor(500);
+    await photo('18-sport-progres');
+    await vu('Journal', { exact: true }).click();
+    await page.getByRole('button', { name: 'Retirer Corps entier' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer' }).click();
+    await page.clock.runFor(500);
+    d = await donnees();
+    assert.deepEqual([d.seancesFaites.length, d.journalSport.map((s) => s.titre)], [9, ['Étirements', 'Vélo', 'Express du matin']]);
+    for (const nom of ['Programme', 'Bonus', 'Progrès']) {
+      await vu(nom, { exact: true }).click();
+      const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.ok(large <= 0, `${nom} déborde de ${large} px`);
+    }
+    return { ctx, erreurs };
+  },
   async 'Repas : suppression avec confirmation'() {
     const { ctx, page, erreurs, dialogue, photo } = await iphone();
     await page.goto(`${URL_APPLI}repas`);

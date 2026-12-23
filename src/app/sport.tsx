@@ -1,40 +1,46 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { AnimationExercice } from '@/components/animation-exercice';
-import { MinuteurRepos } from '@/components/minuteur-repos';
+import { LigneExercice } from '@/components/fiche-exercice';
+import { LecteurCircuit } from '@/components/lecteur-circuit';
 import { SeanceGuidee } from '@/components/seance-guidee';
-import { Bouton, C, Carte, Ecran, Texte } from '@/components/ui';
-import { animationExercice } from '@/lib/animations-exercices';
-import { consigneExercice, lienVideo } from '@/lib/exercices';
+import { SportBonus } from '@/components/sport-bonus';
+import { SportProgres } from '@/components/sport-progres';
+import { Bouton, C, Carte, Choix, Ecran, Repli, Segments, Texte } from '@/components/ui';
+import { alternatives, CATALOGUE } from '@/lib/catalogue';
+import { ECHAUFFEMENT, ETIREMENTS, minutesCircuit, segmentsCardio, segmentsCircuit, type Circuit } from '@/lib/circuits';
+import { datesSeances, kcalEffort, MET_CARDIO, MET_CIRCUIT, MET_MUSCU, serieSemaines } from '@/lib/journal-sport';
 import { aujourdhui, cleSeance, useStore } from '@/lib/store';
-import { genererProgramme } from '@/lib/training';
+import { decalerJour, ecartJours, semaineProgramme } from '@/lib/suivi';
+import { dureeEstimee, genererProgramme, versionExpress, type Lieu, type Seance } from '@/lib/training';
 
-function semaineCourante(debutISO: string): number {
-  const jours = Math.floor((Date.now() - new Date(debutISO).getTime()) / (24 * 3600 * 1000));
-  return Math.min(12, Math.max(1, Math.floor(jours / 7) + 1));
-}
+/** Séance du programme lancée : figée au départ, pour ne pas changer quand elle se coche. */
+type Lancee = { seance: Seance; numero: number; cle: string; lieu: Lieu };
+type EnCours = { ecran: 'echauffement' | 'guidee' | 'cardio'; lancee: Lancee } | { ecran: 'circuit'; circuit: Circuit } | null;
+
+const LIEUX: { valeur: Lieu; texte: string }[] = [
+  { valeur: 'maison', texte: '🏠 Maison' },
+  { valeur: 'halteres', texte: '🏋️ Haltères' },
+  { valeur: 'salle', texte: '🏟️ Salle' },
+];
 
 export default function SportScreen() {
-  const { profil, enregistrerProfil, seancesFaites, basculerSeance } = useStore();
+  const { profil, enregistrerProfil, seancesFaites, basculerSeance, journalSport, noterSeance, remplacements, remplacerExercice, sansEchauffement, definirEchauffement } = useStore();
+  const [onglet, setOnglet] = useState<'programme' | 'bonus' | 'progres'>('programme');
+  const [choisie, setChoisie] = useState<number | null>(null); // semaine affichée
+  const [seanceVue, setSeanceVue] = useState<number | null>(null); // séance affichée dans la semaine
+  const [lieuJour, setLieuJour] = useState<Lieu | null>(null);
+  const [express, setExpress] = useState(false);
+  const [enCours, setEnCours] = useState<EnCours>(null);
+  const lieu = lieuJour ?? profil?.lieuSport ?? 'maison';
   const programme = useMemo(
-    () => (profil ? genererProgramme({ niveau: profil.niveauSport, lieu: profil.lieuSport, joursParSemaine: profil.joursSport }) : []),
-    [profil],
+    () => (profil ? genererProgramme({ niveau: profil.niveauSport, lieu, joursParSemaine: profil.joursSport, remplacements }) : []),
+    [profil, lieu, remplacements],
   );
-  const [choisie, setChoisie] = useState<number | null>(null);
-  const [ouvert, setOuvert] = useState<string | null>(null);
-  const [guidee, setGuidee] = useState<number | null>(null);
   // Bouton « ▶ » de l'accueil : lance directement la séance guidée demandée (semaine en cours).
-  const { seance, t } = useLocalSearchParams<{ seance?: string; t?: string }>();
+  const { seance: demandee, t } = useLocalSearchParams<{ seance?: string; t?: string }>();
   const [demandeVue, setDemandeVue] = useState<string | undefined>(undefined);
-  if (t !== demandeVue) {
-    setDemandeVue(t);
-    if (seance !== undefined) {
-      setChoisie(null);
-      setGuidee(Number(seance));
-    }
-  }
 
   if (!profil) {
     return (
@@ -47,115 +53,275 @@ export default function SportScreen() {
     );
   }
 
-  const actuelle = semaineCourante(profil.debutProgramme);
-  const fini = Date.now() - new Date(profil.debutProgramme).getTime() >= 12 * 7 * 24 * 3600 * 1000;
-  const recommencer = () => {
-    enregistrerProfil({ ...profil, debutProgramme: aujourdhui() });
-    setChoisie(null);
-  };
+  const jour = aujourdhui();
+  const actuelle = semaineProgramme(profil.debutProgramme, jour);
+  const fini = ecartJours(profil.debutProgramme.slice(0, 10), jour) >= 12 * 7;
   const num = choisie ?? actuelle;
   const semaine = programme[num - 1];
+  const estFaite = (i: number) => seancesFaites.includes(cleSeance(profil.debutProgramme, num, i));
+  const prochaine = semaine.seances.findIndex((_, i) => !estFaite(i));
+  const vue = Math.min(seanceVue ?? Math.max(0, prochaine), semaine.seances.length - 1);
+  const complete = semaine.seances[vue];
+  const seance = express && complete.exercices.length ? versionExpress(complete) : complete;
+  const cle = cleSeance(profil.debutProgramme, num, vue);
+  const faite = seancesFaites.includes(cle);
+  const minutes = dureeEstimee(seance);
+  const metSeance = (s: Seance) => (s.planCardio?.type === 'intervalles' ? MET_CIRCUIT.cardio : s.planCardio ? MET_CARDIO : MET_MUSCU);
+  const kcal = (met: number, min: number) => kcalEffort(met, profil.poidsKg, min);
+  const muscles = [...new Set(seance.exercices.flatMap((e) => CATALOGUE[e.nom]?.muscles.split(', ') ?? []))].slice(0, 4).join(', ');
+  const serie = serieSemaines(datesSeances(journalSport ?? [], seancesFaites, jour), jour);
+
+  const allerSemaine = (n: number) => {
+    setChoisie(Math.min(12, Math.max(1, n)));
+    setSeanceVue(null);
+  };
+  const lancer = (lancee: Lancee) => setEnCours({ ecran: lancee.seance.planCardio ? 'cardio' : sansEchauffement ? 'guidee' : 'echauffement', lancee });
+  const noter = ({ seance: s, cle: c }: Lancee, dureeMin: number) => {
+    const notee = { date: aujourdhui(), titre: s.titre, type: s.planCardio ? ('cardio' as const) : ('muscu' as const), dureeMin, kcal: kcal(metSeance(s), dureeMin) };
+    // Séance refaite : elle reste cochée, on ajoute juste une ligne au journal.
+    if (seancesFaites.includes(c)) noterSeance(notee);
+    else basculerSeance(c, notee);
+  };
+  const cocher = () => {
+    // Séance d'une semaine passée cochée après coup : on la date dans sa semaine.
+    const prevue = decalerJour(profil.debutProgramme.slice(0, 10), (num - 1) * 7 + vue);
+    basculerSeance(cle, {
+      date: num < actuelle && prevue < jour ? prevue : jour,
+      titre: seance.titre,
+      type: seance.planCardio ? 'cardio' : 'muscu',
+      dureeMin: minutes,
+      kcal: kcal(metSeance(seance), minutes),
+    });
+  };
+
+  if (t !== demandeVue) {
+    setDemandeVue(t);
+    const s = demandee !== undefined ? programme[actuelle - 1].seances[Number(demandee)] : undefined;
+    if (s) {
+      setOnglet('programme');
+      setChoisie(null);
+      setSeanceVue(null);
+      lancer({ seance: s, numero: Number(demandee) + 1, cle: cleSeance(profil.debutProgramme, actuelle, Number(demandee)), lieu });
+    }
+  }
 
   return (
-    <Ecran titre="Sport" sousTitre={`Semaine ${num}/12 · ${semaine.bloc}${num === actuelle ? ' · en cours' : ''}`}>
-      <View style={{ flexDirection: 'row', gap: 4 }}>
-        {programme.map((sem) => (
-          <View
-            key={sem.numero}
-            style={{
-              flex: 1,
-              height: 6,
-              borderRadius: 3,
-              backgroundColor: sem.numero === num ? C.accent : sem.numero < actuelle ? C.textSecondary : sem.bloc === 'Allègement' ? C.cyan : C.backgroundSelected,
-            }}
-          />
-        ))}
-      </View>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <Bouton titre="‹ Préc." secondaire onPress={() => setChoisie(Math.max(1, num - 1))} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Bouton titre="Suiv. ›" secondaire onPress={() => setChoisie(Math.min(12, num + 1))} />
-        </View>
-      </View>
-
-      {fini && (
-        <Carte accent={C.accent}>
-          <Texte type="gras">Bravo, tu as terminé les 12 semaines ! 🎉</Texte>
-          <Texte type="petit">Recommence un cycle : pense à monter d'un niveau dans le Profil si c'était devenu facile.</Texte>
-          <Bouton titre="Recommencer un cycle de 12 semaines" onPress={recommencer} />
-        </Carte>
-      )}
-
-      {semaine.seances.map((s, i) => {
-        const cle = cleSeance(profil.debutProgramme, num, i);
-        const faite = seancesFaites.includes(cle);
-        return (
-        <Carte key={i} accent={faite ? C.accent : s.cardio ? C.bordure : undefined}>
-          <Texte type="label" couleur={s.cardio ? C.cyan : C.orange}>
-            SÉANCE {i + 1}
-          </Texte>
-          <Texte type="chiffre">{s.titre}</Texte>
-          {s.cardio && <Texte>{s.cardio}</Texte>}
-          {s.exercices.length > 0 && <Bouton titre="▶ Démarrer la séance guidée" couleur={C.orange} onPress={() => setGuidee(i)} />}
-          {s.exercices.map((e) => {
-            const cleExo = `${i}:${e.nom}`;
-            const deplie = ouvert === cleExo;
-            return (
-              <View key={e.nom} style={{ paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.bordure, gap: 8 }}>
-                <Pressable onPress={() => setOuvert(deplie ? null : cleExo)} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <View style={{ flex: 1 }}>
-                    <Texte>{e.nom}</Texte>
-                    <Texte type="petit">repos {e.reposS} s · {deplie ? 'masquer ▴' : 'comment faire ▾'}</Texte>
-                  </View>
-                  <Texte type="gras" couleur={C.accent}>
-                    {e.series} × {e.reps}
-                  </Texte>
-                </Pressable>
-                {deplie && (
-                  <View style={{ gap: 8 }}>
-                    {animationExercice(e.nom) && <AnimationExercice animation={animationExercice(e.nom)!} />}
-                    <Texte type="petit" couleur={C.text}>
-                      {consigneExercice(e.nom)}
-                    </Texte>
-                    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                      <MinuteurRepos secondes={e.reposS} />
-                      <Pressable onPress={() => Linking.openURL(lienVideo(e.nom))} hitSlop={6}>
-                        <Texte type="gras" couleur={C.cyan}>
-                          ▶ Vraie vidéo
-                        </Texte>
-                      </Pressable>
-                    </View>
-                  </View>
-                )}
-              </View>
-            );
-          })}
-          <Bouton
-            titre={faite ? '✓ Séance faite' : 'J’ai fait cette séance'}
-            secondaire={!faite}
-            onPress={() => basculerSeance(cle)}
-          />
-        </Carte>
-        );
-      })}
-
-      <SeanceGuidee
-        seance={guidee !== null ? semaine.seances[guidee] : null}
-        numero={(guidee ?? 0) + 1}
-        lieu={profil.lieuSport}
-        dejaFaite={guidee !== null && seancesFaites.includes(cleSeance(profil.debutProgramme, num, guidee))}
-        onFermer={() => setGuidee(null)}
-        onTerminee={() => guidee !== null && basculerSeance(cleSeance(profil.debutProgramme, num, guidee))}
+    <Ecran
+      titre="Sport"
+      sousTitre={`Semaine ${actuelle}/12`}
+      droite={
+        serie >= 2 ? (
+          <View accessibilityLabel={`${serie} semaines de suite`} style={{ backgroundColor: C.backgroundElement, borderColor: C.orange, borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 6 }}>
+            <Texte type="gras" couleur={C.orange}>
+              🔥 {serie} sem.
+            </Texte>
+          </View>
+        ) : null
+      }>
+      <Segments
+        valeur={onglet}
+        onChange={setOnglet}
+        options={[
+          { valeur: 'programme', texte: 'Programme' },
+          { valeur: 'bonus', texte: 'Bonus' },
+          { valeur: 'progres', texte: 'Progrès' },
+        ]}
       />
 
-      <Carte>
-        <Texte type="label">RÈGLE DE PROGRESSION</Texte>
-        <Texte type="petit">
-          Avec la séance guidée, note ta charge et ton ressenti : l’appli te dit quoi mettre la fois suivante. Quand tu fais le haut de la fourchette de reps sur toutes les séries sans être à fond (difficulté 8/10 ou moins), augmente la charge ou passe à une variante plus dure à la séance suivante. Échauffe-toi 5 min avant chaque séance.
-        </Texte>
-      </Carte>
+      {onglet === 'bonus' && <SportBonus poidsKg={profil.poidsKg} onLancer={(circuit) => setEnCours({ ecran: 'circuit', circuit })} />}
+      {onglet === 'progres' && <SportProgres jour={jour} />}
+
+      {onglet === 'programme' && (
+        <>
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Fleche sens="‹" libelle="Semaine précédente" inactif={num === 1} onPress={() => allerSemaine(num - 1)} />
+              <Pressable onPress={() => { setChoisie(null); setSeanceVue(null); }} style={{ alignItems: 'center' }}>
+                <Texte type="gras">
+                  Semaine {num} · {semaine.bloc}
+                </Texte>
+                <Texte type="petit">{num === actuelle ? 'en cours' : 'touche pour revenir à cette semaine'}</Texte>
+              </Pressable>
+              <Fleche sens="›" libelle="Semaine suivante" inactif={num === 12} onPress={() => allerSemaine(num + 1)} />
+            </View>
+            <View style={{ flexDirection: 'row', gap: 4 }}>
+              {programme.map((sem) => (
+                <Pressable key={sem.numero} hitSlop={{ top: 8, bottom: 8 }} accessibilityLabel={`Semaine ${sem.numero}`} onPress={() => allerSemaine(sem.numero)} style={{ flex: 1 }}>
+                  <View
+                    style={{
+                      height: 6,
+                      borderRadius: 3,
+                      backgroundColor: sem.numero === num ? C.accent : sem.numero < actuelle ? C.textSecondary : sem.bloc === 'Allègement' ? C.cyan : C.backgroundSelected,
+                    }}
+                  />
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          {fini && (
+            <Carte accent={C.accent}>
+              <Texte type="gras">Bravo, tu as terminé les 12 semaines ! 🎉</Texte>
+              <Texte type="petit">Recommence un cycle : pense à monter d’un niveau dans le Profil si c’était devenu facile.</Texte>
+              <Bouton
+                titre="Recommencer un cycle de 12 semaines"
+                onPress={() => {
+                  enregistrerProfil({ ...profil, debutProgramme: aujourdhui() });
+                  setChoisie(null);
+                  setSeanceVue(null);
+                }}
+              />
+            </Carte>
+          )}
+
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {semaine.seances.map((s, i) => (
+              <Pressable
+                key={i}
+                accessibilityRole="button"
+                accessibilityLabel={`Séance ${i + 1} : ${s.titre}${estFaite(i) ? ', faite' : ''}`}
+                onPress={() => setSeanceVue(i)}
+                style={{ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 8, borderRadius: 14, borderWidth: 1.5, borderColor: i === vue ? C.accent : C.bordure, backgroundColor: C.backgroundElement }}>
+                <Texte style={{ fontSize: 18 }}>{estFaite(i) ? '✅' : s.cardio ? '🏃' : '💪'}</Texte>
+                <Texte type="petit" couleur={i === vue ? C.text : C.textSecondary}>
+                  {i + 1}
+                </Texte>
+              </Pressable>
+            ))}
+          </View>
+          {prochaine < 0 && num === actuelle && (
+            <Texte type="gras" couleur={C.accent}>
+              Toutes les séances de la semaine sont faites 💪
+            </Texte>
+          )}
+
+          <Carte accent={faite ? C.accent : undefined}>
+            <Texte type="label" couleur={seance.cardio ? C.cyan : C.orange}>
+              SÉANCE {vue + 1}
+              {faite ? ' · FAITE ✓' : ''}
+            </Texte>
+            <Texte type="chiffre">{seance.titre}</Texte>
+            <Texte type="petit">
+              ⏱ {minutes} min · 🔥 {kcal(metSeance(seance), minutes)} kcal environ{muscles ? `\n${muscles}` : ''}
+            </Texte>
+            {seance.cardio && <Texte>{seance.cardio}</Texte>}
+            <Bouton
+              titre={seance.planCardio ? '▶ Démarrer le cardio' : '▶ Démarrer la séance guidée'}
+              couleur={C.orange}
+              onPress={() => lancer({ seance, numero: vue + 1, cle, lieu })}
+            />
+            {seance.planCardio ? (
+              <Texte type="petit">Marche rapide, vélo, course, rameur… choisis ce que tu aimes : le minuteur te guide.</Texte>
+            ) : (
+              <>
+                <Segments
+                  valeur={express ? 'express' : 'complete'}
+                  onChange={(v) => setExpress(v === 'express')}
+                  options={[
+                    { valeur: 'complete', texte: `Complète · ${dureeEstimee(complete)} min` },
+                    { valeur: 'express', texte: `Express · ${dureeEstimee(versionExpress(complete))} min` },
+                  ]}
+                />
+                <Choix valeur={lieu} onChange={setLieuJour} options={LIEUX} />
+                {lieu !== profil.lieuSport && <Texte type="petit">Juste pour cette fois : ton profil ne change pas.</Texte>}
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: !sansEchauffement }}
+                  onPress={() => definirEchauffement(!!sansEchauffement)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 6 }}>
+                  <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 2, borderColor: sansEchauffement ? C.textSecondary : C.accent, backgroundColor: sansEchauffement ? 'transparent' : C.accent, alignItems: 'center', justifyContent: 'center' }}>
+                    {!sansEchauffement && (
+                      <Texte type="petit" couleur={C.accentText} style={{ fontWeight: '900' }}>
+                        ✓
+                      </Texte>
+                    )}
+                  </View>
+                  <Texte>Échauffement guidé avant ({minutesCircuit(ECHAUFFEMENT)} min)</Texte>
+                </Pressable>
+                {seance.exercices.map((e) => (
+                  <LigneExercice
+                    key={e.original ?? e.nom}
+                    nom={e.nom}
+                    detail={`repos ${e.reposS} s${e.original ? ' · remplacé' : ''}`}
+                    droite={`${e.series} × ${e.reps}`}
+                    reposS={e.reposS}
+                    remplacement={{
+                      options: alternatives(e.nom, lieu, complete.exercices.map((x) => x.nom)),
+                      original: e.original,
+                      choisir: (n) => remplacerExercice(e.original ?? e.nom, n),
+                    }}
+                  />
+                ))}
+              </>
+            )}
+            <Bouton titre={faite ? '✓ Séance faite' : 'J’ai fait cette séance'} secondaire={!faite} onPress={cocher} />
+          </Carte>
+
+          <Repli icone="📈" titre="Comment progresser">
+            <Carte>
+              <Texte type="petit">
+                Avec la séance guidée, note ta charge et ton ressenti : l’appli te dit quoi mettre la fois suivante. Quand tu fais le haut de la fourchette de reps sur toutes les séries sans être à fond (difficulté 8/10 ou moins), augmente la charge ou passe à une variante plus dure à la séance suivante.
+              </Texte>
+            </Carte>
+          </Repli>
+        </>
+      )}
+
+      {enCours?.ecran === 'echauffement' && (
+        <LecteurCircuit
+          titre="Échauffement"
+          segments={segmentsCircuit(ECHAUFFEMENT)}
+          onFermer={() => setEnCours(null)}
+          onFini={() => {}}
+          suite={{ bouton: 'Commencer la séance', passer: 'Passer l’échauffement ›', action: () => setEnCours({ ecran: 'guidee', lancee: enCours.lancee }) }}
+        />
+      )}
+      {enCours?.ecran === 'guidee' && (
+        <SeanceGuidee
+          seance={enCours.lancee.seance}
+          numero={enCours.lancee.numero}
+          lieu={enCours.lancee.lieu}
+          onFermer={() => setEnCours(null)}
+          onTerminee={(min) => noter(enCours.lancee, min)}
+          onEtirements={() => setEnCours({ ecran: 'circuit', circuit: ETIREMENTS })}
+        />
+      )}
+      {enCours?.ecran === 'cardio' && enCours.lancee.seance.planCardio && (
+        <LecteurCircuit
+          titre={enCours.lancee.seance.titre}
+          segments={segmentsCardio(enCours.lancee.seance.planCardio)}
+          kcal={(min) => kcal(metSeance(enCours.lancee.seance), min)}
+          onFermer={() => setEnCours(null)}
+          onFini={(min) => noter(enCours.lancee, min)}
+        />
+      )}
+      {enCours?.ecran === 'circuit' && (
+        <LecteurCircuit
+          key={enCours.circuit.id}
+          titre={enCours.circuit.titre}
+          segments={segmentsCircuit(enCours.circuit)}
+          kcal={(min) => kcal(MET_CIRCUIT[enCours.circuit.categorie], min)}
+          onFermer={() => setEnCours(null)}
+          onFini={(min) => {
+            const { titre, categorie } = enCours.circuit;
+            const type = categorie === 'cardio' ? 'cardio' : categorie === 'renfo' ? 'muscu' : 'souplesse';
+            noterSeance({ date: aujourdhui(), titre, type, dureeMin: min, kcal: kcal(MET_CIRCUIT[categorie], min) });
+          }}
+        />
+      )}
     </Ecran>
+  );
+}
+
+function Fleche({ sens, libelle, inactif, onPress }: { sens: string; libelle: string; inactif: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      disabled={inactif}
+      accessibilityRole="button"
+      accessibilityLabel={libelle}
+      onPress={onPress}
+      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: C.backgroundSelected, opacity: inactif ? 0.3 : 1 }}>
+      <Texte type="chiffre">{sens}</Texte>
+    </Pressable>
   );
 }

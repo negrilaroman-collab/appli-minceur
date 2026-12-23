@@ -3,6 +3,8 @@ import type { Profil } from './nutrition.ts';
 import type { AmiDefi } from './defi.ts';
 import type { Lieu, Niveau } from './training.ts';
 import type { TourTaille } from './seance-guidee.ts';
+import type { CircuitPerso } from './circuits.ts';
+import type { PointCharge, SeanceNotee } from './journal-sport.ts';
 
 export interface ProfilComplet extends Profil {
   niveauSport: Niveau;
@@ -47,12 +49,25 @@ export interface Donnees {
   amisDefi?: Record<string, AmiDefi>; // scores reçus des amis (défi), par prénom
   tourTaille?: TourTaille[]; // mesures du tour de taille, triées par date
   charges?: Record<string, ChargeExo>; // dernière charge notée par exercice (séance guidée)
+  historiqueCharges?: Record<string, PointCharge[]>; // toutes les charges notées, par exercice
+  journalSport?: SeanceNotee[]; // séances et activités faites, avec durée et kcal
+  remplacements?: Record<string, string>; // exercice prévu → exercice choisi à la place
+  circuitsPerso?: CircuitPerso[]; // séances créées par l'utilisateur
+  sansEchauffement?: boolean; // vrai si l'échauffement guidé est décoché
 }
 
 export interface ChargeExo {
   kg: number; // charge utilisée la dernière fois
   prochaineKg: number; // charge conseillée pour la prochaine fois
   date: string; // YYYY-MM-DD
+}
+
+/** Garde seulement les données (sans les fonctions du store) : c'est ce qui part dans la sauvegarde. */
+export function extraireDonnees(d: Donnees): Donnees {
+  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, sansEchauffement } = d;
+  // `Required` : si on ajoute une donnée plus haut sans la mettre ici, TypeScript le signale.
+  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, sansEchauffement };
+  return toutes;
 }
 
 export const DONNEES_VIDES: Donnees = { profil: null, repas: [], pesees: [], bilans: [], seancesFaites: [], eauMl: {}, pas: {}, santeConnectee: false };

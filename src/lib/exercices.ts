@@ -23,6 +23,21 @@ const CONSIGNES: Record<string, string> = {
   'Tirage vertical': 'Tire la barre vers le haut de la poitrine en abaissant les coudes, sans te balancer. Remonte en contrôlant.',
   'Rowing assis': 'Dos droit, tire la poignée vers le ventre en serrant les omoplates, coudes près du corps. Ne te penche pas en arrière.',
   'Relevés de genoux': 'Suspendu ou sur la chaise romaine, monte les genoux vers la poitrine sans balancer, redescends lentement.',
+  'Montées sur pointes': 'Debout, une main au mur pour l’équilibre. Monte sur la pointe des pieds, tiens 1 s, redescends en 2-3 s.',
+  'Chaise contre le mur': 'Dos plaqué au mur, descends comme sur une chaise invisible. Si les genoux tirent, reste plus haut. Ne bloque pas ta respiration.',
+  'Dips sur chaise': 'Chaise solide calée contre un mur, mains au bord. Descends de quelques centimètres, coudes vers l’arrière. Arrête si l’épaule fait mal.',
+  'Crunch': 'Sur le dos, genoux pliés, bras croisés sur la poitrine. Souffle en décollant les épaules, le bas du dos reste au sol.',
+  'Montées de genoux': 'Sur place, monte les genoux à hauteur de hanche en rythme. Pour y aller doucement : marche au lieu de courir.',
+  'Marche sur place': 'Marche sur place en balançant les bras. Le but est juste de te réchauffer et de monter le souffle doucement.',
+  'Burpees sans saut': 'Accroupis-toi, mains au sol, recule un pied puis l’autre en planche, ramène-les, relève-toi. Sans saut, c’est plus doux pour les articulations.',
+  'Bird dog': 'À quatre pattes, tends le bras droit et la jambe gauche, tiens 2 s, puis change. Le dos reste plat, le ventre serré.',
+  'Curl biceps haltères': 'Debout, coudes collés au corps. Monte les haltères vers les épaules sans balancer le dos, redescends lentement.',
+  'Cercles de bras': 'Bras tendus, fais de grands cercles lents. Change de sens à la moitié.',
+  'Étirement arrière des cuisses': 'Penche-toi en avant, genoux souples, tête relâchée. Ça tire doucement, ça ne doit jamais faire mal.',
+  'Étirement avant des cuisses': 'Debout, une main au mur, attrape ta cheville et ramène le talon vers la fesse. Garde les genoux serrés.',
+  'Étirement des hanches': 'Un genou au sol, l’autre pied devant. Avance le bassin en gardant le buste droit, sans cambrer.',
+  'Posture de l’enfant': 'À genoux, assieds-toi sur tes talons et allonge les bras loin devant. Souffle longtemps.',
+  'Posture du cobra': 'À plat ventre, mains sous les épaules, soulève doucement la poitrine. Épaules basses, sans forcer sur le bas du dos.',
 };
 
 export function consigneExercice(nom: string): string {

@@ -7,6 +7,7 @@ import { Barre, Bouton, C, Champ, Texte } from '@/components/ui';
 import { animationExercice } from '@/lib/animations-exercices';
 import { consigneExercice, formatMinuteur } from '@/lib/exercices';
 import { avecCharge, etapesSeance, kgTexte, prochaineCharge, type Ressenti } from '@/lib/seance-guidee';
+import { useEcranAllume } from '@/lib/ecran-allume';
 import { preparerSignal, signaler } from '@/lib/signal';
 import { aujourdhui, useStore } from '@/lib/store';
 import type { Lieu, Seance } from '@/lib/training';
@@ -17,10 +18,11 @@ type Props = {
   seance: Seance | null;
   numero: number; // numéro de la séance dans la semaine (1, 2…)
   lieu: Lieu;
-  dejaFaite: boolean;
   onFermer: () => void;
-  /** Appelé à la fin de la dernière série : coche la séance. */
-  onTerminee: () => void;
+  /** Appelé à la fin de la dernière série, avec la durée réelle : coche la séance. */
+  onTerminee: (dureeMin: number) => void;
+  /** Ouvre les étirements guidés après la séance. */
+  onEtirements: () => void;
 };
 
 export function SeanceGuidee(props: Props) {
@@ -28,18 +30,24 @@ export function SeanceGuidee(props: Props) {
   return <Deroule key={props.seance.titre + props.numero} {...props} seance={props.seance} />;
 }
 
-function Deroule({ seance, numero, lieu, dejaFaite, onFermer, onTerminee }: Props & { seance: Seance }) {
-  const { charges, noterCharge } = useStore();
+function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements }: Props & { seance: Seance }) {
+  useEcranAllume();
+  const { charges, historiqueCharges, noterCharge } = useStore();
   const etapes = etapesSeance(seance.exercices);
   const [i, setI] = useState(0);
   const [phase, setPhase] = useState<Phase>('effort');
+  const [debut] = useState(() => Date.now());
+  const [bilan, setBilan] = useState<{ minutes: number; records: string[] }>({ minutes: 0, records: [] });
   const etape = etapes[i];
   const exo = seance.exercices[etape.exo];
   const suivante = etapes[i + 1];
 
   const finir = () => {
     setPhase('fin');
-    if (!dejaFaite) onTerminee();
+    // Une pause oubliée (téléphone posé des heures) ne doit pas gonfler la durée.
+    const minutes = Math.min(180, Math.max(1, Math.round((Date.now() - debut) / 60_000)));
+    setBilan((b) => ({ ...b, minutes }));
+    onTerminee(minutes);
     signaler('court');
   };
   const apresSerie = () => {
@@ -111,6 +119,9 @@ function Deroule({ seance, numero, lieu, dejaFaite, onFermer, onTerminee }: Prop
               defaut={charges?.[exo.nom]?.prochaineKg}
               onValider={(kg, ressenti) => {
                 const prochaineKg = prochaineCharge(kg, ressenti, exo.reps, exo.series);
+                const avant = [...(historiqueCharges?.[exo.nom] ?? []).map((p) => p.kg), charges?.[exo.nom]?.kg ?? 0];
+                const max = Math.max(...avant);
+                if (max > 0 && kg > max) setBilan((b) => ({ ...b, records: [...b.records, `${exo.nom} : ${kgTexte(kg)} kg`] }));
                 noterCharge(exo.nom, { kg, prochaineKg, date: aujourdhui() });
                 apresCharge();
               }}
@@ -131,10 +142,16 @@ function Deroule({ seance, numero, lieu, dejaFaite, onFermer, onTerminee }: Prop
               <Texte type="grosChiffre">💪</Texte>
               <Texte type="chiffre">Séance terminée !</Texte>
               <Texte style={{ textAlign: 'center' }}>
-                {etapes.length} séries faites. Ta séance est cochée dans le programme. Pense à bien boire et à manger des protéines dans les 2 heures.
+                {etapes.length} séries en {bilan.minutes} min. C’est noté dans ton journal. Pense à bien boire et à manger des protéines dans les 2 heures.
               </Texte>
-              <View style={{ alignSelf: 'stretch' }}>
-                <Bouton titre="Fermer" onPress={onFermer} />
+              {bilan.records.map((r) => (
+                <Texte key={r} type="gras" couleur={C.orange}>
+                  🏆 Record ! {r}
+                </Texte>
+              ))}
+              <View style={{ alignSelf: 'stretch', gap: 10 }}>
+                <Bouton titre="🧘 M’étirer 5 min" onPress={onEtirements} />
+                <Bouton titre="Fermer" secondaire onPress={onFermer} />
               </View>
             </View>
           )}

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { Bouton, C, Carte, Texte } from '@/components/ui';
+import { extraireDonnees } from '@/lib/donnees';
 import { decalerJour } from '@/lib/suivi';
 import { creerSauvegarde, dateFr, lireSauvegarde, nomFichierSauvegarde, phraseResume, resumer, type Lecture } from '@/lib/sauvegarde';
 import { choisirFichier, partagerFichier } from '@/lib/sauvegarde-fichier';
@@ -13,12 +14,12 @@ type LectureOk = Extract<Lecture, { ok: true }>;
 
 export function CarteSauvegarde() {
   const store = useStore();
-  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, restaurer, noterSauvegarde } = store;
+  const { profil, repas, pesees, derniereSauvegarde, restaurer, noterSauvegarde } = store;
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [aConfirmer, setAConfirmer] = useState<LectureOk | null>(null);
 
-  const actuelles = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde };
+  const actuelles = extraireDonnees(store);
   const resumeActuel = resumer(actuelles);
   const rienASauver = !profil && !repas.length && !pesees.length;
   const enRetard = !rienASauver && (!derniereSauvegarde || derniereSauvegarde < decalerJour(aujourdhui(), -7));

@@ -547,6 +547,184 @@ function relevesGenoux(): Animation {
   ], { coudes: -1, jambesParAngles: true, decor: [{ type: 'ligne', de: { x: 50, y: barreY }, a: { x: 170, y: barreY }, epaisseur: 4 }] });
 }
 
+// --- Exercices ajoutés pour les remplacements, l'échauffement et les séances bonus
+
+function mollets(): Animation {
+  const pose = (haut: boolean) =>
+    P(
+      haut
+        ? { hanche: { x: 103, y: HAUT_DEBOUT - 7 }, tronc: 180, chevilleA: { x: 103.5, y: CHEVILLE - 7 }, chevilleB: { x: 100.5, y: CHEVILLE - 7 }, piedA: 50.5, brasA: [4, 6] }
+        : { hanche: { x: 100, y: HAUT_DEBOUT }, tronc: 180, chevilleA: sol(101), chevilleB: sol(98), brasA: [4, 6] },
+    );
+  return creer([
+    { pose: pose(false), texte: 'Monte sur la pointe des pieds', duree: 800, pause: 200 },
+    { pose: pose(true), texte: 'Tiens 1 s en haut, redescends lentement', duree: 1300, pause: 700 },
+  ]);
+}
+
+function chaiseMur(): Animation {
+  const pose = (b: number) => P({ hanche: { x: 90, y: CHEVILLE - L.tibia }, tronc: 180, chevilleA: sol(124), chevilleB: sol(121), brasA: [20 + b, 62 + b] });
+  return creer([
+    { pose: pose(0), texte: 'Dos plaqué au mur, cuisses à plat', duree: 1500, pause: 600 },
+    { pose: pose(4), texte: 'Respire normalement, tiens', duree: 1500, pause: 600 },
+  ], { decor: [{ type: 'rect', x: 78, y: 20, l: 6, h: SOL - 20 }] });
+}
+
+function dipsChaise(): Animation {
+  const main = { x: 82, y: 104 };
+  const pose = (bas: boolean) =>
+    P({ hanche: bas ? { x: 94, y: 122 } : { x: 90, y: 98 }, tronc: 183, chevilleA: sol(138), chevilleB: sol(135), mainA: main, coudes: -1 });
+  return creer([
+    { pose: pose(false), texte: 'Plie les coudes vers l’arrière, descends', duree: 1200, pause: 200 },
+    { pose: pose(true), texte: 'Pousse dans les mains, remonte', duree: 1000, pause: 200 },
+  ], { coudes: -1, decor: banc(38, 48, 105) });
+}
+
+function crunch(): Animation {
+  const hanche = { x: 100, y: 143 };
+  const pose = (tronc: number) => {
+    const e = epauleDe(hanche, tronc);
+    return P({ hanche, tronc, tete: tronc - 8, chevilleA: sol(138), chevilleB: sol(135), mainA: plus(e, plus(dir(tronc + 180, 16), dir(tronc - 90, 9))), coudes: 1 });
+  };
+  return creer([
+    { pose: pose(-92), texte: 'Souffle, décolle les épaules du sol', duree: 900, pause: 250 },
+    { pose: pose(-122), texte: 'Sans tirer sur la nuque, redescends', duree: 1300, pause: 350 },
+  ], { coudes: 1 });
+}
+
+/** Sur place, un genou monte puis l'autre : marche (genou bas, lent) ou montées de genoux (haut, vite). */
+function genouxAlternes(haut: boolean): Animation {
+  const hanche = { x: 100, y: HAUT_DEBOUT };
+  const leve = haut ? { x: 130, y: 110 } : { x: 116, y: 130 };
+  const ampleur = haut ? 38 : 24;
+  const pose = (a: boolean) =>
+    P({
+      hanche, tronc: 180, chevilleA: a ? leve : sol(101), chevilleB: a ? sol(98) : leve, piedA: a ? 75 : 90, piedB: a ? 90 : 75,
+      brasA: a ? [-ampleur, 45] : [ampleur, 125], brasB: a ? [ampleur, 125] : [-ampleur, 45],
+    });
+  const duree = haut ? 260 : 520;
+  const pause = haut ? 60 : 80;
+  return creer([
+    { pose: pose(true), texte: haut ? 'Genou à hauteur de hanche' : 'Marche sur place', duree, pause },
+    { pose: pose(false), texte: haut ? 'Buste droit, change vite' : 'Balance bien les bras', duree, pause },
+  ]);
+}
+
+function burpee(): Animation {
+  const orteil = { x: 22, y: SOL };
+  const c = corpsGaine(orteil, 18.5);
+  const main = { x: c.epaule.x + 2, y: SOL - 1 };
+  const pied = main.x - 22;
+  const debutant = P({ hanche: { x: pied, y: HAUT_DEBOUT }, tronc: 180, chevilleA: sol(pied + 1), chevilleB: sol(pied - 2), mainA: { x: pied + 4, y: HAUT_DEBOUT + 6 }, coudes: -1 });
+  const accroupi = P({ hanche: { x: main.x - 36, y: 118 }, tronc: 110, tete: 118, chevilleA: sol(pied), chevilleB: sol(pied - 3), mainA: main, coudes: -1 });
+  // Au milieu du recul, le bassin reste haut pour que les genoux passent au-dessus du sol.
+  const recul = P({ hanche: { x: main.x - 40, y: 104 }, tronc: 94, tete: 100, chevilleA: { x: pied - 50, y: CHEVILLE - 6 }, piedA: 60, mainA: main, coudes: -1 });
+  const planche = P({ hanche: c.hanche, tronc: c.axe, tete: c.axe - 4, chevilleA: c.cheville, chevilleB: c.cheville, piedA: c.pied, mainA: main, coudes: -1 });
+  return creer([
+    { pose: debutant, texte: 'Accroupis-toi, mains au sol', duree: 800, pause: 200 },
+    { pose: accroupi, texte: 'Recule les pieds en planche', duree: 350, pause: 100 },
+    { pose: recul, texte: 'Recule les pieds en planche', duree: 300 },
+    { pose: planche, texte: 'Corps droit, ramène les pieds', duree: 300, pause: 250 },
+    { pose: recul, texte: 'Corps droit, ramène les pieds', duree: 350 },
+    { pose: accroupi, texte: 'Relève-toi, sans sauter', duree: 800, pause: 100 },
+  ], { coudes: -1 });
+}
+
+function birdDog(): Animation {
+  const hanche = { x: 88, y: 112 };
+  const pose = (cote: 0 | 1 | -1): Pose => {
+    const base = P({ hanche, tronc: 97, tete: 96, chevilleA: { x: 54, y: CHEVILLE }, mainA: { x: 129, y: SOL - 1 }, coudes: -1 });
+    const appui = { cuisse: 0, tibia: -90, pied: -90 };
+    const tendu = { cuisse: -94, tibia: -94, pied: -40 };
+    const a = cote === 1 ? tendu : appui;
+    const b = cote === -1 ? tendu : appui;
+    return {
+      ...base,
+      cuisseA: a.cuisse, tibiaA: a.tibia, piedA: a.pied, cuisseB: b.cuisse, tibiaB: b.tibia, piedB: b.pied,
+      ...(cote === 1 ? { brasB: 98, avantBrasB: 98 } : {}),
+      ...(cote === -1 ? { brasA: 98, avantBrasA: 98 } : {}),
+    };
+  };
+  return creer([
+    { pose: pose(0), texte: 'À quatre pattes, dos plat', duree: 900, pause: 200 },
+    { pose: pose(1), texte: 'Tends le bras et la jambe opposés', duree: 900, pause: 900 },
+    { pose: pose(0), texte: 'Reviens, puis l’autre côté', duree: 900, pause: 200 },
+    { pose: pose(-1), texte: 'Ventre serré, sans creuser le dos', duree: 900, pause: 900 },
+  ], { jambesParAngles: true });
+}
+
+function curlBiceps(): Animation {
+  const pose = (haut: boolean) =>
+    P({ hanche: { x: 105, y: HAUT_DEBOUT }, tronc: 180, chevilleA: sol(106), chevilleB: sol(103), brasA: haut ? [6, 148] : [2, 8], brasB: haut ? [2, 144] : [-2, 4] });
+  return creer([
+    { pose: pose(false), texte: 'Coudes collés au corps, monte', duree: 1000, pause: 200 },
+    { pose: pose(true), texte: 'Sans balancer, redescends lentement', duree: 1500, pause: 250 },
+  ], { objets: deuxHalteres });
+}
+
+function cerclesBras(): Animation {
+  // Genoux un peu souples, pour que les mains restent dans le cadre en haut.
+  const pose = (angle: number) =>
+    P({ hanche: { x: 105, y: 90 }, tronc: 180, chevilleA: sol(108), chevilleB: sol(105), brasA: [angle, angle], brasB: [angle + 14, angle + 14] });
+  return creer([0, 90, 180, -90].map((a, i) => ({ pose: pose(a), texte: i < 2 ? 'Grands cercles, bras tendus' : 'Lentement, épaules basses', duree: 550 })));
+}
+
+// --- Étirements
+
+function etirementIschios(): Animation {
+  const pose = (hanche: Point, tronc: number, tete: number) => P({ hanche, tronc, tete, chevilleA: sol(107), chevilleB: sol(104), brasA: [2, 2], brasB: [-1, -1] });
+  return creer([
+    { pose: pose({ x: 105, y: HAUT_DEBOUT }, 180, 180), texte: 'Penche-toi doucement, genoux souples', duree: 2200, pause: 300 },
+    { pose: pose({ x: 96, y: HAUT_DEBOUT + 1 }, 62, 48), texte: 'Relâche la tête, respire', duree: 2200, pause: 2600 },
+  ]);
+}
+
+function etirementQuadriceps(): Animation {
+  const hanche = { x: 100, y: HAUT_DEBOUT };
+  const pose = (pli: number): Pose => {
+    const tibia = -pli;
+    const genou = plus(hanche, dir(0, L.cuisse));
+    const main = plus(genou, dir(tibia, L.tibia));
+    return { ...P({ hanche, tronc: 180, chevilleA: sol(100), chevilleB: sol(99), mainA: main, mainB: { x: 145, y: 44 }, coudes: -1 }), cuisseA: 0, tibiaA: tibia, piedA: tibia - 60 };
+  };
+  return creer([
+    { pose: pose(152), texte: 'Attrape ta cheville, une main au mur', duree: 1500, pause: 800 },
+    { pose: pose(164), texte: 'Talon vers la fesse, genoux serrés', duree: 1500, pause: 1800 },
+  ], { jambesParAngles: true, decor: [{ type: 'rect', x: 148, y: 14, l: 6, h: SOL - 14 }] });
+}
+
+function etirementHanches(): Animation {
+  const pose = (hanche: Point): Pose => {
+    const genou = { x: hanche.x - Math.sqrt(L.cuisse ** 2 - (CHEVILLE - hanche.y) ** 2), y: CHEVILLE };
+    return { ...P({ hanche, tronc: 180, chevilleA: sol(140), chevilleB: sol(60), brasA: [30, 60], brasB: [26, 56] }), cuisseB: angleVers(hanche, genou), tibiaB: -90, piedB: -90 };
+  };
+  return creer([
+    { pose: pose({ x: 100, y: 113.5 }), texte: 'Un genou au sol, buste droit', duree: 1700, pause: 500 },
+    { pose: pose({ x: 108, y: 119 }), texte: 'Avance le bassin, respire', duree: 1700, pause: 2000 },
+  ], { jambesParAngles: true });
+}
+
+function postureEnfant(): Animation {
+  const pose = (tronc: number, avance: number): Pose => ({
+    ...P({ hanche: { x: 70, y: 128 }, tronc, tete: tronc - 4, chevilleA: { x: 66, y: 143 }, brasA: [82 + avance, 91], brasB: [80 + avance, 89] }),
+    cuisseA: 63, tibiaA: -90, piedA: -90, cuisseB: 63, tibiaB: -90, piedB: -90,
+  });
+  return creer([
+    { pose: pose(84, 0), texte: 'Fesses sur les talons, bras loin devant', duree: 2000, pause: 900 },
+    { pose: pose(80, 3), texte: 'Relâche le dos, souffle longtemps', duree: 2000, pause: 1500 },
+  ], { jambesParAngles: true });
+}
+
+function postureCobra(): Animation {
+  const hanche = { x: 96, y: 142 };
+  const cheville = plus(hanche, dir(-91, L.cuisse + L.tibia - 0.5));
+  const pose = (tronc: number) => P({ hanche, tronc, tete: tronc + 12, chevilleA: cheville, chevilleB: cheville, piedA: -80, mainA: { x: 130, y: SOL - 1 }, coudes: -1 });
+  return creer([
+    { pose: pose(98), texte: 'Mains sous les épaules', duree: 1800, pause: 400 },
+    { pose: pose(134), texte: 'Ouvre la poitrine, sans forcer', duree: 1800, pause: 2000 },
+  ], { coudes: -1 });
+}
+
 const ANIMATIONS: Record<string, () => Animation> = {
   'Squat au poids du corps': squat,
   'Fentes alternées': () => fentes(false),
@@ -570,6 +748,21 @@ const ANIMATIONS: Record<string, () => Animation> = {
   'Tirage vertical': tirageVertical,
   'Rowing assis': rowingAssis,
   'Relevés de genoux': relevesGenoux,
+  'Montées sur pointes': mollets,
+  'Chaise contre le mur': chaiseMur,
+  'Dips sur chaise': dipsChaise,
+  Crunch: crunch,
+  'Montées de genoux': () => genouxAlternes(true),
+  'Marche sur place': () => genouxAlternes(false),
+  'Burpees sans saut': burpee,
+  'Bird dog': birdDog,
+  'Curl biceps haltères': curlBiceps,
+  'Cercles de bras': cerclesBras,
+  'Étirement arrière des cuisses': etirementIschios,
+  'Étirement avant des cuisses': etirementQuadriceps,
+  'Étirement des hanches': etirementHanches,
+  'Posture de l’enfant': postureEnfant,
+  'Posture du cobra': postureCobra,
 };
 
 const cache = new Map<string, Animation>();
