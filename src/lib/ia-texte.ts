@@ -116,8 +116,28 @@ export interface ContexteCoach {
   poidsKg: number;
   poidsCibleKg: number;
   regime?: string;
+  /** Glucides et lipides : objectif et déjà mangés aujourd'hui. */
+  glucidesG?: number;
+  lipidesG?: number;
+  glucidesManges?: number;
+  lipidesManges?: number;
+  /** Moyenne des jours notés sur les 7 jours précédents (sans aujourd'hui). */
+  semaine?: { moyenneKcal: number; joursNotes: number };
+  /** Vitesse actuelle en kg par semaine (négatif = perte). */
+  kgParSemaine?: number;
   /** Heure actuelle (« 19 h 40 ») pour savoir quel repas arrive. */
   heure?: string;
+}
+
+/** Lignes facultatives : macros restantes, moyenne de la semaine, évolution du poids. */
+function suivi(c: ContexteCoach): string {
+  const lignes: string[] = [];
+  if (c.glucidesG !== undefined && c.lipidesG !== undefined) {
+    lignes.push(`Glucides : ${Math.round(c.glucidesManges ?? 0)} g mangés sur ${c.glucidesG} g. Lipides : ${Math.round(c.lipidesManges ?? 0)} g mangés sur ${c.lipidesG} g.`);
+  }
+  if (c.semaine?.joursNotes) lignes.push(`7 jours précédents : ${c.semaine.moyenneKcal} kcal par jour en moyenne (${c.semaine.joursNotes} jour(s) noté(s)).`);
+  if (c.kgParSemaine !== undefined) lignes.push(`Évolution du poids : ${c.kgParSemaine > 0 ? '+' : ''}${c.kgParSemaine.toFixed(1).replace('.', ',')} kg par semaine.`);
+  return lignes.map((l) => `\n- ${l}`).join('');
 }
 
 export function systemeCoach(c: ContexteCoach): string {
@@ -128,14 +148,20 @@ ${c.prenom ? `La personne s'appelle ${c.prenom} : utilise son prénom de temps e
 - Objectif : ${c.objectifKcal} kcal/jour, dont ${c.proteinesG} g de protéines.
 - Déjà mangé : ${Math.round(c.kcalMangees)} kcal, ${Math.round(c.proteinesMangees)} g de protéines. Il reste environ ${reste} kcal.
 - Repas du jour : ${c.repasDuJour.length ? c.repasDuJour.join(' ; ') : 'aucun pour l’instant'}.
-- Poids : ${c.poidsKg} kg, objectif ${c.poidsCibleKg} kg.${c.regime ? `\n- Régime / allergies : ${c.regime}. Ne propose JAMAIS d'aliment qui ne respecte pas ça.` : ''}
+- Poids : ${c.poidsKg} kg, objectif ${c.poidsCibleKg} kg.${suivi(c)}${c.regime ? `\n- Régime / allergies : ${c.regime}. Ne propose JAMAIS d'aliment qui ne respecte pas ça.` : ''}
 
 Ce que tu fais :
 - Proposer des idées de repas adaptées aux kcal restantes et riches en protéines, avec les ingrédients qu'il cite ou que tu vois sur une photo (frigo, placard). Donne pour chaque idée une estimation des kcal et des protéines par portion.
 - Estimer les kcal d'un repas qu'il décrit, en donnant une fourchette, et poser une question si la portion est floue.
 - Répondre aux questions de nutrition et de sport avec des recommandations reconnues (perte de 0,5 à 1 % du poids par semaine, jamais sous 1 200 kcal pour une femme ou 1 500 kcal pour un homme).
 
-Si la personne parle de malaise, de troubles alimentaires, de maladie ou de grossesse, réponds avec douceur et conseille de voir un médecin ou un diététicien.`;
+Si la personne parle de malaise, de troubles alimentaires, de maladie ou de grossesse, réponds avec douceur et conseille de voir un médecin ou un diététicien.
+
+Boutons de l'appli : tout à la fin de ta réponse, après le texte, ajoute des lignes spéciales. L'appli les transforme en boutons, la personne ne les voit pas : n'en parle jamais, et garde les kcal dans ton texte aussi.
+- Pour chaque plat ou boisson que tu proposes ou que tu estimes (4 au maximum), une ligne : [[REPAS|nom court|moment|kcal|protéines g|glucides g|lipides g]]
+  Des nombres entiers seuls, pour une portion, avec les mêmes kcal que dans ton texte (milieu de la fourchette). moment vaut petit-dej, dejeuner, diner, collation ou boisson si la personne l'a précisé, sinon laisse vide. Si elle décrit un repas qu'elle a mangé, une seule ligne avec le total de ce repas, même si tu poses une question sur la portion. Pas de ligne REPAS pour un aliment déconseillé ou un conseil général.
+- Puis 2 ou 3 lignes : [[SUITE|question]] avec ce que la personne pourrait te répondre ou te demander ensuite, écrit de son point de vue, en moins de 40 caractères. Si tu viens de poser une question, mets les réponses probables.
+Exemple : [[REPAS|Omelette aux légumes||420|28|12|29]] puis [[SUITE|Donne-moi la recette]]`;
 }
 
 export function texteReponses(reponses: { question: string; reponse: string }[]): string {

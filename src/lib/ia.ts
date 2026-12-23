@@ -2,6 +2,7 @@
 import { fetch as fetchExpo } from 'expo/fetch';
 
 import { reponseHorsLigne } from './coach-hors-ligne';
+import { avecBalises, lireReponseCoach, texteEnCours, type PlatCoach } from './coach-plats';
 import { analyserGemini, discuterGeminiDetaille, premierTourGemini, type TourGemini } from './gemini';
 import { ErreurAnalyse, lireCleApi, textePremierTour, texteReponses } from './ia-commun';
 import { ErreurQuota, systemeCoach, type ContexteCoach } from './ia-texte';
@@ -41,6 +42,10 @@ export interface MessageCoach {
   role: 'utilisateur' | 'coach';
   texte: string;
   imageBase64?: string;
+  /** Plats proposés ou estimés par le coach, à ajouter au journal en un geste. */
+  plats?: PlatCoach[];
+  /** Questions rapides proposées sous la réponse. */
+  suites?: string[];
 }
 
 /** D'où vient la réponse du coach : IA normale, IA plus légère (secours) ou sans IA (hors ligne). */
@@ -48,6 +53,8 @@ export type ModeCoach = 'normal' | 'secours' | 'hors-ligne';
 
 export interface ReponseCoach {
   texte: string;
+  plats: PlatCoach[];
+  suites: string[];
   mode: ModeCoach;
   /** Limite gratuite atteinte : moment où l'IA complète devrait remarcher. */
   limite?: { jusqua: number; parJour: boolean };
@@ -66,16 +73,18 @@ export async function demanderCoach(
   const avecPhoto = recents.map((m) => !!m.imageBase64).lastIndexOf(true);
   const historique: TourGemini[] = recents.map((m, i) =>
     m.role === 'coach'
-      ? { role: 'model', parts: [{ text: m.texte }] }
+      ? { role: 'model', parts: [{ text: avecBalises(m) }] }
       : premierTourGemini(i === avecPhoto ? m.imageBase64 ?? null : null, m.texte || 'Que me conseilles-tu avec ça ?'),
   );
   const cleApi = await cle();
   try {
     const r = await discuterGeminiDetaille(cleApi, systemeCoach(contexte), nettoyerHistorique(historique), fetchExpo as unknown as typeof fetch, undefined, {
       rapide: true,
-      flux: surTexte,
+      flux: surTexte && ((brut) => surTexte(texteEnCours(brut))),
     });
-    return { texte: r.texte, mode: r.secours ? 'secours' : 'normal', limite: r.limite };
+    const lue = lireReponseCoach(r.texte);
+    if (!lue.texte && !lue.plats.length) throw new ErreurAnalyse('Réponse vide, réessaie.');
+    return { ...lue, texte: lue.texte || 'Voilà mon estimation :', mode: r.secours ? 'secours' : 'normal', limite: r.limite };
   } catch (e) {
     // Plus d'IA du tout (quota, surcharge, pas d'internet) : réponse simple calculée sur le téléphone.
     const derniere = [...conversation].reverse().find((m) => m.role === 'utilisateur')?.texte ?? '';
@@ -84,7 +93,7 @@ export async function demanderCoach(
     // La limite est déjà annoncée par le bandeau du coach ; les autres raisons sont rappelées ici.
     const pourquoi = e instanceof ErreurQuota ? '' : `\n\n(${(e as Error).message})`;
     return {
-      texte: reponseHorsLigne(derniere, contexte) + pourquoi,
+      ...lireReponseCoach(reponseHorsLigne(derniere, contexte) + pourquoi),
       mode: 'hors-ligne',
       limite: e instanceof ErreurQuota ? { jusqua: e.jusqua, parJour: e.parJour } : undefined,
     };

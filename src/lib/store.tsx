@@ -11,7 +11,8 @@ export type { BilanEnregistre, ChargeExo, Donnees, Pesee, ProfilComplet, Repas }
 interface Store extends Donnees {
   pret: boolean;
   enregistrerProfil: (p: ProfilComplet) => void;
-  ajouterRepas: (r: Omit<Repas, 'id'>) => void;
+  /** Ajoute un repas et renvoie son identifiant (pour pouvoir annuler). */
+  ajouterRepas: (r: Omit<Repas, 'id'>) => string;
   supprimerRepas: (id: string) => void;
   modifierRepas: (id: string, changements: Partial<Omit<Repas, 'id'>>) => void;
   ajouterPesee: (p: Pesee) => void;
@@ -69,8 +70,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...donnees,
       pret,
       enregistrerProfil: (profil) => setDonnees((d) => ({ ...d, profil })),
-      ajouterRepas: (r) =>
-        setDonnees((d) => ({ ...d, repas: [...d.repas, { ...r, id: `${Date.now()}-${Math.random()}` }] })),
+      ajouterRepas: (r) => {
+        const id = `${Date.now()}-${Math.random()}`;
+        setDonnees((d) => ({ ...d, repas: [...d.repas, { ...r, id }] }));
+        return id;
+      },
       supprimerRepas: (id) => setDonnees((d) => ({ ...d, repas: d.repas.filter((r) => r.id !== id) })),
       modifierRepas: (id, changements) =>
         setDonnees((d) => ({ ...d, repas: d.repas.map((r) => (r.id === id ? { ...r, ...changements } : r)) })),
