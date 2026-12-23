@@ -1,0 +1,289 @@
+// Parcours de la version iPhone dans un Chromium réglé comme un iPhone (ce n'est PAS le vrai Safari).
+// 1. node scripts/construire-web.mjs    2. node qa/web/test-iphone.mjs [dossier des captures]
+// Gemini et Open Food Facts sont simulés ; la caméra filme un faux code-barres.
+import assert from 'node:assert/strict';
+import { Buffer } from 'node:buffer';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import os from 'node:os';
+import path from 'node:path';
+
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
+const racine = path.resolve(import.meta.dirname, '../..');
+const site = path.join(racine, 'dist/app');
+const captures = path.resolve(process.argv[2] ?? path.join(racine, 'qa-sortie/iphone'));
+mkdirSync(captures, { recursive: true });
+
+// Petit serveur qui se comporte comme GitHub Pages (/repas → repas.html, sinon 404).
+let swSuffixe = '';
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.wasm': 'application/wasm' };
+const serveur = http.createServer((q, r) => {
+  const chemin = decodeURIComponent(new URL(q.url, 'http://x').pathname);
+  if (!chemin.startsWith('/appli-minceur/app/')) return r.writeHead(404).end();
+  let f = path.join(site, chemin.slice('/appli-minceur/app/'.length) || 'index.html');
+  if (!existsSync(f) && existsSync(`${f}.html`)) f += '.html';
+  if (!existsSync(f)) return r.writeHead(404).end();
+  r.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream' });
+  let corps = readFileSync(f);
+  if (f.endsWith('sw.js')) corps = corps.toString().replace(/VERSION = '(\w+)'/, `VERSION = '$1${swSuffixe}'`);
+  r.end(corps);
+});
+await new Promise((ok) => serveur.listen(0, ok));
+const URL_APPLI = `http://localhost:${serveur.address().port}/appli-minceur/app/`;
+
+/** Vidéo (y4m) d'un code-barres EAN-13, pour la fausse caméra. */
+function videoCodeBarres(code) {
+  const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
+  const R = L.map((s) => [...s].map((b) => (b === '1' ? '0' : '1')).join(''));
+  const G = R.map((s) => [...s].reverse().join(''));
+  const P = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'][code[0]];
+  const bits = `101${[...code.slice(1, 7)].map((c, i) => (P[i] === 'L' ? L : G)[c]).join('')}01010${[...code.slice(7)].map((c) => R[c]).join('')}101`;
+  const [l, h, m] = [640, 480, 4];
+  const y = Buffer.alloc(l * h, 235);
+  const x0 = Math.floor((l - bits.length * m) / 2);
+  for (let j = 120; j < 360; j++) for (let i = 0; i < bits.length * m; i++) if (bits[Math.floor(i / m)] === '1') y[j * l + x0 + i] = 16;
+  const image = Buffer.concat([Buffer.from('FRAME\n'), y, Buffer.alloc((l * h) / 2, 128)]);
+  const f = path.join(os.tmpdir(), 'code-barres.y4m');
+  writeFileSync(f, Buffer.concat([Buffer.from(`YUV4MPEG2 W${l} H${h} F10:1 Ip A1:1 C420jpeg\n`), ...Array(10).fill(image)]));
+  return f;
+}
+
+const navigateur = await chromium.launch({
+  args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${videoCodeBarres('3017620422003')}`],
+});
+
+async function iphone({ installee = true, donnees = true, sw = 'block' } = {}) {
+  const ctx = await navigateur.newContext({ ...devices['iPhone 15'], locale: 'fr-FR', timezoneId: 'Europe/Paris', permissions: ['camera', 'clipboard-read', 'clipboard-write'], serviceWorkers: sw });
+  await ctx.addInitScript(({ installee, donnees }) => {
+    Object.defineProperty(navigator, 'standalone', { value: installee });
+    window.__partages = [];
+    navigator.canShare = () => true;
+    navigator.share = async (d) => {
+      window.__partages.push({ texte: d.text, fichier: d.files?.[0]?.name, contenu: await d.files?.[0]?.text() });
+      if (window.__annulerPartage) throw new DOMException('annulé', 'AbortError');
+    };
+    if (donnees && !localStorage.getItem('appli-minceur/v1')) {
+      const jour = new Date().toLocaleDateString('sv-SE');
+      localStorage.setItem('appli-minceur/v1', JSON.stringify({
+        profil: { prenom: 'Alex', sexe: 'homme', age: 30, tailleCm: 180, poidsKg: 90, poidsCibleKg: 80, activite: 'leger', rythme: 'normal', niveauSport: 'debutant', lieuSport: 'maison', joursSport: 3, debutProgramme: jour },
+        repas: [{ id: 'r1', date: jour, moment: 'dejeuner', nom: 'Poulet riz', kcal: 620, proteinesG: 45, lipidesG: 15, glucidesG: 70 }],
+        pesees: [{ date: jour, poidsKg: 90 }],
+      }));
+    }
+  }, { installee, donnees });
+  const erreurs = [];
+  await ctx.route(/generativelanguage\.googleapis\.com/, async (route) => {
+    const q = route.request();
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (q.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
+    const rep = JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: 'Une omelette aux légumes, environ 400 kcal.' }] }, finishReason: 'STOP' }] });
+    const flux = q.url().includes('streamGenerateContent');
+    return route.fulfill({ status: 200, headers: cors, contentType: flux ? 'text/event-stream' : 'application/json', body: flux ? `data: ${rep}\n\n` : rep });
+  });
+  await ctx.route(/openfoodfacts\.org\/api/, (route) =>
+    route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ status: 1, product: { product_name_fr: 'Nutella', brands: 'Ferrero', nutriments: { 'energy-kcal_100g': 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, sugars_100g: 56.3, fat_100g: 30.9 }, nutriscore_grade: 'e', nova_group: 4, additives_tags: ['en:e322'], serving_quantity: 15, serving_size: '15 g' } }) }));
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  // Encoche et barre du bas d'un iPhone 15 (barre d'état « black » : l'appli commence dessous).
+  const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, bottom: 34, left: 0, right: 0 } }).catch(() => {});
+  const photo = (nom) => page.screenshot({ path: path.join(captures, `${nom}.png`) });
+  const dialogue = page.getByRole('alertdialog');
+  return { ctx, page, erreurs, photo, dialogue, onglet: (nom) => page.getByRole('tab', { name: nom }).click() };
+}
+
+/** Photo de 24 Mpx, comme celles d'un iPhone récent. */
+async function grandePhoto(page) {
+  return Buffer.from(await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [4284, 5712];
+    const x = c.getContext('2d');
+    x.fillStyle = '#2a7';
+    x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = '#fc3';
+    x.fillRect(1000, 1500, 2200, 2600);
+    return c.toDataURL('image/jpeg', 0.5).split(',')[1];
+  }), 'base64');
+}
+const choisirPhoto = async (page, action, buffer) => {
+  const [sel] = await Promise.all([page.waitForEvent('filechooser'), action()]);
+  await sel.setFiles({ name: 'photo.jpg', mimeType: 'image/jpeg', buffer });
+};
+
+const tests = {
+  async 'Safari : guide d’installation avant tout'() {
+    const { ctx, page, photo, erreurs } = await iphone({ installee: false, donnees: false });
+    await page.goto(URL_APPLI);
+    await page.getByText('Installe Appli Minceur').waitFor();
+    await photo('01-installation');
+    await page.getByText('Juste regarder dans Safari').click();
+    await page.getByText('Prêt à commencer ?').waitFor();
+    return { ctx, erreurs };
+  },
+  async 'Profil : message d’erreur, puis enregistrement gardé après relance'() {
+    const { ctx, page, photo, erreurs, dialogue, onglet } = await iphone({ donnees: false });
+    await page.goto(URL_APPLI);
+    await page.getByText('Prêt à commencer ?').waitFor();
+    assert.equal(await page.getByText('Installe Appli Minceur').count(), 0);
+    await onglet('Profil');
+    await page.getByText('Enregistrer', { exact: true }).click();
+    await dialogue.getByText('Profil incomplet').waitFor();
+    await photo('02-message');
+    await dialogue.getByRole('button', { name: 'OK' }).click();
+    for (const [i, v] of [['30', '30'], ['180', '180'], ['90', '92'], ['80', '80']]) await page.getByPlaceholder(i, { exact: true }).fill(v);
+    await page.getByText('Enregistrer', { exact: true }).click();
+    await page.waitForURL(URL_APPLI);
+    await page.reload();
+    assert.match(await page.evaluate(() => localStorage.getItem('appli-minceur/v1')), /"poidsKg":92/);
+    return { ctx, erreurs };
+  },
+  async 'Écrans : les 5 onglets, rechargement direct d’une page'() {
+    const { ctx, page, photo, erreurs, onglet } = await iphone();
+    await page.goto(URL_APPLI);
+    await page.getByText('Salut Alex').waitFor();
+    await photo('03-accueil');
+    for (const [nom, repere] of [['Repas', 'Poulet riz'], ['Coach', 'Menus de la semaine'], ['Sport', 'Semaine'], ['Profil', 'Prénom (facultatif)']]) {
+      await onglet(nom);
+      await page.getByText(repere).filter({ visible: true }).first().waitFor();
+      const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.ok(large <= 0, `${nom} déborde de ${large} px`);
+      await page.waitForTimeout(400);
+      await photo(`04-${nom.toLowerCase()}`);
+    }
+    await page.reload();
+    await page.getByText('Prénom (facultatif)').filter({ visible: true }).waitFor();
+    return { ctx, erreurs };
+  },
+  async 'Repas : suppression avec confirmation'() {
+    const { ctx, page, erreurs, dialogue, photo } = await iphone();
+    await page.goto(`${URL_APPLI}repas`);
+    await page.getByText('Poulet riz').last().click();
+    await page.getByText('Supprimer ce repas', { exact: true }).click();
+    await dialogue.waitFor();
+    await photo('05-supprimer');
+    await dialogue.getByRole('button', { name: 'Supprimer' }).click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.length === 0);
+    return { ctx, erreurs };
+  },
+  async 'Clé Gemini gardée, coach avec photo de 24 Mpx'() {
+    const { ctx, page, erreurs, dialogue, photo, onglet } = await iphone();
+    await page.goto(`${URL_APPLI}profil`);
+    await page.getByPlaceholder('AIza...').fill('AIzaFAUSSE-CLE-DE-TEST');
+    await page.getByText('3. Tester et enregistrer', { exact: true }).click();
+    await page.getByText('Clé valide et enregistrée').waitFor();
+    await page.reload();
+    await page.getByText('✓ Une clé est enregistrée').waitFor();
+    await onglet('Coach');
+    const gros = await grandePhoto(page);
+    await page.getByText('📷').filter({ visible: true }).last().click();
+    await dialogue.waitFor();
+    await photo('06-coach-photo');
+    await choisirPhoto(page, () => dialogue.getByRole('button', { name: 'Choisir dans la galerie' }).click(), gros);
+    await page.getByText('Photo jointe').waitFor();
+    const [q] = await Promise.all([page.waitForRequest((r) => /googleapis/.test(r.url()) && r.method() === 'POST'), page.getByText('➤').click()]);
+    const image = JSON.stringify(q.postDataJSON()).match(/"data":"([^"]+)"/)[1];
+    const taille = await page.evaluate(async (b) => { const i = new Image(); i.src = `data:image/jpeg;base64,${b}`; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, image);
+    assert.deepEqual(taille, [1024, 1365]);
+    await page.getByText('omelette aux légumes').waitFor();
+    await photo('07-coach');
+    assert.ok((await page.evaluate(() => localStorage.getItem('appli-minceur/coach-v1').length)) < 5000, 'la photo ne doit pas remplir le stockage');
+    return { ctx, erreurs };
+  },
+  async 'Scanner : code-barres lu par la caméra, sans serveur tiers'() {
+    const { ctx, page, erreurs, photo } = await iphone();
+    const demandes = [];
+    page.on('request', (r) => demandes.push(r.url()));
+    await page.goto(`${URL_APPLI}repas?mode=scanner`);
+    const bouton = page.getByText('📷 Scanner le code-barres');
+    if (!(await bouton.isVisible().catch(() => false))) await page.getByText(/Scanner/).filter({ visible: true }).first().click();
+    await bouton.click();
+    await page.getByText('Nutella').waitFor();
+    await photo('08-scanner');
+    assert.ok(demandes.some((u) => u.endsWith('/app/zxing_reader.wasm')));
+    assert.ok(!demandes.some((u) => /jsdelivr/.test(u)));
+    return { ctx, erreurs };
+  },
+  async 'Photos de progression : gardées hors du stockage des repas'() {
+    const { ctx, page, erreurs, photo } = await iphone();
+    await page.goto(URL_APPLI);
+    await page.getByText(/Photos/).first().click();
+    const gros = await grandePhoto(page);
+    await choisirPhoto(page, () => page.getByText('📸 Prendre').click(), gros);
+    await page.getByText(/^(Enregistrer|Garder|Ajouter)/).filter({ visible: true }).last().click();
+    await page.waitForFunction(() => new Promise((ok) => {
+      const o = indexedDB.open('appli-minceur', 1);
+      o.onsuccess = () => {
+        const g = o.result.transaction('album').objectStore('album').get('appli-minceur/photos-progression/v1');
+        g.onsuccess = () => { o.result.close(); ok(!!g.result && JSON.parse(g.result).photos.length === 1); };
+      };
+    }));
+    await photo('09-photos');
+    await page.reload();
+    await page.getByText('Salut Alex').waitFor();
+    await page.getByText('1 photo').first().waitFor();
+    assert.equal(await page.evaluate(() => Object.keys(localStorage).filter((k) => /photos/.test(k)).length), 0);
+    return { ctx, erreurs };
+  },
+  async 'Sauvegarde : partage, annulation, restauration'() {
+    const { ctx, page, erreurs } = await iphone();
+    await page.goto(`${URL_APPLI}profil`);
+    await page.evaluate(() => { window.__annulerPartage = true; });
+    await page.getByText('Sauvegarder mes données').click();
+    await page.waitForFunction(() => window.__partages.length === 1);
+    await page.getByText('Aucune sauvegarde pour l’instant').waitFor();
+    await page.evaluate(() => { window.__annulerPartage = false; });
+    await page.getByText('Sauvegarder mes données').click();
+    await page.getByText('Sauvegarde prête ✓').waitFor();
+    const { fichier, contenu } = await page.evaluate(() => window.__partages[1]);
+    assert.match(fichier, /\.json$/);
+    const [sel] = await Promise.all([page.waitForEvent('filechooser'), page.getByText('Restaurer une sauvegarde').filter({ visible: true }).last().click()]);
+    await sel.setFiles({ name: fichier, mimeType: 'application/json', buffer: Buffer.from(contenu) });
+    await page.getByText('Oui, restaurer').click();
+    await page.getByText('Données restaurées ✓').waitFor();
+    return { ctx, erreurs };
+  },
+  async 'Hors connexion et mise à jour en un appui'() {
+    const { ctx, page, erreurs, photo, onglet } = await iphone({ sw: 'allow' });
+    await page.goto(URL_APPLI);
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await ctx.setOffline(true);
+    await page.goto(`${URL_APPLI}profil`);
+    await page.getByText('Prénom (facultatif)').waitFor();
+    await onglet('Sport');
+    await page.getByText('Semaine').filter({ visible: true }).first().waitFor();
+    await ctx.setOffline(false);
+    await onglet("Aujourd'hui");
+    assert.equal(await page.getByText('Nouveautés prêtes').count(), 0);
+    swSuffixe = 'nouveau';
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.getByText('Nouveautés prêtes').waitFor();
+    await photo('10-nouveautes');
+    await Promise.all([page.waitForEvent('load'), page.getByText('Appliquer', { exact: true }).click()]);
+    await page.getByText('Salut Alex').waitFor();
+    assert.equal(await page.getByText('Nouveautés prêtes').count(), 0);
+    assert.deepEqual(await page.evaluate(async () => (await caches.keys()).filter((k) => !k.endsWith('nouveau'))), []);
+    return { ctx, erreurs };
+  },
+};
+
+let rates = 0;
+// Un seul parcours : FILTRE="Hors connexion" node qa/web/test-iphone.mjs
+const file = Object.entries(tests).filter(([nom]) => nom.includes(process.env.FILTRE ?? ''));
+await Promise.all(Array.from({ length: 3 }, async () => {
+  for (let t = file.shift(); t; t = file.shift()) {
+    try {
+      const { ctx, erreurs } = await t[1]();
+      await ctx.close();
+      assert.deepEqual(erreurs, []);
+      console.log(`✓ ${t[0]}`);
+    } catch (e) {
+      rates++;
+      console.log(`✗ ${t[0]}\n${String(e.stack ?? e).split('\n').slice(0, 14).join('\n')}`);
+    }
+  }
+}));
+await navigateur.close();
+serveur.close();
+process.exit(rates ? 1 : 0);

@@ -6,7 +6,20 @@
 // extra.eas.projectId (l'identifiant du projet sur expo.dev). Le « runtime » est une
 // empreinte du code natif : une mise à jour n'arrive que sur les APK qui ont le même
 // code natif, donc jamais de plantage si un module natif a été ajouté entre-temps.
+//
+// APPLI_WEB : rempli seulement par scripts/construire-web.mjs (version iPhone). Ces réglages sont ici et
+// pas dans app.json, car app.json entre dans l'empreinte du code natif : y toucher obligerait
+// tous les amis sur Android à réinstaller l'APK.
 module.exports = ({ config }) => {
+  if (process.env.APPLI_WEB) {
+    return {
+      ...config,
+      version: `web ${process.env.APPLI_WEB}`,
+      android: { ...config.android, versionCode: undefined },
+      web: { ...config.web, output: 'single' },
+      experiments: { ...config.experiments, baseUrl: '/appli-minceur/app' },
+    };
+  }
   const versionCode = Number(process.env.ANDROID_VERSION_CODE) || config.android?.versionCode || 1;
   const projectId = config.extra?.eas?.projectId;
   const majADistance = projectId

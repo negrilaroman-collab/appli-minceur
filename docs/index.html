@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Appli Minceur : installer l'appli</title>
-<meta name="description" content="Télécharger et installer l'Appli Minceur sur un téléphone Android, en 3 étapes.">
+<meta name="description" content="Installer l'Appli Minceur sur un téléphone Android ou un iPhone.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0A0B0D">
 <link rel="icon" href="icone.png">
@@ -49,6 +49,15 @@
   .qr { text-align: center; }
   .qr img { width: 148px; height: auto; display: block; border-radius: 10px; background: #fff; }
   .qr p { margin: 8px 0 0; font-size: 13px; color: var(--doux); max-width: 148px; }
+
+  .iphone {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px;
+    background: var(--carte); border: 1px solid var(--vert); border-radius: 20px; padding: 18px 24px;
+    color: var(--doux); text-decoration: none;
+  }
+  .iphone b { color: var(--texte); font-size: 18px; }
+  .iphone .fleche { color: var(--vert); font-size: 32px; line-height: 1; }
+  .iphone:focus-visible { outline: 3px solid var(--texte); outline-offset: 3px; }
 
   h2 { font-size: 20px; margin: 40px 0 6px; }
   .sous { color: var(--doux); margin: 0 0 18px; }
@@ -118,15 +127,20 @@
     <img src="icone.png" alt="" width="64" height="64">
     <div>
       <h1>Appli Minceur</h1>
-      <p class="accroche">Calories en photo, coach, sport et courbe de poids. Gratuit, pour Android.</p>
+      <p class="accroche">Calories en photo, coach, sport et courbe de poids. Gratuit, pour Android et iPhone.</p>
     </div>
   </header>
 
-  <section class="telecharger" aria-label="Télécharger">
+  <a class="iphone" id="iphone" href="app/">
+    <span><b>Tu as un iPhone ?</b><br>Ouvre cette page dans Safari, puis touche ici : l'appli s'installe sans App Store.</span>
+    <span class="fleche" aria-hidden="true">›</span>
+  </a>
+
+  <section class="telecharger" aria-label="Télécharger pour Android">
     <div>
       <a class="bouton" id="bouton" href="https://github.com/negrilaroman-collab/appli-minceur/releases/download/apk/appli-minceur.apk">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M6.5 10.5 12 16l5.5-5.5M5 20h14"/></svg>
-        Télécharger l'appli
+        Télécharger pour Android
       </a>
       <p class="infos" id="infos">Fichier APK pour Android, environ 35 Mo.</p>
     </div>
@@ -136,7 +150,7 @@
     </div>
   </section>
 
-  <h2>Installer en 3 étapes</h2>
+  <h2>Installer sur Android en 3 étapes</h2>
   <p class="sous">L'appli n'est pas sur le Play Store, alors Android demande ton accord une seule fois.</p>
 
   <ol class="etapes">
@@ -207,7 +221,8 @@
   <div class="faq">
     <details>
       <summary>Ça marche sur iPhone ?</summary>
-      <p>Non, pour l'instant l'appli existe seulement pour Android.</p>
+      <p>Oui. Ouvre <a href="app/" style="color:var(--vert)">la version iPhone</a> dans Safari et suis les étapes affichées pour l'ajouter à l'écran d'accueil.</p>
+      <p>Différences avec Android : pas de compteur de pas, et un bip à la place de la vibration à la fin du repos. Fais une sauvegarde de temps en temps (Profil).</p>
     </details>
     <details>
       <summary>Le téléchargement dit « fichier dangereux »</summary>

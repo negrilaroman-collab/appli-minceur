@@ -4,15 +4,15 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
-/** Renvoie false si le téléphone ne sait pas partager de fichier. */
-export async function partagerFichier(nom: string, contenu: string): Promise<boolean> {
-  if (!(await Sharing.isAvailableAsync())) return false;
+/** « impossible » si le téléphone ne sait pas partager de fichier. */
+export async function partagerFichier(nom: string, contenu: string): Promise<'ok' | 'annule' | 'impossible'> {
+  if (!(await Sharing.isAvailableAsync())) return 'impossible';
   const fichier = new File(Paths.cache, nom);
   if (fichier.exists) fichier.delete();
   fichier.create();
   fichier.write(contenu);
   await Sharing.shareAsync(fichier.uri, { mimeType: 'application/json', dialogTitle: 'Où ranger ta sauvegarde ?', UTI: 'public.json' });
-  return true;
+  return 'ok';
 }
 
 /** Texte du fichier choisi, ou null si la personne a annulé. */

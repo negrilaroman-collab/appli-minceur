@@ -10,7 +10,7 @@ import { ErreurAnalyse, testerCleGemini } from '@/lib/ia';
 const ETAPES: { titre: string; detail: string }[] = [
   {
     titre: 'Ouvre le site de Google',
-    detail: 'Appuie sur le bouton vert « 1. Ouvrir le site de Google » juste en dessous. Une page s’ouvre dans ton navigateur (Chrome).',
+    detail: 'Appuie sur le bouton vert « 1. Ouvrir le site de Google » juste en dessous. Une page s’ouvre dans ton navigateur (Chrome ou Safari).',
   },
   {
     titre: 'Connecte-toi avec ton compte Google',
@@ -34,7 +34,7 @@ const ETAPES: { titre: string; detail: string }[] = [
   },
   {
     titre: 'Reviens dans l’appli',
-    detail: 'Utilise le bouton retour du téléphone, ou rouvre l’appli Appli Minceur. Tu reviens sur cette page.',
+    detail: 'Utilise le bouton retour du téléphone (sur iPhone : OK ou ✕ en haut), ou rouvre l’appli Appli Minceur. Tu reviens sur cette page.',
   },
   {
     titre: 'Colle et teste',
@@ -59,7 +59,8 @@ export function CarteCleGemini() {
   }, []);
 
   const coller = async () => {
-    const t = (await Clipboard.getStringAsync()).trim();
+    // Sur iPhone, une bulle « Coller » s’affiche ; si elle est refusée, on garde le champ à la main.
+    const t = (await Clipboard.getStringAsync().catch(() => '')).trim();
     if (!t) setEtat({ type: 'erreur', texte: 'Rien à coller : retourne sur le site de Google et appuie sur l’icône copier à côté de la clé.' });
     else {
       setCle(t);

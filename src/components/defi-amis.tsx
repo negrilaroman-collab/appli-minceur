@@ -67,7 +67,7 @@ export function CarteDefiAmis({ jour }: { jour: string }) {
   };
 
   const coller = async () => {
-    const t = await Clipboard.getStringAsync();
+    const t = await Clipboard.getStringAsync().catch(() => '');
     if (lireCode(t)) ajouter(t);
     else Alert.alert('Rien à coller', 'Dans WhatsApp, appuie longtemps sur le message de ton ami → Copier. Reviens ici et appuie sur « Coller ».');
   };

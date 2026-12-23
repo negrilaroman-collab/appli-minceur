@@ -1,4 +1,6 @@
 // Recherche d'un produit par code-barres dans Open Food Facts (gratuit, sans clé).
+import { Platform } from 'react-native';
+
 import { lireProduit, type Produit } from './produit';
 
 const CHAMPS = [
@@ -18,7 +20,8 @@ export async function chercherProduit(code: string): Promise<Produit | null> {
   const minuteur = setTimeout(() => controle.abort(), 12000);
   try {
     const rep = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?lc=fr&fields=${CHAMPS}`, {
-      headers: { 'User-Agent': 'AppliMinceur/1.0 (appli perso)' },
+      // Dans Safari, un en-tête ajouté à la main peut faire bloquer la demande : on n'en met pas.
+      headers: Platform.OS === 'web' ? undefined : { 'User-Agent': 'AppliMinceur/1.0 (appli perso)' },
       signal: controle.signal,
     });
     if (rep.status === 404) {

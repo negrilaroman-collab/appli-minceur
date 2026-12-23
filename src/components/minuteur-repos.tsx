@@ -1,9 +1,10 @@
 // Minuteur de repos entre deux séries, avec vibration à la fin.
 import { useEffect, useState } from 'react';
-import { Pressable, Vibration, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { C, Texte } from '@/components/ui';
 import { formatMinuteur } from '@/lib/exercices';
+import { preparerSignal, signaler } from '@/lib/signal';
 
 export function MinuteurRepos({ secondes }: { secondes: number }) {
   const [fin, setFin] = useState<number | null>(null);
@@ -17,7 +18,7 @@ export function MinuteurRepos({ secondes }: { secondes: number }) {
         clearInterval(id);
         setFin(null);
         setReste(secondes);
-        Vibration.vibrate([0, 400, 200, 400]);
+        signaler('fin');
       } else setReste(r);
     }, 250);
     return () => clearInterval(id);
@@ -25,6 +26,7 @@ export function MinuteurRepos({ secondes }: { secondes: number }) {
 
   const enCours = fin !== null;
   const demarrer = () => {
+    preparerSignal();
     setReste(secondes);
     setFin(Date.now() + secondes * 1000);
   };

@@ -29,8 +29,9 @@ export function CarteSauvegarde() {
     setAConfirmer(null);
     try {
       const jour = aujourdhui();
-      const ok = await partagerFichier(nomFichierSauvegarde(jour), creerSauvegarde({ ...actuelles, derniereSauvegarde: jour }));
-      if (!ok) {
+      const resultat = await partagerFichier(nomFichierSauvegarde(jour), creerSauvegarde({ ...actuelles, derniereSauvegarde: jour }));
+      if (resultat === 'annule') return;
+      if (resultat === 'impossible') {
         setMessage({ type: 'erreur', texte: 'Ce téléphone ne permet pas de partager un fichier.' });
         return;
       }
