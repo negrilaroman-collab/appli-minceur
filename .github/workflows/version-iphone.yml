@@ -46,7 +46,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add docs/app
+          # -f : des images de l'appli sont rangées dans un dossier « node_modules », que .gitignore écarte.
+          # (Ne pas modifier .gitignore : il entre dans l'empreinte native, tous les APK seraient à refaire.)
+          git add -f -A docs/app
+          if [ "$(git ls-files docs/app | wc -l)" != "$(find docs/app -type f | wc -l)" ]; then
+            echo "::error::Des fichiers de docs/app ne seraient pas publiés."
+            exit 1
+          fi
           if git diff --cached --quiet; then
             echo "Rien de nouveau pour l'iPhone."
             exit 0
