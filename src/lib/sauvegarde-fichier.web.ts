@@ -1,16 +1,16 @@
-// Version navigateur (sert aux tests) : téléchargement du fichier et sélecteur de fichier du navigateur.
+// Version iPhone (web) : menu Partager (« Enregistrer dans Fichiers », WhatsApp…) et sélecteur de fichier.
 import * as DocumentPicker from 'expo-document-picker';
 
-export async function partagerFichier(nom: string, contenu: string): Promise<boolean> {
-  const url = URL.createObjectURL(new Blob([contenu], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = nom;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return true;
+import { partageAnnule, partagerOuTelecharger } from './fichier-web';
+
+export async function partagerFichier(nom: string, contenu: string): Promise<'ok' | 'annule' | 'impossible'> {
+  try {
+    await partagerOuTelecharger(new File([contenu], nom, { type: 'application/json' }));
+    return 'ok';
+  } catch (e) {
+    if (partageAnnule(e)) return 'annule';
+    throw e;
+  }
 }
 
 export async function choisirFichier(): Promise<string | null> {

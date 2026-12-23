@@ -1,0 +1,63 @@
+# Version iPhone (appli web, à installer depuis Safari) : à chaque push sur photo-kcal, elle est
+# construite puis rangée dans docs/app, que GitHub Pages sert à côté de la page d'installation :
+#   https://negrilaroman-collab.github.io/appli-minceur/app/
+# L'appli télécharge la nouvelle version toute seule et propose « Nouveautés prêtes ✨ ».
+name: Version iPhone
+
+on:
+  push:
+    branches: [photo-kcal]
+    paths-ignore: ['docs/**', '**.md', 'qa/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    if: github.ref == 'refs/heads/photo-kcal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Tests et types
+        run: |
+          npm test
+          npx tsc --noEmit
+
+      - name: Construire
+        run: node scripts/construire-web.mjs docs/app
+
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add docs/app
+          if git diff --cached --quiet; then
+            echo "Rien de nouveau pour l'iPhone."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Version iPhone : ${GITHUB_SHA::7}"
+          for essai in 1 2 3; do
+            git push origin HEAD:photo-kcal && break
+            [ "$essai" = 3 ] && exit 1
+            git pull --rebase origin photo-kcal
+          done
+          # Un commit fait par un workflow ne relance pas GitHub Pages tout seul : on le demande.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

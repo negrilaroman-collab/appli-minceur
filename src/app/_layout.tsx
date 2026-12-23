@@ -4,10 +4,13 @@ import { StatusBar } from 'expo-status-bar';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
+import { GuideInstallation } from '@/components/guide-installation';
 import { Colors, THEMES, themeActif } from '@/constants/theme';
+import { preparerPlateforme } from '@/lib/plateforme';
 import { StoreProvider } from '@/lib/store';
 
 SplashScreen.preventAutoHideAsync();
+preparerPlateforme();
 
 const clair = THEMES[themeActif].clair;
 const base = clair ? DefaultTheme : DarkTheme;
@@ -19,6 +22,7 @@ export default function TabLayout() {
       <StoreProvider>
         <AnimatedSplashOverlay />
         <AppTabs />
+        <GuideInstallation />
       </StoreProvider>
     </ThemeProvider>
   );

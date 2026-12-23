@@ -1,6 +1,5 @@
 // Photos de progression : carte sur l'accueil + écran plein (album, ajout, comparaison avant/après).
 // Les photos restent sur le téléphone : jamais envoyées à l'IA, jamais mises dans la sauvegarde.
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, View } from 'react-native';
@@ -27,6 +26,7 @@ import {
   type Cadence,
   type PhotoProgression,
 } from '@/lib/photos-progression';
+import { stockageAlbum } from '@/lib/stockage-album';
 import { useStore } from '@/lib/store';
 
 const CLE = 'appli-minceur/photos-progression/v1';
@@ -37,7 +37,7 @@ function useAlbum() {
   const [album, setAlbum] = useState<AlbumPhotos>(ALBUM_VIDE);
   const [pret, setPret] = useState(false);
   useEffect(() => {
-    AsyncStorage.getItem(CLE)
+    stockageAlbum.getItem(CLE)
       .then((brut) => setAlbum(lireAlbum(brut)))
       .catch(() => {})
       .finally(() => setPret(true));
@@ -45,7 +45,7 @@ function useAlbum() {
   const changer = (f: (a: AlbumPhotos) => AlbumPhotos) =>
     setAlbum((a) => {
       const suivant = f(a);
-      AsyncStorage.setItem(CLE, JSON.stringify(suivant)).catch(() => {});
+      stockageAlbum.setItem(CLE, JSON.stringify(suivant)).catch(() => {});
       return suivant;
     });
   return { album, pret, changer };

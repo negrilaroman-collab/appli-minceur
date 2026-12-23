@@ -6,6 +6,7 @@ import { ActivityIndicator, Image, Linking, Pressable, View } from 'react-native
 
 import { Bouton, C, Carte, Champ, Texte } from '@/components/ui';
 import { chercherProduit, ErreurProduit } from '@/lib/open-food-facts';
+import { preparerLecteurCode } from '@/lib/lecteur-code';
 import { evaluer, nettoyerCode, pourQuantite, TEXTE_NOTE, type Note, type Produit, type ResultatQuantite } from '@/lib/produit';
 
 type Etape =
@@ -46,6 +47,7 @@ export function ScannerProduit({ onValider }: { onValider: (r: ResultatQuantite)
   };
 
   const ouvrirCamera = async () => {
+    preparerLecteurCode();
     setAjoute(null);
     let ok = permission?.granted ?? false;
     if (!ok) ok = (await demanderPermission()).granted;
@@ -106,6 +108,7 @@ export function ScannerProduit({ onValider }: { onValider: (r: ResultatQuantite)
               facing="back"
               barcodeScannerSettings={{ barcodeTypes: ['ean13', 'ean8', 'upc_a', 'upc_e'] }}
               onBarcodeScanned={surCode}
+              onMountError={() => setEtape({ nom: 'erreur', code: '', message: 'La caméra ne s’ouvre pas. Ferme les autres applis qui l’utilisent et réessaie, ou tape le code-barres à la main.' })}
             />
             <View pointerEvents="none" style={{ position: 'absolute', left: '10%', right: '10%', top: '35%', height: '30%', borderWidth: 3, borderColor: C.accent, borderRadius: 12 }} />
           </View>

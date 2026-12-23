@@ -1,12 +1,13 @@
 // Séance guidée pas à pas : l'exercice en cours, la série, le repos minuté, puis la charge pour la prochaine fois.
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Vibration, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { AnimationExercice } from '@/components/animation-exercice';
 import { Barre, Bouton, C, Champ, Texte } from '@/components/ui';
 import { animationExercice } from '@/lib/animations-exercices';
 import { consigneExercice, formatMinuteur } from '@/lib/exercices';
 import { avecCharge, etapesSeance, kgTexte, prochaineCharge, type Ressenti } from '@/lib/seance-guidee';
+import { preparerSignal, signaler } from '@/lib/signal';
 import { aujourdhui, useStore } from '@/lib/store';
 import type { Lieu, Seance } from '@/lib/training';
 
@@ -39,9 +40,10 @@ function Deroule({ seance, numero, lieu, dejaFaite, onFermer, onTerminee }: Prop
   const finir = () => {
     setPhase('fin');
     if (!dejaFaite) onTerminee();
-    Vibration.vibrate(300);
+    signaler('court');
   };
   const apresSerie = () => {
+    preparerSignal();
     if (etape.derniereDeLExo && avecCharge(exo.nom, lieu)) setPhase('charge');
     else if (etape.derniere) finir();
     else setPhase('repos');
@@ -151,7 +153,7 @@ function Repos({ secondes, ensuite, onFini }: { secondes: number; ensuite: strin
       const r = (fin - Date.now()) / 1000;
       if (r <= 0) {
         clearInterval(id);
-        Vibration.vibrate([0, 400, 200, 400]);
+        signaler('fin');
         onFini();
       } else setReste(r);
     }, 250);
@@ -164,7 +166,7 @@ function Repos({ secondes, ensuite, onFini }: { secondes: number; ensuite: strin
       <Texte type="grosChiffre" couleur={C.orange}>
         {formatMinuteur(reste)}
       </Texte>
-      <Texte type="petit">Le téléphone vibre à la fin. Respire, bois une gorgée.</Texte>
+      <Texte type="petit">{Platform.OS === 'web' ? 'Un bip sonne à la fin (pas en mode silencieux).' : 'Le téléphone vibre à la fin.'} Respire, bois une gorgée.</Texte>
       <View style={{ alignSelf: 'stretch', gap: 4 }}>
         <Texte type="label">ENSUITE</Texte>
         <Texte type="gras">{ensuite}</Texte>
