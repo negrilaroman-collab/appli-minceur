@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="8" failures="1" time="291.349" timestamp="2026-12-23T12:41:36">
+    <testcase id="01-premier-lancement" name="01-premier-lancement" classname="01-premier-lancement" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/01-premier-lancement.yaml" time="53.415" timestamp="2026-12-23T12:41:36" status="SUCCESS"/>
+    <testcase id="02-onglets" name="02-onglets" classname="02-onglets" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/02-onglets.yaml" time="8.122" timestamp="2026-12-23T12:42:30" status="SUCCESS"/>
+    <testcase id="03-sauvegarde" name="03-sauvegarde" classname="03-sauvegarde" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/03-sauvegarde.yaml" time="20.565" timestamp="2026-12-23T12:42:38" status="SUCCESS"/>
+    <testcase id="04-restauration" name="04-restauration" classname="04-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/04-restauration.yaml" time="20.694" timestamp="2026-12-23T12:42:58" status="SUCCESS"/>
+    <testcase id="05-apres-restauration" name="05-apres-restauration" classname="05-apres-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/05-apres-restauration.yaml" time="11.117" timestamp="2026-12-23T12:43:19" status="SUCCESS"/>
+    <testcase id="08-seance-guidee" name="08-seance-guidee" classname="08-seance-guidee" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/08-seance-guidee.yaml" time="99.414" timestamp="2026-12-23T12:43:30" status="SUCCESS"/>
+    <testcase id="07-defi" name="07-defi" classname="07-defi" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/07-defi.yaml" time="40.605" timestamp="2026-12-23T12:45:10" status="SUCCESS"/>
+    <testcase id="07-scanner" name="07-scanner" classname="07-scanner" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/07-scanner.yaml" time="37.373" timestamp="2026-12-23T12:45:50" status="ERROR">
+      <failure>No visible element found: "Annuler"</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
