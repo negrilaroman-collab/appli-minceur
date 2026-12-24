@@ -1,0 +1,3 @@
+--------- beginning of main
+12-24 04:11:32.130 I/ReactNativeJS(12894): Running "main"
+12-24 04:12:17.928 I/ReactNativeJS(13324): Running "main"
