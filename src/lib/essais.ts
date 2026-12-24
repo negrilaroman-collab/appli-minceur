@@ -91,6 +91,25 @@ export const THEMES: { cle: string; nom: string; essais: Essai[] }[] = [
       { id: 'relancer', titre: 'Relancer un ami', comment: 'Si son score est ancien : « Demander son score à… ».' },
     ],
   },
+  {
+    cle: 'suivi',
+    nom: '📈 Suivi',
+    essais: [
+      { id: 'suivi', titre: 'Écran « Mon suivi »', comment: 'Accueil › carte Poids › « Voir tout mon suivi » : départ, objectif, prochaine étape.' },
+      { id: 'courbe', titre: 'Courbe de poids tactile', comment: 'Touche la courbe pour lire une pesée. Essaie aussi « 6 mois ».' },
+      { id: 'pesees', titre: 'Toutes mes pesées', comment: 'Mon suivi › Poids, en bas : ajoute, corrige ou efface une pesée.' },
+      { id: 'comparer', titre: 'Semaines comparées', comment: 'Mon suivi › Semaines : poids, kcal, protéines, séances, avec l’écart.' },
+      { id: 'detail-jour', titre: 'Détail d’un jour passé', comment: 'Mon suivi › Semaines : touche une barre pour revoir les repas.' },
+      { id: 'jour-dur', titre: 'Ton jour le plus dur', comment: 'Mon suivi › Semaines, en bas, après 14 jours de repas notés.' },
+      { id: 'mensurations', titre: 'Mensurations et leur courbe', comment: 'Mon suivi › Corps : tour de taille, poitrine, hanches, cuisse, bras.' },
+      { id: 'trophees-poids', titre: 'Trophées de poids', comment: 'Mon suivi › Trophées.' },
+      { id: 'partager', titre: 'Partager mes progrès', comment: 'Mon suivi › Trophées, en bas. Ton poids n’y est que si tu le choisis.' },
+      { id: 'photos-glisser', titre: 'Photos avant/après à glisser', comment: 'Photos de progression › Comparer › « Glisser » (2 photos du même côté).' },
+      { id: 'bilan', titre: 'Bilan de la semaine plus complet', comment: 'Sur l’accueil, 7 jours après le dernier bilan.' },
+      { id: 'pause', titre: 'Pause fêtes ou vacances', comment: 'Profil, sous « Enregistrer » : 3, 7 ou 14 jours au maintien, retour tout seul.' },
+      { id: 'profil', titre: 'Profil plus clair', comment: 'Profil : change une valeur, l’effet sur tes kcal s’affiche avant d’enregistrer.' },
+    ],
+  },
 ];
 
 export const ESSAIS: Essai[] = THEMES.flatMap((t) => t.essais);

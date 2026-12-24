@@ -19,6 +19,8 @@ export const VERSIONS: VersionAppli[] = [
       '📅 Menus réglables : frigo, budget, temps, recettes préférées et mode cuisine',
       '🛒 Liste de courses à cocher, avec tes propres articles',
       '🏆 Défi entre amis : classement du groupe et défi de la semaine',
+      '📈 « Mon suivi » : semaines comparées, pesées à corriger, mensurations, photos à glisser',
+      '🏖️ Pause fêtes ou vacances : objectif au maintien, puis retour automatique',
       '🏋️ Le programme de sport avance à ton rythme, plus avec le calendrier',
       '⏸ Séance interrompue ? Reprends-la où tu en étais, ou passe un exercice',
       '🩹 J’ai mal quelque part : le programme évite la zone qui fait mal',
