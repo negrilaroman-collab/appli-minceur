@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
 import { Assiette } from '@/components/assiette';
@@ -18,8 +18,10 @@ import { finSemaineAffichee } from '@/lib/budget-repas';
 import { copierRepas, estFavori, repasRecents, type RepasFavori } from '@/lib/repas-rapides';
 import { libelleMoment, MOMENTS, momentParDefaut } from '@/lib/moments';
 import { objectifMacros } from '@/lib/nutrition';
+import { lirePartage, type PartageRecu } from '@/lib/partage-recu';
 import { aujourdhui, useStore, type Repas } from '@/lib/store';
 import { decalerJour, kcalParJour } from '@/lib/suivi';
+import { toucher } from '@/lib/toucher';
 
 const MODES = [
   { valeur: 'photo', texte: 'Photo' },
@@ -44,7 +46,7 @@ export default function RepasScreen() {
   const auj = aujourdhui();
   const [choisi, setChoisi] = useState<string | null>(null);
   // Raccourcis de l'accueil (« Repas », « Scanner ») : ouvrent directement le bon mode.
-  const { mode: modeDemande, t } = useLocalSearchParams<{ mode?: Mode; t?: string }>();
+  const { mode: modeDemande, t, partage: partageDemande } = useLocalSearchParams<{ mode?: Mode; t?: string; partage?: string }>();
   const [demandeVue, setDemandeVue] = useState<string | undefined>(undefined);
   if (t !== demandeVue) {
     setDemandeVue(t);
@@ -53,6 +55,17 @@ export default function RepasScreen() {
       setChoisi(null);
     }
   }
+  // Photo ou texte envoyé par « Partager » depuis une autre appli : `partage` change à chaque envoi.
+  const [recu, setRecu] = useState<{ cle: string; partage: PartageRecu } | null>(null);
+  useEffect(() => {
+    if (!partageDemande) return;
+    lirePartage().then((partage) => {
+      if (!partage) return;
+      setRecu({ cle: partageDemande, partage });
+      setMode(partage.type === 'texte' ? 'texte' : 'photo');
+      setChoisi(null);
+    });
+  }, [partageDemande]);
   const jour = choisi ?? auj;
   const estAujourdhui = jour === auj;
   const objectif = profil ? objectifMacros(profil) : { kcal: 2000, proteinesG: 120, glucidesG: 230, lipidesG: 67 };
@@ -71,7 +84,10 @@ export default function RepasScreen() {
   const rapides: RepasFavori[] = [...favoris, ...[...recents.filter((r) => r.moment === moment), ...recents.filter((r) => r.moment !== moment)].slice(0, 10)];
 
   const court = (nom: string) => (nom.length > 40 ? `${nom.slice(0, 39)}…` : nom);
-  const annoncerAjout = (id: string, nom: string) => setAnnulable({ texte: `✓ Ajouté : ${court(nom)}`, annuler: () => supprimerRepas(id) });
+  const annoncerAjout = (id: string, nom: string) => {
+    toucher('reussi');
+    setAnnulable({ texte: `✓ Ajouté : ${court(nom)}`, annuler: () => supprimerRepas(id) });
+  };
   const ajouter = (r: RepasFavori) => annoncerAjout(ajouterRepas({ date: jour, moment, nom: r.nom, kcal: r.kcal, proteinesG: r.proteinesG, glucidesG: r.glucidesG, lipidesG: r.lipidesG }), r.nom);
   const supprimer = (r: Repas) => {
     supprimerRepas(r.id);
@@ -155,6 +171,7 @@ export default function RepasScreen() {
         valeur={mode}
         onChange={(m) => {
           setMode(m);
+          setRecu(null);
           setEtiquette(false);
         }}
         options={[...MODES]}
@@ -238,7 +255,7 @@ export default function RepasScreen() {
       ) : mode === 'manuel' ? (
         <SaisieManuelle key={String(etiquette)} etiquette={etiquette} onValider={ajouter} />
       ) : (
-        <EstimationRepas key={mode} mode={mode} onValider={ajouter} />
+        <EstimationRepas key={`${mode}${recu?.cle ?? ''}`} mode={mode} partage={recu?.partage} onValider={ajouter} />
       )}
 
       {estAujourdhui && (

@@ -9,6 +9,7 @@ import { CarteIdentite, CartePause } from '@/components/profil-resume';
 import { CarteRappels } from '@/components/rappels';
 import { CarteSauvegarde } from '@/components/sauvegarde';
 import { CarteSignalerProbleme } from '@/components/signaler-probleme';
+import { CarteTelephone } from '@/components/telephone';
 import { CarteVersion } from '@/components/version';
 import { Bouton, Carte, Champ, Choix, Ecran } from '@/components/ui';
 import {
@@ -223,6 +224,7 @@ export default function ProfilScreen() {
 
       {!cleEnHaut && <CarteCleGemini />}
       {!rappelsEnHaut && <CarteRappels />}
+      {profil && <CarteTelephone />}
       <CarteChoixTheme />
       <CarteSauvegarde />
       <CarteSignalerProbleme />

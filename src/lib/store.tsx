@@ -8,6 +8,7 @@ import { DONNEES_VIDES, type BilanEnregistre, type ChargeExo, type Donnees, type
 import type { CoachPerso } from './coach-perso';
 import type { CircuitPerso } from './circuits';
 import { ajouterPointCharge, type SeanceNotee } from './journal-sport';
+import { CLE_DONNEES, dateLocale } from './jour';
 import type { Zone } from './progres';
 import type { Gene } from './genes';
 import { rappelsParDefaut, type CleRappel, type Rappel } from './rappels';
@@ -53,6 +54,8 @@ interface Store extends Donnees {
   /** Ajoute ou retire une zone qui fait mal. */
   basculerGene: (g: Gene) => void;
   definirRepos: (r: ReglageRepos) => void;
+  /** Voix qui annonce les exercices pendant une séance. */
+  definirVoix: (active: boolean) => void;
   /** Ajoute un repas aux favoris, ou l'en retire. */
   basculerFavori: (r: RepasFavori) => void;
   noterProduit: (g: ProduitGarde) => void;
@@ -78,7 +81,6 @@ interface Store extends Donnees {
 
 export const cleSeance = (debutProgramme: string, semaine: number, seance: number) => `${debutProgramme}:${semaine}:${seance}`;
 
-const CLE = 'appli-minceur/v1';
 const Ctx = createContext<Store | null>(null);
 
 /** Semaine de sport en cours, au rythme de l'utilisateur (même calcul pour l'accueil et la page Sport). */
@@ -90,19 +92,14 @@ export function semaineEnCours(d: Pick<Donnees, 'profil' | 'seancesFaites' | 'se
 
 const nouvelId = () => `${Date.now()}-${Math.random()}`;
 
-export function aujourdhui(): string {
-  const d = new Date();
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const jj = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${mm}-${jj}`;
-}
+export const aujourdhui = (): string => dateLocale();
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [donnees, setDonnees] = useState<Donnees>(DONNEES_VIDES);
   const [pret, setPret] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(CLE)
+    AsyncStorage.getItem(CLE_DONNEES)
       .then((brut) => {
         if (brut) setDonnees({ ...DONNEES_VIDES, ...JSON.parse(brut) });
       })
@@ -111,7 +108,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (pret) AsyncStorage.setItem(CLE, JSON.stringify(donnees)).catch(() => {});
+    if (pret) AsyncStorage.setItem(CLE_DONNEES, JSON.stringify(donnees)).catch(() => {});
   }, [donnees, pret]);
 
   const store = useMemo<Store>(
@@ -223,6 +220,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       definirEchauffement: (actif) => setDonnees((d) => ({ ...d, sansEchauffement: !actif })),
       basculerGene: (g) => setDonnees((d) => ({ ...d, genes: d.genes?.includes(g) ? d.genes.filter((x) => x !== g) : [...(d.genes ?? []), g] })),
       definirRepos: (reposSport) => setDonnees((d) => ({ ...d, reposSport })),
+      definirVoix: (voixSport) => setDonnees((d) => ({ ...d, voixSport })),
       basculerFavori: (r) => setDonnees((d) => ({ ...d, favoris: basculerFavori(d.favoris ?? [], r) })),
       noterProduit: (g) => setDonnees((d) => ({ ...d, produitsScannes: garderProduit(d.produitsScannes ?? [], g) })),
       noterResto: (lieu) => setDonnees((d) => ({ ...d, restos: garderResto(d.restos ?? [], lieu) })),
