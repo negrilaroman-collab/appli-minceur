@@ -1,5 +1,6 @@
 // Sauvegarde / restauration : transforme les données en fichier texte (JSON) et relit ce fichier.
 // Pas de React ici pour pouvoir tester avec `npm test`.
+import { lireMasques } from './accueil.ts';
 import { lireAmis } from './defi.ts';
 import { DONNEES_VIDES, type ChargeExo, type Donnees } from './donnees.ts';
 import type { CircuitPerso } from './circuits.ts';
@@ -157,6 +158,8 @@ export function lireSauvegarde(texte: string): Lecture {
   if (favoris.length) donnees.favoris = favoris;
   const rappels = lireRappels(d.rappels);
   if (rappels) donnees.rappels = rappels;
+  const masques = lireMasques(d.accueilMasque);
+  if (masques.length) donnees.accueilMasque = masques;
   if (!donnees.profil && !donnees.repas.length && !donnees.pesees.length) {
     return { ok: false, erreur: 'Cette sauvegarde est vide : il n’y a rien à restaurer.' };
   }

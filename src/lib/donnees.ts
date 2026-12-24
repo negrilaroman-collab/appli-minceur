@@ -1,6 +1,7 @@
 // Forme des données de l'appli (sans React, pour pouvoir la tester).
 import type { Profil } from './nutrition.ts';
 import type { AmiDefi } from './defi.ts';
+import type { BlocAccueil } from './accueil.ts';
 import type { Lieu, Niveau } from './training.ts';
 import type { TourTaille } from './seance-guidee.ts';
 import type { CircuitPerso } from './circuits.ts';
@@ -60,6 +61,7 @@ export interface Donnees {
   favoris?: RepasFavori[]; // repas favoris, le dernier ajouté en premier
   rappels?: Rappels; // notifications choisies dans le Profil
   demarrage?: boolean; // vrai tant que « Pour bien démarrer » est affiché (nouveau profil)
+  accueilMasque?: BlocAccueil[]; // blocs de l'accueil masqués par l'utilisateur
 }
 
 export interface SemaineChoisie {
@@ -75,9 +77,9 @@ export interface ChargeExo {
 
 /** Garde seulement les données (sans les fonctions du store) : c'est ce qui part dans la sauvegarde. */
 export function extraireDonnees(d: Donnees): Donnees {
-  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, demarrage } = d;
+  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, demarrage, accueilMasque } = d;
   // `Required` : si on ajoute une donnée plus haut sans la mettre ici, TypeScript le signale.
-  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, demarrage };
+  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, demarrage, accueilMasque };
   return toutes;
 }
 
