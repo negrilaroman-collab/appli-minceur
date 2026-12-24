@@ -3,7 +3,9 @@ import * as Device from 'expo-device';
 import { Alert, Share } from 'react-native';
 
 import { Bouton, Carte, Texte } from '@/components/ui';
+import { ESSAI } from '@/lib/essai';
 import { messageSignalement } from '@/lib/signalement';
+import { VERSION } from '@/lib/versions';
 
 /**
  * « Signaler un problème » : ouvre le menu de partage du téléphone avec un message pré-rempli
@@ -14,7 +16,7 @@ export function CarteSignalerProbleme() {
   const signaler = async () => {
     const message = messageSignalement(
       {
-        version: Constants.expoConfig?.version,
+        version: `${VERSION}${ESSAI ? ' essai' : ''}`,
         versionCode: Constants.expoConfig?.android?.versionCode,
         marque: Device.brand,
         modele: Device.modelName,

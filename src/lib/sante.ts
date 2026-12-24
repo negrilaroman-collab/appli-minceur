@@ -1,6 +1,9 @@
-// Lecture des pas et du poids depuis Health Connect (Android), qui regroupe le téléphone et les montres connectées.
+// Health Connect (Android), qui regroupe le téléphone et les montres connectées : lecture des pas et du poids,
+// envoi du poids et des séances si la personne l'active.
+import Constants from 'expo-constants';
 import { Linking, Platform } from 'react-native';
 
+import type { Enregistrement } from './envoi-sante';
 import { decalerJour } from './suivi';
 
 type HC = typeof import('react-native-health-connect');
@@ -14,6 +17,8 @@ function module(): HC | null {
     return null;
   }
 }
+
+const NOTRE_APPLI = Constants.expoConfig?.android?.package;
 
 export const LIEN_HEALTH_CONNECT = 'market://details?id=com.google.android.apps.healthdata';
 
@@ -82,6 +87,8 @@ export async function lirePoids(aujourdhuiISO: string, nbJours = 14): Promise<{ 
     });
     const parJour: Record<string, { t: string; kg: number }> = {};
     for (const r of records) {
+      // Nos propres envois ne reviennent pas : une pesée effacée dans l'appli réapparaîtrait.
+      if (r.metadata?.dataOrigin === NOTRE_APPLI) continue;
       const d = new Date(r.time);
       const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       if (!parJour[iso] || r.time > parJour[iso].t) parJour[iso] = { t: r.time, kg: Math.round(r.weight.inKilograms * 10) / 10 };
@@ -90,4 +97,67 @@ export async function lirePoids(aujourdhuiISO: string, nbJours = 14): Promise<{ 
   } catch {
     return []; // accès au poids refusé : ce n'est pas grave
   }
+}
+
+/** Demande le droit d'écrire le poids et les séances. Il faut les deux. */
+export async function autoriserEnvoi(): Promise<boolean> {
+  const hc = module();
+  if (!hc) return false;
+  await hc.initialize();
+  await hc.requestPermission([
+    { accessType: 'write', recordType: 'Weight' },
+    { accessType: 'write', recordType: 'ExerciseSession' },
+    // Pour voir les pesées d'une balance connectée, et ne pas les mettre en double.
+    { accessType: 'read', recordType: 'Weight' },
+  ]);
+  return envoiAutorise();
+}
+
+export async function envoiAutorise(): Promise<boolean> {
+  const hc = module();
+  if (!hc) return false;
+  await hc.initialize();
+  const droits = await hc.getGrantedPermissions();
+  return ['Weight', 'ExerciseSession'].every((t) => droits.some((p) => p.accessType === 'write' && p.recordType === t));
+}
+
+/** Envoie ces enregistrements. Même clé = remplacé, jamais en double. */
+export async function envoyerSante(liste: Enregistrement[]): Promise<void> {
+  const hc = module();
+  if (!hc || !liste.length) return;
+  await hc.initialize();
+  const genres = {
+    muscu: hc.ExerciseType.STRENGTH_TRAINING,
+    cardio: hc.ExerciseType.HIGH_INTENSITY_INTERVAL_TRAINING,
+    souplesse: hc.ExerciseType.STRETCHING,
+    activite: hc.ExerciseType.OTHER_WORKOUT,
+  };
+  const activites: Record<string, number> = {
+    Marche: hc.ExerciseType.WALKING, Course: hc.ExerciseType.RUNNING, Vélo: hc.ExerciseType.BIKING, Natation: hc.ExerciseType.SWIMMING_POOL,
+    Foot: hc.ExerciseType.SOCCER, Basket: hc.ExerciseType.BASKETBALL, 'Tennis / padel': hc.ExerciseType.TENNIS, Randonnée: hc.ExerciseType.HIKING,
+    Danse: hc.ExerciseType.DANCING, Boxe: hc.ExerciseType.BOXING, Yoga: hc.ExerciseType.YOGA,
+  };
+  const meta = (cle: string) => ({ clientRecordId: cle, clientRecordVersion: Date.now(), recordingMethod: hc.RecordingMethod.RECORDING_METHOD_MANUAL_ENTRY });
+  const poids = liste.flatMap((e) =>
+    e.type === 'poids' ? [{ recordType: 'Weight' as const, time: heurePesee(e.date), weight: { value: e.kg, unit: 'kilograms' as const }, metadata: meta(e.cle) }] : [],
+  );
+  const seances = liste.flatMap((e) =>
+    e.type === 'seance'
+      ? [{ recordType: 'ExerciseSession' as const, startTime: e.debut, endTime: e.fin, exerciseType: activites[e.titre] ?? genres[e.genre], title: e.titre, metadata: meta(e.cle) }]
+      : [],
+  );
+  if (poids.length) await hc.insertRecords(poids);
+  if (seances.length) await hc.insertRecords(seances);
+}
+
+/** 8 h le jour de la pesée, ou maintenant s'il n'est pas encore 8 h (Health Connect refuse le futur). */
+const heurePesee = (date: string) => new Date(Math.min(Date.now() - 1000, new Date(`${date}T08:00:00`).getTime())).toISOString();
+
+export async function retirerSante(cles: string[]): Promise<void> {
+  const hc = module();
+  if (!hc) return;
+  await hc.initialize();
+  const [poids, seances] = [cles.filter((c) => c.startsWith('poids-')), cles.filter((c) => c.startsWith('seance-'))];
+  if (poids.length) await hc.deleteRecordsByUuids('Weight', [], poids);
+  if (seances.length) await hc.deleteRecordsByUuids('ExerciseSession', [], seances);
 }

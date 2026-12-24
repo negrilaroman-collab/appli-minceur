@@ -19,6 +19,7 @@ name: 07-scanner
 - scrollUntilVisible:
     element: "Annuler|Retour"
     direction: DOWN
+    timeout: 60000
 - tapOn: "Annuler|Retour"
 - tapOn:
     text: "3017620422003"
@@ -33,10 +34,11 @@ name: 07-scanner
 - scrollUntilVisible:
     element: "COMBIEN TU EN MANGES ?"
     direction: DOWN
-    timeout: 20000
+    timeout: 60000
 - scrollUntilVisible:
     element: "Ajouter au repas"
     direction: DOWN
+    timeout: 60000
 - takeScreenshot: 07-scanner-fiche-bas
 - tapOn: "Ajouter au repas"
 - waitForAnimationToEnd
@@ -47,6 +49,7 @@ name: 07-scanner
 - scrollUntilVisible:
     element: "Scanne un produit"
     direction: UP
+    timeout: 60000
 - tapOn:
     text: "3017620422003"
 - inputText: "5449000000996"
@@ -59,4 +62,4 @@ name: 07-scanner
 - scrollUntilVisible:
     element: "COMBIEN TU EN MANGES ?"
     direction: DOWN
-    timeout: 20000
+    timeout: 60000

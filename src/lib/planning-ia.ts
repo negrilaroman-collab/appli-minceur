@@ -62,10 +62,12 @@ export async function genererPlanning(
       // On garde le repas avec son avertissement visible.
     }
   }
-  return { creeLe, objectifKcal: c.objectifKcal, regime: c.regime, envies: c.envies, ...propre, jours, manges: [] };
+  const personnes = c.reglages?.personnes ?? 1;
+  jours = jours.map((j) => ({ ...j, repas: j.repas.map((r) => ({ ...r, personnes })) }));
+  return { creeLe, objectifKcal: c.objectifKcal, regime: c.regime, envies: c.envies, reglages: c.reglages, ...propre, jours, manges: [] };
 }
 
-/** Demande un autre repas pour le même moment de la journée. */
+/** Demande un autre repas pour le même moment de la journée. `voulu` : ce que la personne cherche (« plus rapide »…). */
 export async function remplacerRepas(
   cle: string,
   c: ContextePlanning,
@@ -73,14 +75,16 @@ export async function remplacerRepas(
   repas: RepasPlanifie,
   fetchFn: typeof fetch = fetch,
   attendre?: Attente,
+  voulu?: string,
 ): Promise<RepasPlanifie> {
-  const raison = repas.alertes?.length ? `Attention : le précédent contenait ${repas.alertes.join(', ')}, ce qui est interdit.` : undefined;
+  const alerte = repas.alertes?.length ? `Attention : le précédent contenait ${repas.alertes.join(', ')}, ce qui est interdit.` : '';
+  const raison = [voulu, alerte].filter(Boolean).join(' ') || undefined;
   const brut = lireJson(
     await appelerGemini(cle, corps(systemePlanning(c), demandeRemplacement(jour, repas, raison), SCHEMA_REPAS), fetchFn, attendre),
   );
   const nouveau = nettoyerRepas(brut, repas.moment);
   if (!nouveau) throw new ErreurAnalyse('Réponse illisible, réessaie.');
-  const propre = { ...nouveau, moment: repas.moment };
+  const propre = { ...nouveau, moment: repas.moment, personnes: c.reglages?.personnes ?? 1, remplace: true };
   const [verifie] = verifierPlanning([{ date: jour.date, repas: [propre] }], c.regime)[0].repas;
   return verifie;
 }

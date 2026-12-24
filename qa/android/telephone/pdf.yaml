@@ -1,0 +1,23 @@
+appId: com.appliminceur.app
+name: pdf
+---
+- stopApp
+- launchApp
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Voir tout mon suivi.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: "Voir tout mon suivi.*"
+- tapOn: "Trophées"
+- scrollUntilVisible:
+    element: "📄 Créer mon bilan"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "📄 Créer mon bilan"
+- extendedWaitUntil:
+    visible: ".*bilan-minceur.*pdf.*"
+    timeout: 30000
+- takeScreenshot: 12-pdf
+- back

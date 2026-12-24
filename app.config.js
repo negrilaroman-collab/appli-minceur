@@ -10,7 +10,15 @@
 // APPLI_WEB : rempli seulement par scripts/construire-web.mjs (version iPhone). Ces réglages sont ici et
 // pas dans app.json, car app.json entre dans l'empreinte du code natif : y toucher obligerait
 // tous les amis sur Android à réinstaller l'APK.
+//
+// APPLI_ESSAI=1 : « Minceur ESSAI », une appli à part (autre identifiant Android) qui s'installe à côté de la
+// vraie et reçoit les nouveautés avant tout le monde (canal « essai », release « apk-essai »).
+
+// Même numéro que dans src/lib/versions.ts.
+const VERSION = '1.1';
+
 module.exports = ({ config }) => {
+  const essai = process.env.APPLI_ESSAI === '1';
   if (process.env.APPLI_WEB) {
     return {
       ...config,
@@ -18,6 +26,7 @@ module.exports = ({ config }) => {
       android: { ...config.android, versionCode: undefined },
       web: { ...config.web, output: 'single' },
       experiments: { ...config.experiments, baseUrl: '/appli-minceur/app' },
+      ...(essai ? { extra: { ...config.extra, essai: true } } : {}),
     };
   }
   const versionCode = Number(process.env.ANDROID_VERSION_CODE) || config.android?.versionCode || 1;
@@ -31,14 +40,15 @@ module.exports = ({ config }) => {
           checkAutomatically: 'ON_LOAD',
           fallbackToCacheTimeout: 0,
           // CANAL_MAJ=qa pour l'APK de test (canal sans mise à jour : il garde le code de la branche).
-          requestHeaders: { 'expo-channel-name': process.env.CANAL_MAJ || 'production' },
+          requestHeaders: { 'expo-channel-name': process.env.CANAL_MAJ || (essai ? 'essai' : 'production') },
         },
       }
     : { updates: { enabled: false } };
   return {
     ...config,
     ...majADistance,
-    version: `1.0.${versionCode}`,
-    android: { ...config.android, versionCode },
+    version: `${VERSION}.${versionCode}`,
+    android: { ...config.android, versionCode, ...(essai ? { package: `${config.android.package}.essai` } : {}) },
+    ...(essai ? { name: 'Minceur ESSAI', scheme: `${config.scheme}essai`, extra: { ...config.extra, essai: true } } : {}),
   };
 };

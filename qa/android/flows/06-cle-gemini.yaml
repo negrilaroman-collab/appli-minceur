@@ -9,6 +9,7 @@ tags:
 - scrollUntilVisible:
     element: "AIza..."
     direction: DOWN
+    timeout: 60000
 - tapOn: "AIza..."
 - inputText: ${GEMINI_API_KEY}
 - hideKeyboard

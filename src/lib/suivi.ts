@@ -15,11 +15,6 @@ export function ecartJours(debutISO: string, finISO: string): number {
   return Math.round((new Date(`${finISO}T12:00:00`).getTime() - new Date(`${debutISO}T12:00:00`).getTime()) / JOUR_MS);
 }
 
-/** Semaine du programme (1 à 12), en jours du téléphone : elle change à minuit, pas à 1 h du matin. */
-export function semaineProgramme(debutISO: string, jour: string): number {
-  return Math.min(12, Math.max(1, Math.floor(ecartJours(debutISO.slice(0, 10), jour) / 7) + 1));
-}
-
 export interface PointPoids {
   date: string;
   poidsKg: number;

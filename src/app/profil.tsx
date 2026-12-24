@@ -5,12 +5,17 @@ import { Alert } from 'react-native';
 import { CarteChoixTheme } from '@/components/choix-theme';
 import { ThemedText } from '@/components/themed-text';
 import { CarteCleGemini } from '@/components/cle-gemini';
+import { CarteIdentite, CartePause } from '@/components/profil-resume';
+import { CarteRappels } from '@/components/rappels';
 import { CarteSauvegarde } from '@/components/sauvegarde';
 import { CarteSignalerProbleme } from '@/components/signaler-probleme';
+import { CarteTelephone } from '@/components/telephone';
+import { CarteVersion } from '@/components/version';
 import { Bouton, Carte, Champ, Choix, Ecran } from '@/components/ui';
 import {
   LIBELLES_ACTIVITE,
   depenseTotale,
+  enPause,
   metabolismeDeBase,
   objectifMacros,
   perteHebdoAttendue,
@@ -18,6 +23,7 @@ import {
   type Rythme,
   type Sexe,
 } from '@/lib/nutrition';
+import { mesuresValides, problemePoids } from '@/lib/profil';
 import { aujourdhui, useStore, type ProfilComplet } from '@/lib/store';
 import type { Lieu, Niveau } from '@/lib/training';
 
@@ -25,8 +31,10 @@ const nombre = (s: string) => Number(s.replace(',', '.'));
 
 export default function ProfilScreen() {
   const { profil, enregistrerProfil, ajouterPesee } = useStore();
-  // Venu d'un message « ajoute ta clé » : la carte de la clé passe en premier.
-  const cleEnHaut = useLocalSearchParams<{ cle?: string }>().cle === '1';
+  // Venu d'un message « ajoute ta clé » ou « choisis tes rappels » : la carte demandée passe en premier.
+  const params = useLocalSearchParams<{ cle?: string; haut?: 'cle' | 'rappels' }>();
+  const cleEnHaut = params.haut ? params.haut === 'cle' : params.cle === '1';
+  const rappelsEnHaut = params.haut === 'rappels';
   const [sexe, setSexe] = useState<Sexe>(profil?.sexe ?? 'homme');
   const [age, setAge] = useState(String(profil?.age ?? ''));
   const [taille, setTaille] = useState(String(profil?.tailleCm ?? ''));
@@ -71,12 +79,9 @@ export default function ProfilScreen() {
     ajustementKcal: profil?.ajustementKcal,
     prenom: prenom.trim() || undefined,
     regime: regime.trim() || undefined,
+    pause: profil?.pause,
   };
-  const valide =
-    brouillon.age >= 16 && brouillon.age <= 100 && brouillon.tailleCm >= 120 && brouillon.tailleCm <= 230 &&
-    brouillon.poidsKg >= 35 && brouillon.poidsKg <= 300;
-  const m2 = (brouillon.tailleCm / 100) ** 2;
-  const poidsMini = Math.ceil(18.5 * m2);
+  const valide = mesuresValides(brouillon);
   const joursSaisis = nombre(jours);
 
   const enregistrer = () => {
@@ -84,19 +89,9 @@ export default function ProfilScreen() {
       Alert.alert('Profil incomplet', "Vérifie l'âge (16-100), la taille en cm et le poids en kg.");
       return;
     }
-    if (brouillon.poidsKg / m2 < 18.5) {
-      Alert.alert(
-        'Poids déjà bas',
-        "Ton poids est déjà sous le seuil de santé (IMC 18,5). L'appli n'est pas faite pour maigrir davantage : parles-en à un médecin.",
-      );
-      return;
-    }
-    if (brouillon.poidsCibleKg < poidsMini) {
-      Alert.alert('Poids visé trop bas', `Pour ta taille, vise au moins ${poidsMini} kg (IMC 18,5). En dessous, c'est mauvais pour la santé.`);
-      return;
-    }
-    if (brouillon.poidsCibleKg > brouillon.poidsKg) {
-      Alert.alert('Poids visé', "Le poids visé est plus haut que ton poids actuel : l'appli est faite pour perdre du poids.");
+    const probleme = problemePoids(brouillon);
+    if (probleme) {
+      Alert.alert(probleme.titre, probleme.message);
       return;
     }
     if (!(joursSaisis >= 2 && joursSaisis <= 6)) {
@@ -109,10 +104,16 @@ export default function ProfilScreen() {
   };
 
   const macros = valide ? objectifMacros(brouillon) : null;
+  const kcalEnregistre = profil ? objectifMacros(profil).kcal : null;
+  const modifie = !!profil && (Object.keys(brouillon) as (keyof ProfilComplet)[]).some((k) => k !== 'pause' && (brouillon[k] ?? '') !== (profil[k] ?? ''));
+  // La pause met la perte à zéro : la vitesse affichée est celle d'après.
+  const perte = valide ? perteHebdoAttendue({ ...brouillon, pause: undefined }, objectifMacros({ ...brouillon, pause: undefined }).kcal) : 0;
 
   return (
     <Ecran titre="Mon profil">
       {cleEnHaut && <CarteCleGemini />}
+      {rappelsEnHaut && <CarteRappels />}
+      {profil && <CarteIdentite />}
       <Carte>
         <Champ libelle="Prénom (facultatif)" value={prenom} onChangeText={setPrenom} placeholder="Roman" autoCapitalize="words" />
         <Choix libelle="Sexe" valeur={sexe} onChange={setSexe} options={[{ valeur: 'homme', texte: 'Homme' }, { valeur: 'femme', texte: 'Femme' }]} />
@@ -183,6 +184,12 @@ export default function ProfilScreen() {
       {macros && (
         <Carte>
           <ThemedText type="smallBold">Tes chiffres</ThemedText>
+          {enPause(brouillon) && <ThemedText type="small">🏖️ Pause en cours : objectif au maintien.</ThemedText>}
+          {modifie && kcalEnregistre !== null && kcalEnregistre !== macros.kcal && (
+            <ThemedText type="smallBold">
+              Avec tes changements : {kcalEnregistre} → {macros.kcal} kcal par jour
+            </ThemedText>
+          )}
           <ThemedText type="small">Métabolisme de base : {metabolismeDeBase(brouillon)} kcal</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             Ce que ton corps brûle même au repos complet (respirer, battre du cœur, garder sa chaleur).
@@ -197,22 +204,31 @@ export default function ProfilScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             Un peu moins que ta dépense : ton corps puise la différence dans ses réserves. Les protéines protègent tes muscles et calent.
           </ThemedText>
-          <ThemedText type="small">Perte attendue : environ {perteHebdoAttendue(brouillon).toFixed(2).replace('.', ',')} kg/semaine</ThemedText>
-          {brouillon.poidsKg > brouillon.poidsCibleKg && perteHebdoAttendue(brouillon) > 0 && (
+          <ThemedText type="small">Perte attendue : environ {perte.toFixed(2).replace('.', ',')} kg/semaine</ThemedText>
+          {brouillon.poidsKg > brouillon.poidsCibleKg && perte > 0 && (
             <ThemedText type="small" themeColor="textSecondary">
-              Soit environ {Math.ceil((brouillon.poidsKg - brouillon.poidsCibleKg) / perteHebdoAttendue(brouillon))} semaines pour atteindre{' '}
+              Soit environ {Math.ceil((brouillon.poidsKg - brouillon.poidsCibleKg) / perte)} semaines pour atteindre{' '}
               {brouillon.poidsCibleKg} kg. Le poids varie d’un jour à l’autre : regarde la tendance, pas une seule pesée.
             </ThemedText>
           )}
         </Carte>
       )}
 
+      {modifie && (
+        <ThemedText type="small" style={{ textAlign: 'center' }}>
+          Tu as des changements pas encore enregistrés.
+        </ThemedText>
+      )}
       <Bouton titre="Enregistrer" onPress={enregistrer} />
+      {profil && <CartePause modifie={modifie} />}
 
       {!cleEnHaut && <CarteCleGemini />}
+      {!rappelsEnHaut && <CarteRappels />}
+      {profil && <CarteTelephone />}
       <CarteChoixTheme />
       <CarteSauvegarde />
       <CarteSignalerProbleme />
+      <CarteVersion />
       <ThemedText type="small" themeColor="textSecondary">
         Conseils généraux, ne remplace pas un avis médical. En cas de maladie, grossesse ou troubles alimentaires, demande l'avis d'un professionnel.
       </ThemedText>

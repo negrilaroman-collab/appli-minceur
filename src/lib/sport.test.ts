@@ -10,8 +10,7 @@ import { consigneExercice } from './exercices.ts';
 import { ajouterPointCharge, datesSeances, kcalEffort, lundiDe, records, semainesSport, serieSemaines, type SeanceNotee } from './journal-sport.ts';
 import { creerSauvegarde, lireSauvegarde } from './sauvegarde.ts';
 import { avecCharge } from './seance-guidee.ts';
-import { semaineProgramme } from './suivi.ts';
-import { dureeEstimee, genererProgramme, versionExpress, type Lieu } from './training.ts';
+import { dureeEstimee, genererProgramme, semaineRythme, versionExpress, type Lieu } from './training.ts';
 
 const LIEUX: Lieu[] = ['maison', 'halteres', 'salle'];
 
@@ -118,6 +117,7 @@ test('sauvegarde : tout le sport, les amis et le tour de taille reviennent', () 
     journalSport: [note('a', '2026-12-22', { cle: 'x' })],
     remplacements: { 'Fentes alternées': 'Pont fessier' },
     circuitsPerso: [{ id: 'c', titre: 'Matin', exercices: ['Pompes'], effortS: 30, reposS: 15, tours: 3 }],
+    semaineSport: { debut: '2026-12-01', numero: 2 },
     sansEchauffement: true,
   };
   // Le store contient aussi des fonctions : extraireDonnees ne garde que les données, toutes les données.
@@ -128,9 +128,14 @@ test('sauvegarde : tout le sport, les amis et le tour de taille reviennent', () 
   assert.ok(abime.ok && !abime.donnees.remplacements && !abime.donnees.circuitsPerso && !abime.donnees.journalSport);
 });
 
-test('la semaine du programme change au bon jour', () => {
-  assert.equal(semaineProgramme('2026-12-03', '2026-12-23'), 3);
-  assert.equal(semaineProgramme('2026-12-03', '2026-12-24'), 4);
-  assert.equal(semaineProgramme('2026-12-03', '2026-12-01'), 1);
-  assert.equal(semaineProgramme('2026-01-01', '2026-12-24'), 12);
+test('la semaine avance au rythme des séances cochées', () => {
+  const prog = genererProgramme({ niveau: 'debutant', lieu: 'maison', joursParSemaine: 3 });
+  const n = (cochees: string[], minimum?: number) => semaineRythme(prog, (s, i) => cochees.includes(`${s}:${i}`), minimum);
+  assert.equal(n([]), 1);
+  assert.equal(n(['1:0', '1:1']), 1);
+  assert.equal(n(['1:0', '1:1', '1:2']), 2);
+  assert.equal(n(['1:0', '3:1']), 3); // déjà plus loin : on ne recule pas
+  assert.equal(n([], 4), 4);
+  assert.equal(n(['4:0', '4:1', '4:2'], 4), 5);
+  assert.equal(n(prog[11].seances.map((_, i) => `12:${i}`)), 12);
 });

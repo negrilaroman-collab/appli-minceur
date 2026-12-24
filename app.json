@@ -22,7 +22,9 @@
       "permissions": [
         "CAMERA",
         "android.permission.health.READ_STEPS",
-        "android.permission.health.READ_WEIGHT"
+        "android.permission.health.READ_WEIGHT",
+        "android.permission.health.WRITE_WEIGHT",
+        "android.permission.health.WRITE_EXERCISE"
       ],
       "versionCode": 1,
       "blockedPermissions": [
@@ -54,7 +56,61 @@
         }
       ],
       "expo-updates",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#C6FF3D"
+        }
+      ],
       "react-native-health-connect",
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": false
+          },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "image/*",
+              "text/plain"
+            ]
+          }
+        }
+      ],
+      "expo-local-authentication",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Kcal",
+              "label": "Kcal restantes",
+              "description": "Ce qu'il te reste à manger aujourd'hui",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/widget/kcal.png",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Journee",
+              "label": "Ma journée",
+              "description": "Kcal, protéines, eau et raccourcis photo, scanner, sport",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "previewImage": "./assets/widget/journee.png",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
       [
         "expo-build-properties",
         {

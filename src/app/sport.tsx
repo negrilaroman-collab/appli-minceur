@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
 
 import { LigneExercice } from '@/components/fiche-exercice';
 import { LecteurCircuit } from '@/components/lecteur-circuit';
@@ -10,15 +10,17 @@ import { SportProgres } from '@/components/sport-progres';
 import { Bouton, C, Carte, Choix, Ecran, Repli, Segments, Texte } from '@/components/ui';
 import { alternatives, CATALOGUE } from '@/lib/catalogue';
 import { ECHAUFFEMENT, ETIREMENTS, minutesCircuit, segmentsCardio, segmentsCircuit, type Circuit } from '@/lib/circuits';
+import { aEviter, GENES, type Gene } from '@/lib/genes';
 import { datesSeances, kcalEffort, MET_CARDIO, MET_CIRCUIT, MET_MUSCU, serieSemaines } from '@/lib/journal-sport';
-import { aujourdhui, cleSeance, useStore } from '@/lib/store';
-import { decalerJour, ecartJours, semaineProgramme } from '@/lib/suivi';
-import { dureeEstimee, genererProgramme, versionExpress, type Lieu, type Seance } from '@/lib/training';
+import { garderSeanceEnCours, lireSeanceEnCours, type SeanceEnCours } from '@/lib/seance-en-cours';
+import { aujourdhui, cleSeance, semaineEnCours, useStore } from '@/lib/store';
+import { avecRepos, dureeEstimee, genererProgramme, versionExpress, type Lieu, type Seance } from '@/lib/training';
 
 /** Séance du programme lancée : figée au départ, pour ne pas changer quand elle se coche. */
 type Lancee = { seance: Seance; numero: number; cle: string; lieu: Lieu };
-type EnCours = { ecran: 'echauffement' | 'guidee' | 'cardio'; lancee: Lancee } | { ecran: 'circuit'; circuit: Circuit } | null;
+type EnCours = { ecran: 'echauffement' | 'guidee' | 'cardio'; lancee: Lancee; reprise?: SeanceEnCours } | { ecran: 'circuit'; circuit: Circuit } | null;
 
+const SANS_GENE: Gene[] = [];
 const LIEUX: { valeur: Lieu; texte: string }[] = [
   { valeur: 'maison', texte: '🏠 Maison' },
   { valeur: 'halteres', texte: '🏋️ Haltères' },
@@ -26,17 +28,23 @@ const LIEUX: { valeur: Lieu; texte: string }[] = [
 ];
 
 export default function SportScreen() {
-  const { profil, enregistrerProfil, seancesFaites, basculerSeance, journalSport, noterSeance, remplacements, remplacerExercice, sansEchauffement, definirEchauffement } = useStore();
+  const { profil, enregistrerProfil, seancesFaites, semaineSport, choisirSemaine, basculerSeance, journalSport, noterSeance, remplacements, remplacerExercice, sansEchauffement, definirEchauffement, genes = SANS_GENE, basculerGene, reposSport = 'normal', definirRepos } = useStore();
   const [onglet, setOnglet] = useState<'programme' | 'bonus' | 'progres'>('programme');
   const [choisie, setChoisie] = useState<number | null>(null); // semaine affichée
   const [seanceVue, setSeanceVue] = useState<number | null>(null); // séance affichée dans la semaine
   const [lieuJour, setLieuJour] = useState<Lieu | null>(null);
   const [express, setExpress] = useState(false);
   const [enCours, setEnCours] = useState<EnCours>(null);
+  // Séance interrompue, relue à l'ouverture de la page et après chaque séance.
+  const [arretee, setArretee] = useState<SeanceEnCours | null>(null);
+  const ouverte = enCours !== null;
+  useEffect(() => {
+    if (!ouverte) lireSeanceEnCours().then(setArretee);
+  }, [ouverte]);
   const lieu = lieuJour ?? profil?.lieuSport ?? 'maison';
   const programme = useMemo(
-    () => (profil ? genererProgramme({ niveau: profil.niveauSport, lieu, joursParSemaine: profil.joursSport, remplacements }) : []),
-    [profil, lieu, remplacements],
+    () => (profil ? genererProgramme({ niveau: profil.niveauSport, lieu, joursParSemaine: profil.joursSport, remplacements, genes }) : []),
+    [profil, lieu, remplacements, genes],
   );
   // Bouton « ▶ » de l'accueil : lance directement la séance guidée demandée (semaine en cours).
   const { seance: demandee, t } = useLocalSearchParams<{ seance?: string; t?: string }>();
@@ -54,14 +62,17 @@ export default function SportScreen() {
   }
 
   const jour = aujourdhui();
-  const actuelle = semaineProgramme(profil.debutProgramme, jour);
-  const fini = ecartJours(profil.debutProgramme.slice(0, 10), jour) >= 12 * 7;
+  const actuelle = semaineEnCours({ profil, seancesFaites, semaineSport }, programme);
+  const seanceFaite = (n: number, i: number) => seancesFaites.includes(cleSeance(profil.debutProgramme, n, i));
+  const semaineFinie = (n: number) => programme[n - 1].seances.every((_, i) => seanceFaite(n, i));
+  const commencee = (n: number) => programme[n - 1].seances.some((_, i) => seanceFaite(n, i));
+  const fini = semaineFinie(12);
   const num = choisie ?? actuelle;
   const semaine = programme[num - 1];
-  const estFaite = (i: number) => seancesFaites.includes(cleSeance(profil.debutProgramme, num, i));
+  const estFaite = (i: number) => seanceFaite(num, i);
   const prochaine = semaine.seances.findIndex((_, i) => !estFaite(i));
   const vue = Math.min(seanceVue ?? Math.max(0, prochaine), semaine.seances.length - 1);
-  const complete = semaine.seances[vue];
+  const complete = avecRepos(semaine.seances[vue], reposSport);
   const seance = express && complete.exercices.length ? versionExpress(complete) : complete;
   const cle = cleSeance(profil.debutProgramme, num, vue);
   const faite = seancesFaites.includes(cle);
@@ -75,18 +86,32 @@ export default function SportScreen() {
     setChoisie(Math.min(12, Math.max(1, n)));
     setSeanceVue(null);
   };
+  // Changer de semaine à la main : avancer, ou revenir si on est passé trop vite (rien de coché après).
+  const semaineProposee = num === actuelle ? num + 1 : num;
+  const peutChanger = semaineProposee > actuelle ? semaineProposee <= 12 : !semaineFinie(num) && !programme.slice(num).some((s) => commencee(s.numero));
+  const changerSemaine = () => {
+    const appliquer = () => {
+      choisirSemaine(semaineProposee);
+      setChoisie(null);
+      setSeanceVue(null);
+    };
+    if (semaineProposee < actuelle) return appliquer();
+    Alert.alert(`Passer à la semaine ${semaineProposee} ?`, 'Il reste des séances non cochées avant. Elles restent visibles avec la flèche ‹ et tu pourras revenir en arrière.', [
+      { text: 'Annuler', style: 'cancel' },
+      { text: `Passer à la semaine ${semaineProposee}`, onPress: appliquer },
+    ]);
+  };
   const lancer = (lancee: Lancee) => setEnCours({ ecran: lancee.seance.planCardio ? 'cardio' : sansEchauffement ? 'guidee' : 'echauffement', lancee });
   const noter = ({ seance: s, cle: c }: Lancee, dureeMin: number) => {
+    garderSeanceEnCours(null);
     const notee = { date: aujourdhui(), titre: s.titre, type: s.planCardio ? ('cardio' as const) : ('muscu' as const), dureeMin, kcal: kcal(metSeance(s), dureeMin) };
     // Séance refaite : elle reste cochée, on ajoute juste une ligne au journal.
     if (seancesFaites.includes(c)) noterSeance(notee);
     else basculerSeance(c, notee);
   };
   const cocher = () => {
-    // Séance d'une semaine passée cochée après coup : on la date dans sa semaine.
-    const prevue = decalerJour(profil.debutProgramme.slice(0, 10), (num - 1) * 7 + vue);
     basculerSeance(cle, {
-      date: num < actuelle && prevue < jour ? prevue : jour,
+      date: jour,
       titre: seance.titre,
       type: seance.planCardio ? 'cardio' : 'muscu',
       dureeMin: minutes,
@@ -101,7 +126,7 @@ export default function SportScreen() {
       setOnglet('programme');
       setChoisie(null);
       setSeanceVue(null);
-      lancer({ seance: s, numero: Number(demandee) + 1, cle: cleSeance(profil.debutProgramme, actuelle, Number(demandee)), lieu });
+      lancer({ seance: avecRepos(s, reposSport), numero: Number(demandee) + 1, cle: cleSeance(profil.debutProgramme, actuelle, Number(demandee)), lieu });
     }
   }
 
@@ -140,7 +165,7 @@ export default function SportScreen() {
                 <Texte type="gras">
                   Semaine {num} · {semaine.bloc}
                 </Texte>
-                <Texte type="petit">{num === actuelle ? 'en cours' : 'touche pour revenir à cette semaine'}</Texte>
+                <Texte type="petit">{num === actuelle ? 'en cours, à ton rythme' : `touche pour revenir à la semaine ${actuelle}`}</Texte>
               </Pressable>
               <Fleche sens="›" libelle="Semaine suivante" inactif={num === 12} onPress={() => allerSemaine(num + 1)} />
             </View>
@@ -158,6 +183,21 @@ export default function SportScreen() {
               ))}
             </View>
           </View>
+
+          {arretee && !ouverte && (
+            <Carte accent={C.orange}>
+              <Texte type="gras">⏸ {arretee.lancee.seance.titre} : tu en étais à la série {arretee.etape + 1} sur {arretee.total}</Texte>
+              <Bouton titre="Reprendre ma séance" couleur={C.orange} onPress={() => setEnCours({ ecran: 'guidee', lancee: arretee.lancee, reprise: arretee })} />
+              <Bouton
+                titre="Abandonner"
+                secondaire
+                onPress={() => {
+                  garderSeanceEnCours(null);
+                  setArretee(null);
+                }}
+              />
+            </Carte>
+          )}
 
           {fini && (
             <Carte accent={C.accent}>
@@ -189,6 +229,11 @@ export default function SportScreen() {
               </Pressable>
             ))}
           </View>
+          {num === actuelle && num > 1 && semaineFinie(num - 1) && !commencee(num) && (
+            <Texte type="gras" couleur={C.accent}>
+              Semaine {num - 1} terminée 💪 Voici la semaine {num}.
+            </Texte>
+          )}
           {prochaine < 0 && num === actuelle && (
             <Texte type="gras" couleur={C.accent}>
               Toutes les séances de la semaine sont faites 💪
@@ -224,6 +269,16 @@ export default function SportScreen() {
                 />
                 <Choix valeur={lieu} onChange={setLieuJour} options={LIEUX} />
                 {lieu !== profil.lieuSport && <Texte type="petit">Juste pour cette fois : ton profil ne change pas.</Texte>}
+                <Choix
+                  libelle="Repos entre les séries"
+                  valeur={reposSport}
+                  onChange={definirRepos}
+                  options={[
+                    { valeur: 'court', texte: 'Court' },
+                    { valeur: 'normal', texte: 'Normal' },
+                    { valeur: 'long', texte: 'Long' },
+                  ]}
+                />
                 <Pressable
                   accessibilityRole="checkbox"
                   accessibilityState={{ checked: !sansEchauffement }}
@@ -242,12 +297,12 @@ export default function SportScreen() {
                   <LigneExercice
                     key={e.original ?? e.nom}
                     nom={e.nom}
-                    detail={`repos ${e.reposS} s${e.original ? ' · remplacé' : ''}`}
+                    detail={`repos ${e.reposS} s${e.adapte ? ' · adapté' : e.original ? ' · remplacé' : ''}`}
                     droite={`${e.series} × ${e.reps}`}
                     reposS={e.reposS}
                     remplacement={{
-                      options: alternatives(e.nom, lieu, complete.exercices.map((x) => x.nom)),
-                      original: e.original,
+                      options: alternatives(e.nom, lieu, complete.exercices.map((x) => x.nom)).filter((n) => !aEviter(n, genes)),
+                      original: e.adapte ? undefined : e.original,
                       choisir: (n) => remplacerExercice(e.original ?? e.nom, n),
                     }}
                   />
@@ -257,10 +312,45 @@ export default function SportScreen() {
             <Bouton titre={faite ? '✓ Séance faite' : 'J’ai fait cette séance'} secondaire={!faite} onPress={cocher} />
           </Carte>
 
+          {peutChanger && (
+            <Pressable onPress={changerSemaine} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center', paddingVertical: 8 }}>
+              <Texte type="gras" couleur={C.cyan}>
+                {semaineProposee > actuelle ? `Passer à la semaine ${semaineProposee} ›` : `‹ Revenir à la semaine ${semaineProposee}`}
+              </Texte>
+            </Pressable>
+          )}
+
+          <Repli
+            icone="🩹"
+            titre="J’ai mal quelque part"
+            resume={genes.length ? GENES.filter((g) => genes.includes(g.valeur)).map((g) => g.texte.toLowerCase()).join(', ') : undefined}
+            couleurResume={C.orange}>
+            <Carte>
+              <Texte type="petit">Choisis la zone : je remplace les exercices qui la font travailler, ou je les retire s’il n’y a rien de plus doux.</Texte>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {GENES.map((g) => {
+                  const choisi = genes.includes(g.valeur);
+                  return (
+                    <Pressable
+                      key={g.valeur}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: choisi }}
+                      onPress={() => basculerGene(g.valeur)}
+                      style={{ borderRadius: 999, paddingHorizontal: 16, paddingVertical: 11, backgroundColor: choisi ? C.orange : C.backgroundSelected }}>
+                      <Texte type="gras" couleur={choisi ? C.accentText : C.text}>
+                        {g.texte}
+                      </Texte>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <Texte type="petit">Ce n’est pas un avis médical. Une douleur vive, ou qui dure plus de quelques jours : arrête et vois un médecin ou un kiné.</Texte>
+            </Carte>
+          </Repli>
           <Repli icone="📈" titre="Comment progresser">
             <Carte>
               <Texte type="petit">
-                Avec la séance guidée, note ta charge et ton ressenti : l’appli te dit quoi mettre la fois suivante. Quand tu fais le haut de la fourchette de reps sur toutes les séries sans être à fond (difficulté 8/10 ou moins), augmente la charge ou passe à une variante plus dure à la séance suivante.
+                Le programme avance à ton rythme : la semaine suivante s’ouvre quand toutes les séances sont cochées. Avec la séance guidée, note ta charge et ton ressenti : l’appli te dit quoi mettre la fois suivante. Quand tu fais le haut de la fourchette de reps sur toutes les séries sans être à fond (difficulté 8/10 ou moins), augmente la charge ou passe à une variante plus dure à la séance suivante.
               </Texte>
             </Carte>
           </Repli>
@@ -281,6 +371,8 @@ export default function SportScreen() {
           seance={enCours.lancee.seance}
           numero={enCours.lancee.numero}
           lieu={enCours.lancee.lieu}
+          reprise={enCours.reprise}
+          onAvance={(etape, total, faitMs) => garderSeanceEnCours({ lancee: enCours.lancee, etape, total, faitMs, le: Date.now() })}
           onFermer={() => setEnCours(null)}
           onTerminee={(min) => noter(enCours.lancee, min)}
           onEtirements={() => setEnCours({ ecran: 'circuit', circuit: ETIREMENTS })}

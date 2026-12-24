@@ -4,6 +4,7 @@ import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Vi
 
 import { AnimationExercice } from '@/components/animation-exercice';
 import { Barre, Bouton, C, Champ, Texte } from '@/components/ui';
+import { BoutonVoix, useAnnonce } from '@/components/voix-seance';
 import { animationExercice } from '@/lib/animations-exercices';
 import { consigneExercice, formatMinuteur } from '@/lib/exercices';
 import { avecCharge, etapesSeance, kgTexte, prochaineCharge, type Ressenti } from '@/lib/seance-guidee';
@@ -11,6 +12,7 @@ import { useEcranAllume } from '@/lib/ecran-allume';
 import { preparerSignal, signaler } from '@/lib/signal';
 import { aujourdhui, useStore } from '@/lib/store';
 import type { Lieu, Seance } from '@/lib/training';
+import { direRepos, direSerie } from '@/lib/voix-texte';
 
 type Phase = 'effort' | 'charge' | 'repos' | 'fin';
 
@@ -23,6 +25,10 @@ type Props = {
   onTerminee: (dureeMin: number) => void;
   /** Ouvre les étirements guidés après la séance. */
   onEtirements: () => void;
+  /** Séance reprise : où elle en était. */
+  reprise?: { etape: number; faitMs: number };
+  /** Appelé à chaque avancée, pour pouvoir reprendre plus tard. */
+  onAvance: (etape: number, total: number, faitMs: number) => void;
 };
 
 export function SeanceGuidee(props: Props) {
@@ -30,17 +36,26 @@ export function SeanceGuidee(props: Props) {
   return <Deroule key={props.seance.titre + props.numero} {...props} seance={props.seance} />;
 }
 
-function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements }: Props & { seance: Seance }) {
+function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements, reprise, onAvance }: Props & { seance: Seance }) {
   useEcranAllume();
   const { charges, historiqueCharges, noterCharge } = useStore();
   const etapes = etapesSeance(seance.exercices);
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(() => Math.min(reprise?.etape ?? 0, etapes.length - 1));
   const [phase, setPhase] = useState<Phase>('effort');
-  const [debut] = useState(() => Date.now());
+  const [debut] = useState(() => Date.now() - (reprise?.faitMs ?? 0));
   const [bilan, setBilan] = useState<{ minutes: number; records: string[] }>({ minutes: 0, records: [] });
   const etape = etapes[i];
   const exo = seance.exercices[etape.exo];
   const suivante = etapes[i + 1];
+  useAnnonce(
+    phase === 'effort'
+      ? direSerie(exo.nom, etape.serie, etape.totalSeries, exo.reps)
+      : phase === 'repos' && suivante
+        ? direRepos(exo.reposS, `${seance.exercices[suivante.exo].nom}, série ${suivante.serie}`)
+        : phase === 'fin'
+          ? 'Séance terminée, bravo !'
+          : null,
+  );
 
   const finir = () => {
     setPhase('fin');
@@ -52,6 +67,8 @@ function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements }: P
   };
   const apresSerie = () => {
     preparerSignal();
+    // Dernière série : la place reste gardée tant que la charge n'est pas notée.
+    onAvance(Math.min(i + 1, etapes.length - 1), etapes.length, Date.now() - debut);
     if (etape.derniereDeLExo && avecCharge(exo.nom, lieu)) setPhase('charge');
     else if (etape.derniere) finir();
     else setPhase('repos');
@@ -61,9 +78,16 @@ function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements }: P
     setI(i + 1);
     setPhase('effort');
   };
+  // Machine prise, exercice qu'on ne sent pas : on va au premier de l'exercice suivant.
+  const prochainExo = etapes.findIndex((e, n) => n > i && e.exo !== etape.exo);
+  const passerExo = () => {
+    if (prochainExo < 0) return finir();
+    onAvance(prochainExo, etapes.length, Date.now() - debut);
+    setI(prochainExo);
+  };
   const quitter = () => {
     if (phase === 'fin' || (i === 0 && phase === 'effort')) return onFermer();
-    Alert.alert('Arrêter la séance ?', 'Ta séance ne sera pas cochée.', [
+    Alert.alert('Arrêter la séance ?', 'Ta place est gardée : tu pourras la reprendre depuis la page Sport.', [
       { text: 'Continuer', style: 'cancel' },
       { text: 'Arrêter', style: 'destructive', onPress: onFermer },
     ]);
@@ -84,6 +108,8 @@ function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements }: P
             </Pressable>
           </View>
           <Barre libelle="Séries faites" valeur={phase === 'fin' ? etapes.length : i + (phase === 'effort' ? 0 : 1)} cible={etapes.length} unite="" couleur={C.cyan} plusEstMieux />
+
+          {phase !== 'fin' && <BoutonVoix />}
 
           {phase === 'effort' && (
             <>
@@ -110,6 +136,13 @@ function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements }: P
                 {consigneExercice(exo.nom)}
               </Texte>
               <Bouton titre={etape.derniere ? 'Dernière série faite ✓' : 'Série faite ✓'} onPress={apresSerie} />
+              {(prochainExo >= 0 || i > 0) && (
+                <Pressable onPress={passerExo} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center', paddingVertical: 8 }}>
+                  <Texte type="gras" couleur={C.textSecondary}>
+                    {prochainExo >= 0 ? 'Passer cet exercice ›' : 'Terminer sans cet exercice ›'}
+                  </Texte>
+                </Pressable>
+              )}
             </>
           )}
 
@@ -142,7 +175,7 @@ function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements }: P
               <Texte type="grosChiffre">💪</Texte>
               <Texte type="chiffre">Séance terminée !</Texte>
               <Texte style={{ textAlign: 'center' }}>
-                {etapes.length} séries en {bilan.minutes} min. C’est noté dans ton journal. Pense à bien boire et à manger des protéines dans les 2 heures.
+                Séance faite en {bilan.minutes} min. C’est noté dans ton journal. Pense à bien boire et à manger des protéines dans les 2 heures.
               </Texte>
               {bilan.records.map((r) => (
                 <Texte key={r} type="gras" couleur={C.orange}>

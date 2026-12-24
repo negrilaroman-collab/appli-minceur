@@ -10,10 +10,10 @@ import {
   nomJour,
   septJours,
   systemePlanning,
-  texteCourses,
   verifierPlanning,
   type ContextePlanning,
 } from './planning.ts';
+import { texteCourses } from './courses.ts';
 import { genererPlanning, remplacerRepas } from './planning-ia.ts';
 
 const dates = septJours('2026-12-21');
@@ -75,6 +75,9 @@ test('régime : familles devinées depuis le texte libre', () => {
   assert.ok(!famillesInterdites('pescétarien').includes('poisson'));
   assert.ok(famillesInterdites('vegan').includes('lait'));
   assert.deepEqual(famillesInterdites('intolérant au lactose'), ['lait']);
+  assert.deepEqual(famillesInterdites('allergie aux œufs'), ['oeuf']);
+  assert.deepEqual(famillesInterdites('Pas d’œuf'), ['oeuf']);
+  assert.deepEqual(famillesInterdites('maladie cœliaque'), ['gluten']);
   assert.deepEqual(famillesInterdites(''), []);
   assert.deepEqual(famillesInterdites(undefined), []);
 });

@@ -40,6 +40,31 @@ maestro test "${EXCLURE[@]}" -e GEMINI_API_KEY="${GEMINI_API_KEY:-}" \
   "$OLDPWD/qa/android" 2>&1 | tee "$SORTIE/maestro.log"
 RESULTAT=${PIPESTATUS[0]}
 cd "$OLDPWD"
+
+# Fonctions liées au téléphone : partage reçu, widgets, PDF, Health Connect, verrou. Elles ont besoin de commandes
+# adb entre les parcours, donc chacune est jouée à part (résultats dans telephone-<nom>.xml).
+PAQUET=com.appliminceur.app
+jouer() {
+  (cd "$SORTIE" && maestro test --format junit --output "$SORTIE/telephone-$1.xml" --test-output-dir "$SORTIE/maestro/$1" \
+    "$OLDPWD/qa/android/telephone/$1.yaml" 2>&1 | tee -a "$SORTIE/maestro.log")
+}
+adb push assets/images/icon.png /sdcard/Pictures/plat-test.png >/dev/null
+adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
+IMAGE=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | grep plat-test | sed -E 's/.*_id=([0-9]+).*/\1/' | head -1)
+echo "Image partagée : $IMAGE" | tee -a "$SORTIE/maestro.log"
+# « -d » : adb ne donne le droit de lire l'image que pour cette adresse (une vraie appli le donne aussi pour EXTRA_STREAM).
+# Appli fermée, puis appli déjà ouverte : ce ne sont pas les mêmes chemins dans le code.
+adb shell am force-stop $PAQUET
+adb shell am start -a android.intent.action.SEND -d "content://media/external/images/media/$IMAGE" -t image/png --eu android.intent.extra.STREAM "content://media/external/images/media/$IMAGE" --grant-read-uri-permission -n $PAQUET/.MainActivity
+jouer partage-photo
+adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Deux crepes au sucre' -n $PAQUET/.MainActivity"
+jouer partage-texte
+jouer widgets
+jouer pdf
+jouer sante
+adb shell locksettings set-pin 1234
+jouer verrou
+adb shell locksettings clear --old 1234
 kill "$GARDIEN" 2>/dev/null || true
 
 # Erreurs de l'appli (plantages JS ou natifs) pendant les tests.

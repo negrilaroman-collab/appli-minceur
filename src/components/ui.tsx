@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
 import { BottomTabInset, Colors, Spacing } from '@/constants/theme';
+import { toucher } from '@/lib/toucher';
 
 export const C = Colors.dark;
 /** Couleur d'accent principale (vert fluo). */
@@ -98,7 +99,10 @@ export function Bouton({
   return (
     <Pressable
       disabled={desactive}
-      onPress={onPress}
+      onPress={() => {
+        toucher('bouton');
+        onPress();
+      }}
       style={({ pressed }) => [styles.bouton, { backgroundColor: fond, opacity: desactive ? 0.4 : pressed ? 0.75 : 1 }]}>
       <Text style={[styles.boutonTexte, { color: secondaire ? C.text : C.accentText }]}>{titre}</Text>
     </Pressable>
@@ -125,6 +129,10 @@ export function Choix<T extends string>({
   valeur: T;
   onChange: (v: T) => void;
 }) {
+  const choisir = (v: T) => {
+    toucher('choix');
+    onChange(v);
+  };
   return (
     <View style={{ gap: Spacing.one }}>
       {libelle ? <Text style={styles.label}>{libelle}</Text> : null}
@@ -132,7 +140,7 @@ export function Choix<T extends string>({
         {options.map((o) => {
           const actif = o.valeur === valeur;
           return (
-            <Pressable key={o.valeur} onPress={() => onChange(o.valeur)} style={[styles.puce, actif ? styles.puceActive : null]}>
+            <Pressable key={o.valeur} onPress={() => choisir(o.valeur)} style={[styles.puce, actif ? styles.puceActive : null]}>
               <Text style={[styles.puceTexte, { color: actif ? C.accentText : C.text }]}>{o.texte}</Text>
             </Pressable>
           );
@@ -144,12 +152,16 @@ export function Choix<T extends string>({
 
 /** Onglets segmentés (ex. Photo / Décrire / À la main). */
 export function Segments<T extends string>({ options, valeur, onChange }: { options: { valeur: T; texte: string }[]; valeur: T; onChange: (v: T) => void }) {
+  const choisir = (v: T) => {
+    toucher('choix');
+    onChange(v);
+  };
   return (
     <View style={styles.segments}>
       {options.map((o) => {
         const actif = o.valeur === valeur;
         return (
-          <Pressable key={o.valeur} onPress={() => onChange(o.valeur)} style={[styles.segment, actif ? { backgroundColor: C.accent } : null]}>
+          <Pressable key={o.valeur} onPress={() => choisir(o.valeur)} style={[styles.segment, actif ? { backgroundColor: C.accent } : null]}>
             <Text style={[styles.puceTexte, { color: actif ? C.accentText : C.textSecondary, fontWeight: '800' }]}>{o.texte}</Text>
           </Pressable>
         );
@@ -193,11 +205,11 @@ export function Barre({
 }
 
 /** Anneau de progression des kcal. */
-export function Anneau({ valeur, cible, taille = 210, epaisseur = 16, children }: { valeur: number; cible: number; taille?: number; epaisseur?: number; children?: ReactNode }) {
+export function Anneau({ valeur, cible, taille = 210, epaisseur = 16, couleur: choisie, children }: { valeur: number; cible: number; taille?: number; epaisseur?: number; couleur?: string; children?: ReactNode }) {
   const r = (taille - epaisseur) / 2;
   const circonference = 2 * Math.PI * r;
   const ratio = cible > 0 ? Math.min(valeur / cible, 1) : 0;
-  const couleur = valeur > cible ? C.orange : C.accent;
+  const couleur = choisie ?? (valeur > cible ? C.orange : C.accent);
   return (
     <View style={{ width: taille, height: taille, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={taille} height={taille} style={StyleSheet.absoluteFill}>

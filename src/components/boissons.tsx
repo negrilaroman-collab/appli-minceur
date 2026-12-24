@@ -1,8 +1,11 @@
 // Carte « Boissons » : verres d'eau du jour et ajout rapide des boissons qui apportent des kcal.
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { PortionRepas } from '@/components/portion-repas';
 import { Barre, C, Carte, MiniBarre, Texte } from '@/components/ui';
+import type { RepasFavori } from '@/lib/repas-rapides';
+import { objectifEauMl } from '@/lib/eau';
 import { useStore } from '@/lib/store';
 
 export const BOISSONS: { nom: string; kcal: number; glucidesG: number; lipidesG: number; proteinesG: number }[] = [
@@ -14,29 +17,38 @@ export const BOISSONS: { nom: string; kcal: number; glucidesG: number; lipidesG:
   { nom: 'Verre de vin (12 cl)', kcal: 85, glucidesG: 3, lipidesG: 0, proteinesG: 0 },
   { nom: 'Sirop à l’eau (25 cl)', kcal: 70, glucidesG: 18, lipidesG: 0, proteinesG: 0 },
   { nom: 'Lait demi-écrémé (25 cl)', kcal: 115, glucidesG: 12, lipidesG: 4, proteinesG: 8 },
+  { nom: 'Chocolat chaud (25 cl)', kcal: 190, glucidesG: 26, lipidesG: 6, proteinesG: 8 },
+  { nom: 'Thé glacé (33 cl)', kcal: 85, glucidesG: 20, lipidesG: 0, proteinesG: 0 },
+  { nom: 'Boisson énergisante (25 cl)', kcal: 115, glucidesG: 28, lipidesG: 0, proteinesG: 0 },
+  { nom: 'Smoothie (25 cl)', kcal: 140, glucidesG: 31, lipidesG: 0, proteinesG: 2 },
+  { nom: 'Cocktail (20 cl)', kcal: 200, glucidesG: 20, lipidesG: 0, proteinesG: 0 },
+  { nom: 'Alcool fort (4 cl)', kcal: 90, glucidesG: 0, lipidesG: 0, proteinesG: 0 },
 ];
 
 const VERRE_ML = 250;
 const court = (nom: string) => nom.split(' (')[0];
 
-/** Objectif d'eau : environ 30 ml par kg, entre 1,5 et 3 L. */
-export function objectifEauMl(poidsKg: number): number {
-  return Math.min(3000, Math.max(1500, Math.round((poidsKg * 30) / 250) * 250));
-}
-
 /** `compact` : une seule ligne (eau − +) et les boissons avec kcal derrière un bouton, sans carte autour. */
-export function CarteBoissons({ jour, compact }: { jour: string; compact?: boolean }) {
+export function CarteBoissons({ jour, compact, onAjoute }: { jour: string; compact?: boolean; onAjoute?: (id: string, nom: string) => void }) {
   const { profil, eauMl, ajouterEau, ajouterRepas } = useStore();
   const [listeOuverte, setListeOuverte] = useState(false);
   const bu = eauMl[jour] ?? 0;
   const objectif = objectifEauMl(profil?.poidsKg ?? 70);
   const verres = Math.round(bu / VERRE_ML);
 
-  const ajouterBoisson = (b: (typeof BOISSONS)[number]) =>
-    Alert.alert('Ajouter cette boisson ?', `${b.nom} : ${b.kcal} kcal`, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Ajouter', onPress: () => ajouterRepas({ date: jour, moment: 'boisson', ...b }) },
-    ]);
+  const [choisie, setChoisie] = useState<RepasFavori | null>(null);
+  const fenetre = (
+    <PortionRepas
+      titre="Ajouter cette boisson"
+      repas={choisie}
+      onFermer={() => setChoisie(null)}
+      onAjouter={(b) => {
+        const id = ajouterRepas({ date: jour, moment: 'boisson', ...b });
+        setChoisie(null);
+        onAjoute?.(id, b.nom);
+      }}
+    />
+  );
 
   const rond = (fond: string) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: fond });
 
@@ -45,7 +57,8 @@ export function CarteBoissons({ jour, compact }: { jour: string; compact?: boole
       {BOISSONS.map((b) => (
         <Pressable
           key={b.nom}
-          onPress={() => ajouterBoisson(b)}
+          accessibilityRole="button"
+          onPress={() => setChoisie(b)}
           style={{ backgroundColor: C.backgroundSelected, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6 }}>
           <Texte type="petit" couleur={C.text}>
             {court(b.nom)} · {b.kcal}
@@ -81,6 +94,7 @@ export function CarteBoissons({ jour, compact }: { jour: string; compact?: boole
           </Texte>
         </Pressable>
         {listeOuverte && puces}
+        {fenetre}
       </View>
     );
   }
@@ -108,6 +122,7 @@ export function CarteBoissons({ jour, compact }: { jour: string; compact?: boole
       <Texte type="petit">« + » ajoute un verre d’eau (25 cl). L’eau, le thé et le café sans sucre ont 0 kcal.</Texte>
       <Texte type="petit">Une boisson avec des kcal ? Touche-la pour l’ajouter à ton journal :</Texte>
       {puces}
+      {fenetre}
     </Carte>
   );
 }

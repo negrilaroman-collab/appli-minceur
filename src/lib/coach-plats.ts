@@ -1,6 +1,6 @@
 // Plats et questions rapides cachés dans les réponses du coach.
-// Gemini termine son message par des lignes « [[REPAS|…]] » et « [[SUITE|…]] » : l'appli les retire du texte
-// et en fait des boutons. Du simple texte (et pas du JSON), pour garder la réponse qui s'écrit au fil de l'eau.
+// Gemini termine son message par des lignes « [[REPAS|…]] », « [[SUITE|…]] » et « [[RETENIR|…]] » : l'appli les
+// retire du texte et en fait des boutons ou des souvenirs. Du simple texte (et pas du JSON), pour garder la réponse qui s'écrit au fil de l'eau.
 import type { Repas } from './donnees.ts';
 
 export interface PlatCoach {
@@ -17,6 +17,8 @@ export interface ReponseLue {
   texte: string;
   plats: PlatCoach[];
   suites: string[];
+  /** Choses à retenir sur la personne (allergie, goût, habitude). */
+  souvenirs: string[];
 }
 
 export const MAX_PLATS = 4;
@@ -24,7 +26,7 @@ export const MAX_SUITES = 3;
 const KCAL_MAX = 5000;
 const MOMENTS_CONNUS: Repas['moment'][] = ['petit-dej', 'dejeuner', 'diner', 'collation', 'boisson'];
 
-const BALISE = /\[\[\s*(REPAS|SUITE)\s*\|([^\]]*)\]\]/gi;
+const BALISE = /\[\[\s*(REPAS|SUITE|RETENIR)\s*\|([^\]]*)\]\]/gi;
 
 /** « 450 », « 450 kcal », « 1 200 » ou « 400-500 » (milieu de la fourchette) → nombre entier. */
 function nombre(s: string | undefined): number {
@@ -49,10 +51,14 @@ function lirePlat(contenu: string): PlatCoach | null {
 export function lireReponseCoach(brut: string): ReponseLue {
   const plats: PlatCoach[] = [];
   const suites: string[] = [];
+  const souvenirs: string[] = [];
   const sans = brut.replace(BALISE, (_tout, type: string, contenu: string) => {
     if (type.toUpperCase() === 'REPAS') {
       const plat = lirePlat(contenu);
       if (plat && plats.length < MAX_PLATS && !plats.some((x) => x.nom === plat.nom)) plats.push(plat);
+    } else if (type.toUpperCase() === 'RETENIR') {
+      const s = contenu.trim();
+      if (s && souvenirs.length < MAX_SUITES) souvenirs.push(s);
     } else {
       const s = contenu.trim();
       if (s && suites.length < MAX_SUITES && !suites.includes(s)) suites.push(s);
@@ -60,7 +66,7 @@ export function lireReponseCoach(brut: string): ReponseLue {
     return '';
   });
   const texte = ranger(couperBaliseOuverte(sans));
-  return { texte, plats: plats.length ? plats : platsDuTexte(texte), suites };
+  return { texte, plats: plats.length ? plats : platsDuTexte(texte), suites, souvenirs };
 }
 
 /** Balise pas encore fermée (réponse en train d'arriver, ou coupée) : on ne montre rien à partir de là. */
@@ -112,6 +118,7 @@ export function suggestionsDuMoment(heure: number, reste: number): string[] {
   return [
     repas,
     reste < 0 ? 'J’ai dépassé mon objectif, je fais quoi ?' : 'Fais le point sur ma journée',
+    'Quelle est ma prochaine séance de sport ?',
     'J’ai mangé un kebab frites, combien ?',
     'J’ai faim entre les repas, que faire ?',
   ];

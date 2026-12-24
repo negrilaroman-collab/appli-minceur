@@ -79,7 +79,13 @@ export function reponseHorsLigne(question: string, c: ContexteCoach, heure: numb
   } else if (/sport|séance|seance|muscu|courir|cardio/.test(q)) {
     lignes.push(
       'Pour le sport :',
-      '- Suis la séance du jour dans l’onglet Sport.',
+      ...(c.sport?.prochaine
+        ? [
+            `- Ta prochaine séance : ${c.sport.prochaine.titre} (${c.sport.faites} sur ${c.sport.prevues} faites cette semaine).`,
+            ...(c.sport.prochaine.exercices.length ? [`- Au programme : ${c.sport.prochaine.exercices.join(', ')}.`] : []),
+            '- Lance-la depuis l’onglet Sport.',
+          ]
+        : ['- Suis la séance du jour dans l’onglet Sport.']),
       '- Mange des protéines dans les 2 heures après l’effort.',
       '- Bois bien, avant et après.',
     );

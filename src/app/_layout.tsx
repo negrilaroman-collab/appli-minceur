@@ -4,10 +4,14 @@ import { StatusBar } from 'expo-status-bar';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AppTabs from '@/components/app-tabs';
+import { SynchroRappels } from '@/components/rappels';
 import { GuideInstallation } from '@/components/guide-installation';
+import { SynchroSante } from '@/components/synchro-sante';
+import { Verrou } from '@/components/verrou';
 import { Colors, THEMES, themeActif } from '@/constants/theme';
 import { preparerPlateforme } from '@/lib/plateforme';
 import { StoreProvider } from '@/lib/store';
+import { SynchroWidget } from '@/widget/synchro';
 
 SplashScreen.preventAutoHideAsync();
 preparerPlateforme();
@@ -22,7 +26,11 @@ export default function TabLayout() {
       <StoreProvider>
         <AnimatedSplashOverlay />
         <AppTabs />
+        <SynchroRappels />
+        <SynchroSante />
+        <SynchroWidget />
         <GuideInstallation />
+        <Verrou />
       </StoreProvider>
     </ThemeProvider>
   );

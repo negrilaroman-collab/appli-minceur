@@ -1,48 +1,76 @@
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 
+import { Assiette } from '@/components/assiette';
+import { BandeauAnnuler, type ActionAnnulable } from '@/components/bandeau-annuler';
+import { CarteBoissons } from '@/components/boissons';
+import { BudgetRepas } from '@/components/budget-repas';
 import { EstimationRepas } from '@/components/estimation-repas';
 import { ModeRestaurant } from '@/components/mode-restaurant';
 import { ModifierRepas } from '@/components/modifier-repas';
+import { PortionRepas } from '@/components/portion-repas';
+import { SaisieManuelle } from '@/components/saisie-manuelle';
 import { ScannerProduit } from '@/components/scanner-produit';
-import { Bouton, C, Carte, Champ, Choix, Ecran, Segments, Texte } from '@/components/ui';
+import { C, Carte, Choix, Ecran, Segments, Texte } from '@/components/ui';
+import type { Ingredient } from '@/lib/aliments';
+import { finSemaineAffichee } from '@/lib/budget-repas';
+import { copierRepas, estFavori, repasRecents, type RepasFavori } from '@/lib/repas-rapides';
 import { libelleMoment, MOMENTS, momentParDefaut } from '@/lib/moments';
 import { objectifMacros } from '@/lib/nutrition';
+import { lirePartage, type PartageRecu } from '@/lib/partage-recu';
 import { aujourdhui, useStore, type Repas } from '@/lib/store';
 import { decalerJour, kcalParJour } from '@/lib/suivi';
+import { toucher } from '@/lib/toucher';
 
-type Mode = 'photo' | 'scan' | 'texte' | 'manuel';
-const n = (s: string) => Math.max(0, Number(s.replace(',', '.')) || 0);
+const MODES = [
+  { valeur: 'photo', texte: 'Photo' },
+  { valeur: 'scan', texte: 'Scanner' },
+  { valeur: 'aliments', texte: 'Aliments' },
+  { valeur: 'texte', texte: 'Décrire' },
+  { valeur: 'manuel', texte: 'Manuel' },
+] as const;
+type Mode = (typeof MODES)[number]['valeur'];
 
 export default function RepasScreen() {
-  const { profil, repas, ajouterRepas, supprimerRepas, modifierRepas } = useStore();
+  const { profil, repas, favoris = [], basculerFavori, ajouterRepas, supprimerRepas, remettreRepas, modifierRepas } = useStore();
   const [enEdition, setEnEdition] = useState<Repas | null>(null);
   const [resto, setResto] = useState(false);
   const [moment, setMoment] = useState<Repas['moment']>(momentParDefaut());
   const [mode, setMode] = useState<Mode>('photo');
-  const [nom, setNom] = useState('');
-  const [kcal, setKcal] = useState('');
-  const [p, setP] = useState('');
-  const [l, setL] = useState('');
-  const [g, setG] = useState('');
+  const [etiquette, setEtiquette] = useState(false); // « Manuel » ouvert depuis un produit introuvable
+  const [assiette, setAssiette] = useState<Ingredient[]>([]);
+  const [aRefaire, setARefaire] = useState<RepasFavori | null>(null);
+  const [annulable, setAnnulable] = useState<ActionAnnulable | null>(null);
 
   const auj = aujourdhui();
   const [choisi, setChoisi] = useState<string | null>(null);
   // Raccourcis de l'accueil (« Repas », « Scanner ») : ouvrent directement le bon mode.
-  const { mode: modeDemande, t } = useLocalSearchParams<{ mode?: Mode; t?: string }>();
+  const { mode: modeDemande, t, partage: partageDemande } = useLocalSearchParams<{ mode?: Mode; t?: string; partage?: string }>();
   const [demandeVue, setDemandeVue] = useState<string | undefined>(undefined);
   if (t !== demandeVue) {
     setDemandeVue(t);
-    if (modeDemande && ['photo', 'scan', 'texte', 'manuel'].includes(modeDemande)) {
+    if (modeDemande && MODES.some((m) => m.valeur === modeDemande)) {
       setMode(modeDemande);
       setChoisi(null);
     }
   }
+  // Photo ou texte envoyé par « Partager » depuis une autre appli : `partage` change à chaque envoi.
+  const [recu, setRecu] = useState<{ cle: string; partage: PartageRecu } | null>(null);
+  useEffect(() => {
+    if (!partageDemande) return;
+    lirePartage().then((partage) => {
+      if (!partage) return;
+      setRecu({ cle: partageDemande, partage });
+      setMode(partage.type === 'texte' ? 'texte' : 'photo');
+      setChoisi(null);
+    });
+  }, [partageDemande]);
   const jour = choisi ?? auj;
   const estAujourdhui = jour === auj;
-  const objectifKcal = profil ? objectifMacros(profil).kcal : 2000;
-  const semaine = kcalParJour(repas, auj, 7);
+  const objectif = profil ? objectifMacros(profil) : { kcal: 2000, proteinesG: 120, glucidesG: 230, lipidesG: 67 };
+  const objectifKcal = objectif.kcal;
+  const semaine = kcalParJour(repas, finSemaineAffichee(jour, auj), 7);
   const libelleJour = estAujourdhui
     ? "aujourd'hui"
     : jour === decalerJour(auj, -1)
@@ -51,38 +79,45 @@ export default function RepasScreen() {
   const duJour = repas.filter((r) => r.date === jour);
   const totalJour = duJour.reduce((s, r) => s + r.kcal, 0);
 
-  // Derniers repas différents (par nom), du plus récent au plus ancien.
-  const recents: Repas[] = [];
-  for (const r of [...repas].reverse()) {
-    if (recents.length >= 10) break;
-    if (!recents.some((x) => x.nom.toLowerCase() === r.nom.toLowerCase())) recents.push(r);
-  }
-  const refaire = (r: Repas) =>
-    Alert.alert('Refaire ce repas ?', `${r.nom} (${r.kcal} kcal) ${libelleMoment(moment)}, ${libelleJour}.`, [
-      { text: 'Annuler', style: 'cancel' },
-      {
-        text: 'Ajouter',
-        onPress: () => {
-          const { id: _id, date: _d, moment: _m, ...reste } = r;
-          ajouterRepas({ ...reste, date: jour, moment });
-        },
-      },
-    ]);
+  // Pour rajouter vite : favoris d'abord, puis les derniers repas différents, ceux de ce moment de la journée en tête.
+  const recents = repasRecents(repas, favoris, 30);
+  const rapides: RepasFavori[] = [...favoris, ...[...recents.filter((r) => r.moment === moment), ...recents.filter((r) => r.moment !== moment)].slice(0, 10)];
 
-  const ajouterManuel = () => {
-    if (!nom.trim() || n(kcal) === 0) {
-      Alert.alert('Repas incomplet', 'Indique au moins un nom et les kcal.');
-      return;
-    }
-    ajouterRepas({ date: jour, moment, nom: nom.trim(), kcal: Math.round(n(kcal)), proteinesG: Math.round(n(p)), lipidesG: Math.round(n(l)), glucidesG: Math.round(n(g)) });
-    setNom('');
-    setKcal('');
-    setP('');
-    setL('');
-    setG('');
+  const court = (nom: string) => (nom.length > 40 ? `${nom.slice(0, 39)}…` : nom);
+  const annoncerAjout = (id: string, nom: string) => {
+    toucher('reussi');
+    setAnnulable({ texte: `✓ Ajouté : ${court(nom)}`, annuler: () => supprimerRepas(id) });
+  };
+  const ajouter = (r: RepasFavori) => annoncerAjout(ajouterRepas({ date: jour, moment, nom: r.nom, kcal: r.kcal, proteinesG: r.proteinesG, glucidesG: r.glucidesG, lipidesG: r.lipidesG }), r.nom);
+  const supprimer = (r: Repas) => {
+    supprimerRepas(r.id);
+    setAnnulable({ texte: `Supprimé : ${court(r.nom)}`, annuler: () => remettreRepas(r) });
   };
 
+  // Copie de la veille : tout, ou seulement le moment choisi. On peut annuler juste après.
+  const [copie, setCopie] = useState<{ jour: string; ids: string[] } | null>(null);
+  const veille = decalerJour(jour, -1);
+  const repasVeille = copierRepas(repas, veille, jour);
+  const veilleMoment = repasVeille.filter((r) => r.moment === moment);
+  const kcalDe = (l: { kcal: number }[]) => Math.round(l.reduce((s, r) => s + r.kcal, 0));
+  const nomVeille = estAujourdhui ? 'd’hier' : 'de la veille';
+  const copier = (liste: typeof repasVeille) => setCopie({ jour, ids: liste.map((r) => ajouterRepas(r)) });
+  const demanderCopie = () =>
+    Alert.alert(
+      `Copier les repas ${nomVeille} ?`,
+      `${repasVeille.map((r) => `• ${r.nom} (${r.kcal} kcal)`).join('\n')}${duJour.length ? `\n\nIls s’ajoutent à ce qui est déjà noté ${libelleJour}.` : ''}`,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        ...(veilleMoment.length && veilleMoment.length < repasVeille.length
+          ? [{ text: `Seulement ${MOMENTS.find((m) => m.valeur === moment)?.texte.toLowerCase()} (${kcalDe(veilleMoment)} kcal)`, onPress: () => copier(veilleMoment) }]
+          : []),
+        { text: `Tout copier (${kcalDe(repasVeille)} kcal)`, onPress: () => copier(repasVeille) },
+      ],
+    );
+  const copiesPresentes = copie?.jour === jour ? copie.ids.filter((id) => repas.some((r) => r.id === id)) : [];
+
   return (
+    <View style={{ flex: 1 }}>
     <Ecran titre="Repas" sousTitre={`${Math.round(totalJour)} / ${objectifKcal} kcal ${libelleJour}`}>
       {/* Les 7 derniers jours, en petit : on touche un jour pour voir ou compléter ses repas. */}
       <View style={{ gap: 6 }}>
@@ -110,6 +145,11 @@ export default function RepasScreen() {
               </Pressable>
             );
           })}
+          <Pressable accessibilityLabel="Jour suivant" hitSlop={10} disabled={estAujourdhui} onPress={() => setChoisi(decalerJour(jour, 1) === auj ? null : decalerJour(jour, 1))} style={{ height: 30, justifyContent: 'center', marginBottom: 17, opacity: estAujourdhui ? 0.25 : 1 }}>
+            <Texte type="gras" couleur={C.accent}>
+              ›
+            </Texte>
+          </Pressable>
         </View>
         {!estAujourdhui && (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -124,61 +164,98 @@ export default function RepasScreen() {
           </View>
         )}
       </View>
+      <BudgetRepas duJour={duJour} objectif={objectif} moment={moment} estAujourdhui={estAujourdhui} />
       <Choix valeur={moment} onChange={setMoment} options={MOMENTS} />
+      {moment === 'boisson' && <CarteBoissons jour={jour} onAjoute={annoncerAjout} />}
       <Segments
         valeur={mode}
-        onChange={setMode}
-        options={[
-          { valeur: 'photo', texte: 'Photo' },
-          { valeur: 'scan', texte: 'Scanner' },
-          { valeur: 'texte', texte: 'Décrire' },
-          { valeur: 'manuel', texte: 'Manuel' },
-        ]}
+        onChange={(m) => {
+          setMode(m);
+          setRecu(null);
+          setEtiquette(false);
+        }}
+        options={[...MODES]}
       />
 
-      {recents.length > 0 && (
+      {rapides.length > 0 && (
         <View style={{ gap: 6 }}>
-          <Texte type="label">REFAIRE UN REPAS RÉCENT</Texte>
+          <Texte type="label">{favoris.length ? 'FAVORIS ET REPAS RÉCENTS' : 'REFAIRE UN REPAS RÉCENT'}</Texte>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            {recents.map((r) => (
-              <Pressable
-                key={r.id}
-                onPress={() => refaire(r)}
-                style={{ backgroundColor: C.backgroundElement, borderColor: C.bordure, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, maxWidth: 200 }}>
-                <Texte type="gras" style={{ fontSize: 14 }} >
-                  {r.nom.length > 28 ? `${r.nom.slice(0, 27)}…` : r.nom}
-                </Texte>
-                <Texte type="petit" couleur={C.accent}>
-                  + {r.kcal} kcal
-                </Texte>
-              </Pressable>
-            ))}
+            {rapides.map((r) => {
+              const favori = estFavori(favoris, r.nom);
+              return (
+                <View key={r.nom.toLowerCase()} style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.backgroundElement, borderColor: favori ? C.jaune : C.bordure, borderWidth: 1, borderRadius: 14, maxWidth: 230 }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Refaire ${r.nom}`} onPress={() => setARefaire(r)} style={{ flexShrink: 1, paddingLeft: 12, paddingVertical: 8 }}>
+                    <Texte type="gras" style={{ fontSize: 14 }}>
+                      {r.nom.length > 28 ? `${r.nom.slice(0, 27)}…` : r.nom}
+                    </Texte>
+                    <Texte type="petit" couleur={C.accent}>
+                      + {r.kcal} kcal
+                    </Texte>
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={favori ? `Retirer ${r.nom} des favoris` : `Mettre ${r.nom} en favori`}
+                    onPress={() => basculerFavori(r)}
+                    style={{ width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+                    <Texte type="chiffre" couleur={favori ? C.jaune : C.textSecondary}>
+                      {favori ? '★' : '☆'}
+                    </Texte>
+                  </Pressable>
+                </View>
+              );
+            })}
           </ScrollView>
         </View>
       )}
 
+      {copiesPresentes.length > 0 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Texte type="petit" couleur={C.accent} style={{ flex: 1 }}>
+            ✓ {copiesPresentes.length} repas copié{copiesPresentes.length > 1 ? 's' : ''}
+          </Texte>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={12}
+            onPress={() => {
+              copiesPresentes.forEach(supprimerRepas);
+              setCopie(null);
+            }}>
+            <Texte type="gras" couleur={C.accent}>
+              Annuler la copie
+            </Texte>
+          </Pressable>
+        </View>
+      ) : (
+        repasVeille.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={demanderCopie}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.backgroundElement, borderColor: C.bordure, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, opacity: pressed ? 0.75 : 1 })}>
+            <Texte>📋</Texte>
+            <Texte type="gras" style={{ flex: 1 }}>
+              Copier les repas {nomVeille}
+            </Texte>
+            <Texte type="petit">{kcalDe(repasVeille)} kcal</Texte>
+          </Pressable>
+        )
+      )}
 
       {mode === 'scan' ? (
-        <ScannerProduit onValider={(r) => ajouterRepas({ date: jour, moment, ...r })} />
-      ) : mode !== 'manuel' ? (
-        <EstimationRepas key={mode} mode={mode} onValider={(r) => ajouterRepas({ date: jour, moment, ...r })} />
+        <ScannerProduit
+          reste={estAujourdhui ? Math.round(objectifKcal - totalJour) : null}
+          onValider={ajouter}
+          onManuel={() => {
+            setEtiquette(true);
+            setMode('manuel');
+          }}
+        />
+      ) : mode === 'aliments' ? (
+        <Assiette assiette={assiette} onChange={setAssiette} dejaNotes={[...favoris, ...repasRecents(repas, favoris, Infinity)]} onRefaire={setARefaire} onValider={ajouter} />
+      ) : mode === 'manuel' ? (
+        <SaisieManuelle key={String(etiquette)} etiquette={etiquette} onValider={ajouter} />
       ) : (
-        <Carte>
-          <Champ libelle="ALIMENT OU PLAT" value={nom} onChangeText={setNom} placeholder="Poulet riz brocolis" />
-          <Champ libelle="KCAL" keyboardType="number-pad" value={kcal} onChangeText={setKcal} placeholder="550" />
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <Champ libelle="PROT. (G)" keyboardType="number-pad" value={p} onChangeText={setP} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Champ libelle="GLUC. (G)" keyboardType="number-pad" value={g} onChangeText={setG} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Champ libelle="LIP. (G)" keyboardType="number-pad" value={l} onChangeText={setL} />
-            </View>
-          </View>
-          <Bouton titre="Ajouter" onPress={ajouterManuel} />
-        </Carte>
+        <EstimationRepas key={`${mode}${recu?.cle ?? ''}`} mode={mode} partage={recu?.partage} onValider={ajouter} />
       )}
 
       {estAujourdhui && (
@@ -209,12 +286,7 @@ export default function RepasScreen() {
               <Pressable
                 key={r.id}
                 onPress={() => setEnEdition(r)}
-                onLongPress={() =>
-                  Alert.alert('Supprimer ?', r.nom, [
-                    { text: 'Annuler', style: 'cancel' },
-                    { text: 'Supprimer', style: 'destructive', onPress: () => supprimerRepas(r.id) },
-                  ])
-                }>
+                onLongPress={() => supprimer(r)}>
                 <Texte>{r.nom}</Texte>
                 <Texte type="petit">
                   {r.kcal} kcal · P {r.proteinesG} g · G {r.glucidesG} g · L {r.lipidesG} g
@@ -234,11 +306,27 @@ export default function RepasScreen() {
           modifierRepas(id, changements);
           setEnEdition(null);
         }}
-        onSupprimer={(id) => {
-          supprimerRepas(id);
+        onDupliquer={(r) => {
+          annoncerAjout(ajouterRepas(r), r.nom);
+          setEnEdition(null);
+        }}
+        onSupprimer={() => {
+          if (enEdition) supprimer(enEdition);
           setEnEdition(null);
         }}
       />
+      <PortionRepas
+        titre="Refaire ce repas"
+        repas={aRefaire}
+        detail={`${libelleMoment(moment)}, ${libelleJour}`}
+        onFermer={() => setARefaire(null)}
+        onAjouter={(r) => {
+          ajouter(r);
+          setARefaire(null);
+        }}
+      />
     </Ecran>
+    <BandeauAnnuler action={annulable} onFin={() => setAnnulable(null)} />
+    </View>
   );
 }

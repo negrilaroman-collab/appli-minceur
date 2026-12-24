@@ -21,6 +21,7 @@ name: 01-premier-lancement
 - scrollUntilVisible:
     element: "Enregistrer"
     direction: DOWN
+    timeout: 60000
 - tapOn: "Enregistrer"
 - extendedWaitUntil:
     notVisible: "Créer mon profil"

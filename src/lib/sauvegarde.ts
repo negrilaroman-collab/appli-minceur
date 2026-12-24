@@ -1,10 +1,17 @@
 // Sauvegarde / restauration : transforme les données en fichier texte (JSON) et relit ce fichier.
 // Pas de React ici pour pouvoir tester avec `npm test`.
+import { lireMasques } from './accueil.ts';
 import { lireAmis } from './defi.ts';
 import { DONNEES_VIDES, type ChargeExo, type Donnees } from './donnees.ts';
+import { lireCoachPerso } from './coach-perso.ts';
 import type { CircuitPerso } from './circuits.ts';
 import { CATALOGUE } from './catalogue.ts';
 import type { PointCharge, SeanceNotee } from './journal-sport.ts';
+import { lireMensurations } from './progres.ts';
+import { lireGenes } from './genes.ts';
+import { lireProduitsGardes } from './produit.ts';
+import { lireRappels } from './rappels.ts';
+import type { RepasFavori } from './repas-rapides.ts';
 import type { TourTaille } from './seance-guidee.ts';
 
 export const FORMAT_SAUVEGARDE = 'appli-minceur-sauvegarde';
@@ -92,7 +99,13 @@ function lireSport(d: Record<string, unknown>, donnees: Donnees): void {
       c.exercices.every((e) => typeof e === 'string' && e in CATALOGUE) && estNombre(c.effortS) && estNombre(c.reposS) && estNombre(c.tours),
   );
   if (circuits.length) donnees.circuitsPerso = circuits;
+  const semaine = d.semaineSport;
+  if (estObjet(semaine) && typeof semaine.debut === 'string' && estNombre(semaine.numero)) donnees.semaineSport = { debut: semaine.debut, numero: semaine.numero };
+  const genes = lireGenes(d.genes);
+  if (genes.length) donnees.genes = genes;
+  if (d.reposSport === 'court' || d.reposSport === 'long') donnees.reposSport = d.reposSport;
   if (d.sansEchauffement === true) donnees.sansEchauffement = true;
+  if (d.voixSport === true) donnees.voixSport = true;
 }
 
 /** Lit un fichier de sauvegarde. Refuse tout ce qui ne ressemble pas à une sauvegarde de l'appli. */
@@ -147,6 +160,22 @@ export function lireSauvegarde(texte: string): Lecture {
     if (Object.keys(charges).length) donnees.charges = charges;
   }
   lireSport(d, donnees);
+  const favoris = (Array.isArray(d.favoris) ? d.favoris : []).filter(
+    (f): f is RepasFavori => estObjet(f) && typeof f.nom === 'string' && estNombre(f.kcal) && estNombre(f.proteinesG) && estNombre(f.glucidesG) && estNombre(f.lipidesG),
+  );
+  if (favoris.length) donnees.favoris = favoris;
+  const rappels = lireRappels(d.rappels);
+  if (rappels) donnees.rappels = rappels;
+  const mensurations = lireMensurations(d.mensurations);
+  if (mensurations) donnees.mensurations = mensurations;
+  const produits = lireProduitsGardes(d.produitsScannes);
+  if (produits.length) donnees.produitsScannes = produits;
+  const restos = (Array.isArray(d.restos) ? d.restos : []).filter((r): r is string => typeof r === 'string');
+  if (restos.length) donnees.restos = restos;
+  const coach = lireCoachPerso(d.coach);
+  if (coach) donnees.coach = coach;
+  const masques = lireMasques(d.accueilMasque);
+  if (masques.length) donnees.accueilMasque = masques;
   if (!donnees.profil && !donnees.repas.length && !donnees.pesees.length) {
     return { ok: false, erreur: 'Cette sauvegarde est vide : il n’y a rien à restaurer.' };
   }

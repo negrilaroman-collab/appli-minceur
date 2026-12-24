@@ -6,29 +6,37 @@ import { ActivityIndicator, Alert, Image, Keyboard, Modal, Platform, Pressable, 
 import { AjouterPlat } from '@/components/ajouter-plat';
 import { CopierPartager, PlatDuCoach } from '@/components/coach-actions';
 import { ModeRestaurant } from '@/components/mode-restaurant';
-import { PlanningSemaine } from '@/components/planning-semaine';
+import { MonCoach } from '@/components/mon-coach';
+import { PlanningSemaine, type VuePlanning } from '@/components/planning-semaine';
 import { C, Ecran, Texte } from '@/components/ui';
 import { BottomTabInset } from '@/constants/theme';
+import { usePlanning } from '@/hooks/use-planning';
+import { ajouterSouvenirs, basculerGardee, regimeComplet, souvenirsNouveaux } from '@/lib/coach-perso';
 import { platsDuTexte, suggestionsDuMoment } from '@/lib/coach-plats';
-import { demanderCoach, ErreurAnalyse, quandCaRemarche, type MessageCoach, type ModeCoach } from '@/lib/ia';
+import { demanderCoach, ErreurAnalyse, quandCaRemarche, type MessageCoach, type ModeCoach, type ReponseCoach } from '@/lib/ia';
+import { sportPourCoach } from '@/lib/coach-sport';
+import { avancement, listeCourses, menusPourCoach, prochainPrevu } from '@/lib/courses';
 import { objectifMacros } from '@/lib/nutrition';
 import { choisirImage } from '@/lib/photo';
-import { aujourdhui, useStore } from '@/lib/store';
+import { LIBELLES_MOMENT, planningEnCours } from '@/lib/planning';
+import { aujourdhui, cleSeance, semaineEnCours, useStore } from '@/lib/store';
 import { bilanSemaine, decalerJour, vitesseHebdo } from '@/lib/suivi';
+import { genererProgramme } from '@/lib/training';
 
 const CLE = 'appli-minceur/coach-v1';
 const CLE_LIMITE = 'appli-minceur/coach-limite-v1';
 const MAX_MESSAGES = 40;
 
-type Message = MessageCoach & { id: string; imageUri?: string; erreur?: boolean; mode?: ModeCoach; ajouts?: Record<number, string> };
-// `ajouts` : numéro du plat proposé → identifiant du repas ajouté au journal.
+type Message = MessageCoach & { id: string; imageUri?: string; erreur?: boolean; mode?: ModeCoach; ajouts?: Record<number, string>; retenu?: string[] };
+// `ajouts` : numéro du plat proposé → identifiant du repas ajouté au journal. `retenu` : souvenirs notés avec cette réponse.
 type Limite = { jusqua: number; parJour: boolean };
 
 /** Plats d'une réponse (lus dans le texte pour les messages d'avant cette fonction). */
 const platsDe = (m: Message) => (m.role === 'coach' && !m.erreur ? m.plats ?? platsDuTexte(m.texte) : []);
 
 export default function CoachScreen() {
-  const { profil, repas, pesees, ajouterRepas, supprimerRepas } = useStore();
+  const { profil, repas, pesees, ajouterRepas, supprimerRepas, seancesFaites, semaineSport, journalSport, historiqueCharges, charges, remplacements, genes, coach, modifierCoach } = useStore();
+  const [planning, modifierPlanning] = usePlanning();
   const [messages, setMessages] = useState<Message[]>([]);
   const [charge, setCharge] = useState(false);
   // Plat du coach en train d'être ajouté au journal.
@@ -42,7 +50,9 @@ export default function CoachScreen() {
   const [limite, setLimite] = useState<Limite | null>(null);
   const [grande, setGrande] = useState<string | null>(null);
   const [resto, setResto] = useState(false);
-  const [planning, setPlanning] = useState(false);
+  const [menus, setMenus] = useState(false);
+  const [vueMenus, setVueMenus] = useState<VuePlanning>('menus');
+  const [monCoach, setMonCoach] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
   // On ne suit la réponse vers le bas que si la personne n'est pas remontée lire plus haut.
   const enBas = useRef(true);
@@ -122,6 +132,25 @@ export default function CoachScreen() {
   const duJour = repas.filter((r) => r.date === aujourdhui());
   const reste = Math.round((obj?.kcal ?? 2000) - duJour.reduce((s, r) => s + r.kcal, 0));
 
+  const idsJournal = new Set(repas.map((r) => r.id));
+
+  const sport = () => {
+    if (!profil) return undefined;
+    const programme = genererProgramme({ niveau: profil.niveauSport, lieu: profil.lieuSport, joursParSemaine: profil.joursSport, remplacements, genes });
+    const n = semaineEnCours({ profil, seancesFaites, semaineSport }, programme);
+    return sportPourCoach({
+      niveau: profil.niveauSport,
+      lieu: profil.lieuSport,
+      semaine: programme[n - 1],
+      estFaite: (i) => seancesFaites.includes(cleSeance(profil.debutProgramme, n, i)),
+      journal: journalSport,
+      historique: historiqueCharges,
+      charges,
+      genes,
+      jour: aujourdhui(),
+    });
+  };
+
   const contexte = () => {
     const auj = aujourdhui();
     const semaine = bilanSemaine(pesees, repas, decalerJour(auj, -1), obj?.kcal ?? 2000, () => obj?.kcal ?? 2000);
@@ -140,9 +169,21 @@ export default function CoachScreen() {
       poidsKg: profil?.poidsKg ?? 0,
       poidsCibleKg: profil?.poidsCibleKg ?? 0,
       prenom: profil?.prenom,
-      regime: profil?.regime,
+      regime: regimeComplet(profil?.regime, coach?.souvenirs),
+      ton: coach?.ton,
+      souvenirs: coach?.souvenirs,
+      menus: menusPourCoach(planning, auj, idsJournal),
+      sport: sport(),
       heure: `${new Date().getHours()} h ${String(new Date().getMinutes()).padStart(2, '0')}`,
     };
+  };
+
+  /** Transforme la réponse de l'IA en message, et note ce qu'elle a retenu de nouveau. */
+  const recevoir = (r: ReponseCoach): Message => {
+    const retenu = souvenirsNouveaux(coach?.souvenirs ?? [], r.souvenirs);
+    if (retenu.length) modifierCoach((c) => ({ souvenirs: ajouterSouvenirs(c.souvenirs ?? [], retenu) }));
+    noterLimite(r.limite);
+    return { id: `${Date.now()}-c`, role: 'coach', texte: r.texte, plats: r.plats, suites: r.suites, mode: r.mode === 'normal' ? undefined : r.mode, retenu: retenu.length ? retenu : undefined };
   };
 
   const envoyer = async (contenu?: string) => {
@@ -164,9 +205,8 @@ export default function CoachScreen() {
     setAttente(true);
     try {
       const r = await demanderCoach(liste, contexte(), setEnCours);
-      const reponse: Message = { id: `${Date.now()}-c`, role: 'coach', texte: r.texte, plats: r.plats, suites: r.suites, mode: r.mode === 'normal' ? undefined : r.mode };
+      const reponse = recevoir(r);
       setMessages((l) => [...l, reponse]);
-      noterLimite(r.limite);
     } catch (e) {
       const msg = e instanceof ErreurAnalyse ? e.message : 'Erreur inattendue.';
       // On retire le message qui n'a pas eu de réponse et on le remet dans la zone de texte.
@@ -174,6 +214,24 @@ export default function CoachScreen() {
       if (nouveau.imageBase64 && nouveau.imageUri) setImage({ uri: nouveau.imageUri, base64: nouveau.imageBase64 });
       const aide = /clé/i.test(msg) ? '' : contenu ? '\n\nTouche à nouveau la suggestion pour réessayer.' : '\n\nTon message est remis en bas : touche ➤ pour réessayer.';
       setMessages((l) => [...l.filter((m) => m.id !== nouveau.id), { id: `${Date.now()}-e`, role: 'coach', texte: msg + aide, erreur: true }]);
+    } finally {
+      setAttente(false);
+      setEnCours('');
+    }
+  };
+
+  /** Remplace la dernière réponse par une autre, vraiment différente. */
+  const autreReponse = async (ancienne: Message) => {
+    const question = [...messages].reverse().find((m) => m.role === 'utilisateur')?.texte;
+    if (!question || attente) return;
+    enBas.current = true;
+    setAttente(true);
+    try {
+      const demande: MessageCoach = { role: 'utilisateur', texte: `Donne une autre réponse, vraiment différente de la précédente, à ma question : ${question}` };
+      const reponse = recevoir(await demanderCoach([...messages.filter((m) => !m.erreur), demande], contexte(), setEnCours));
+      setMessages((l) => l.map((m) => (m.id === ancienne.id ? reponse : m)));
+    } catch (e) {
+      Alert.alert('Pas de nouvelle réponse', e instanceof ErreurAnalyse ? e.message : 'Erreur inattendue, réessaie.');
     } finally {
       setAttente(false);
       setEnCours('');
@@ -208,6 +266,13 @@ export default function CoachScreen() {
   const messageOuvert = aAjouter && messages.find((m) => m.id === aAjouter.message);
   const platOuvert = messageOuvert ? platsDe(messageOuvert)[aAjouter.numero] : null;
   const dernier = messages[messages.length - 1];
+  const prevu = prochainPrevu(planning, aujourdhui(), new Date().getHours(), idsJournal);
+  const courses = planningEnCours(planning, aujourdhui()) ? avancement(listeCourses(planning!)) : null;
+  const aAcheter = courses ? courses.total - courses.faits : 0;
+  const ouvrirMenus = (vue: VuePlanning) => {
+    setVueMenus(vue);
+    setMenus(true);
+  };
 
   const [imagesCassees, setImagesCassees] = useState<Set<string>>(new Set());
 
@@ -224,10 +289,13 @@ export default function CoachScreen() {
         ) : null
       }>
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Outil icone="📅" titre="Menus de la semaine" couleur={C.accent} onPress={() => setPlanning(true)} />
-        <Outil icone="🍽️" titre="Mode restaurant" couleur={C.orange} onPress={() => setResto(true)} />
+        <Outil icone="📅" titre="Menus" nom="Menus de la semaine" onPress={() => ouvrirMenus('menus')} />
+        <Outil icone="🛒" titre={aAcheter ? `Courses · ${aAcheter}` : 'Courses'} nom="Liste de courses" onPress={() => ouvrirMenus('courses')} />
+        <Outil icone="🍽️" titre="Resto" nom="Mode restaurant" onPress={() => setResto(true)} />
+        <Outil icone="⚙️" titre="Mon coach" nom="Mon coach" onPress={() => setMonCoach(true)} />
       </View>
-      <PlanningSemaine visible={planning} onFermer={() => setPlanning(false)} />
+      <PlanningSemaine visible={menus} onFermer={() => setMenus(false)} vue={vueMenus} onVue={setVueMenus} planning={planning} modifier={modifierPlanning} />
+      <MonCoach visible={monCoach} onFermer={() => setMonCoach(false)} />
       <View ref={racine} style={{ flex: 1 }}>
         {limite && (
           <View style={{ backgroundColor: C.backgroundElement, borderColor: C.orange, borderWidth: 1, borderRadius: 14, padding: 10, marginBottom: 10, gap: 2 }}>
@@ -243,7 +311,7 @@ export default function CoachScreen() {
           ref={scroll}
           style={{ flex: 1 }}
           contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
-          onContentSizeChange={() => enBas.current && scroll.current?.scrollToEnd({ animated: true })}
+          onContentSizeChange={() => messages.length > 0 && enBas.current && scroll.current?.scrollToEnd({ animated: true })}
           onScroll={({ nativeEvent: e }) => {
             const y = e.contentOffset.y;
             // Remonter = arrêter de suivre. Le défilement automatique, lui, ne va que vers le bas.
@@ -256,8 +324,20 @@ export default function CoachScreen() {
           {messages.length === 0 && (
             <View style={{ gap: 10 }}>
               <Texte type="petit">
-                Demande-moi une idée de repas, envoie une photo de ton frigo, ou décris ce que tu as mangé : tu pourras ajouter les kcal à ton journal en un geste.
+                Demande-moi une idée de repas, envoie une photo de ton frigo, ou décris ce que tu as mangé : tu pourras ajouter les kcal à ton journal en un geste. Je connais aussi ton programme de sport et tes dernières séances.
               </Texte>
+              {prevu && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => ouvrirMenus('menus')}
+                  style={{ backgroundColor: C.backgroundElement, borderColor: C.accent, borderWidth: 1, borderRadius: 14, padding: 12, gap: 2 }}>
+                  <Texte type="label" couleur={C.accent}>
+                    PRÉVU DANS TES MENUS · {LIBELLES_MOMENT[prevu.moment].toUpperCase()}
+                  </Texte>
+                  <Texte type="gras">{prevu.nom}</Texte>
+                  <Texte type="petit">{prevu.kcal} kcal · voir la recette ›</Texte>
+                </Pressable>
+              )}
               {suggestionsDuMoment(new Date().getHours(), reste).map((s) => (
                 <Pressable key={s} onPress={() => envoyer(s)} style={{ backgroundColor: C.backgroundElement, borderColor: C.bordure, borderWidth: 1, borderRadius: 14, padding: 12 }}>
                   <Texte>{s}</Texte>
@@ -297,7 +377,7 @@ export default function CoachScreen() {
                   </Texte>
                 )}
                 {versProfil && (
-                  <Pressable onPress={() => router.navigate({ pathname: '/profil', params: { cle: '1' } })} style={{ alignSelf: 'flex-start', backgroundColor: C.accent, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
+                  <Pressable onPress={() => router.navigate({ pathname: '/profil', params: { haut: 'cle' } })} style={{ alignSelf: 'flex-start', backgroundColor: C.accent, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
                     <Texte type="gras" couleur={C.accentText}>
                       Aller au Profil pour ajouter la clé
                     </Texte>
@@ -319,7 +399,27 @@ export default function CoachScreen() {
                     />
                   );
                 })}
-                {!moi && !m.erreur && <CopierPartager texte={m.texte} />}
+                {m.retenu
+                  ?.filter((s) => coach?.souvenirs?.includes(s))
+                  .map((s) => (
+                    <View key={s} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10, paddingHorizontal: 6 }}>
+                      <Texte type="petit" couleur={C.accent}>
+                        🧠 Retenu : {s}
+                      </Texte>
+                      <Pressable accessibilityRole="button" accessibilityLabel={`Oublier ${s}`} hitSlop={10} onPress={() => modifierCoach((c) => ({ souvenirs: (c.souvenirs ?? []).filter((x) => x !== s) }))}>
+                        <Texte type="petit">Oublier</Texte>
+                      </Pressable>
+                    </View>
+                  ))}
+                {!moi && !m.erreur && (
+                  <CopierPartager
+                    texte={m.texte}
+                    gardee={!!coach?.gardees?.some((g) => g.id === m.id)}
+                    onGarder={() => modifierCoach((c) => ({ gardees: basculerGardee(c.gardees ?? [], { id: m.id, date: aujourdhui(), texte: m.texte }) }))}
+                    // Pas après un ajout au journal : le bouton « Annuler » de ce plat disparaîtrait.
+                    onAutre={m === dernier && !attente && !plats.some((_, i) => repas.some((x) => x.id === m.ajouts?.[i])) ? () => autreReponse(m) : undefined}
+                  />
+                )}
               </View>
             );
           })}
@@ -432,15 +532,16 @@ export default function CoachScreen() {
 
 const rond = (fond: string) => ({ width: 46, height: 46, borderRadius: 23, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: fond });
 
-/** Bouton compact en haut du coach (menus, restaurant). */
-function Outil({ icone, titre, couleur, onPress }: { icone: string; titre: string; couleur: string; onPress: () => void }) {
+/** Bouton compact en haut du coach (menus, courses, restaurant, réglages). */
+function Outil({ icone, titre, nom, onPress }: { icone: string; titre: string; nom: string; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={nom}
       onPress={onPress}
-      style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.backgroundElement, borderColor: couleur, borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 10, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 2, backgroundColor: C.backgroundElement, borderColor: C.bordure, borderWidth: 1, borderRadius: 14, paddingHorizontal: 4, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
       <Texte>{icone}</Texte>
-      <Texte type="gras" style={{ flex: 1, fontSize: 13 }}>
+      <Texte type="gras" style={{ fontSize: 12 }}>
         {titre}
       </Texte>
     </Pressable>

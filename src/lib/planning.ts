@@ -23,6 +23,10 @@ export interface RepasPlanifie {
   etapes: string[];
   /** Mots du régime / des allergies trouvés dans la recette (vide si tout va bien). */
   alertes?: string[];
+  /** Nombre de personnes prévu par les ingrédients (1 si absent). Les kcal restent celles d'une portion. */
+  personnes?: number;
+  /** Vrai si la recette est arrivée après la préparation (ses ingrédients s'ajoutent aux courses). */
+  remplace?: boolean;
 }
 
 export interface JourPlanifie {
@@ -45,7 +49,24 @@ export interface Planning {
   conseil: string;
   /** Repas notés comme mangés : « date:moment ». */
   manges: string[];
+  /** « date:moment » → identifiant du repas ajouté au journal, pour pouvoir annuler. */
+  notes?: Record<string, string>;
+  /** Articles cochés et articles ajoutés à la main dans la liste de courses (voir courses.ts). */
+  coches?: string[];
+  perso?: string[];
+  reglages?: ReglagesMenus;
 }
+
+export type Cuisine = 'normal' | 'rapide' | 'avance';
+
+export interface ReglagesMenus {
+  personnes: number;
+  /** « avance » : cuisiner deux fois par semaine et manger les restes. */
+  cuisine: Cuisine;
+  petitBudget: boolean;
+}
+
+export const REGLAGES_DEFAUT: ReglagesMenus = { personnes: 1, cuisine: 'normal', petitBudget: false };
 
 export interface ContextePlanning {
   prenom?: string;
@@ -55,6 +76,13 @@ export interface ContextePlanning {
   envies?: string;
   avecCollation: boolean;
   dates: string[]; // 7 dates YYYY-MM-DD
+  reglages?: ReglagesMenus;
+  /** Ce qu'il y a déjà dans le frigo et les placards. */
+  frigo?: string;
+  /** Noms de recettes préférées, à remettre dans la semaine. */
+  preferees?: string[];
+  /** Ce que le coach a retenu sur la personne. */
+  souvenirs?: string[];
 }
 
 // ---------- Dates ----------
@@ -96,16 +124,23 @@ export function momentsVoulus(avecCollation: boolean): MomentPlanning[] {
 }
 
 export function systemePlanning(c: ContextePlanning): string {
+  const { personnes, cuisine, petitBudget } = c.reglages ?? REGLAGES_DEFAUT;
+  const pour = personnes > 1 ? `${personnes} personnes` : 'une personne';
+  const rythme = {
+    normal: '- Recettes simples : 30 minutes maximum en semaine (un plat un peu plus long le week-end est possible).',
+    rapide: '- Recettes très rapides : 15 minutes maximum, tout compris, tous les jours.',
+    avance: '- Cuisine en avance : la personne ne cuisine que 2 fois dans la semaine (le premier jour et vers le milieu). Les déjeuners et dîners des autres jours sont des restes de ces plats, à réchauffer ou à assembler en 10 minutes. Dis dans les étapes quoi cuisiner en double et comment le conserver (3 jours maximum au frigo, sinon congélateur).',
+  }[cuisine];
   const moments = momentsVoulus(c.avecCollation).map((m) => LIBELLES_MOMENT[m].toLowerCase()).join(', ');
   return `Tu es le coach nutrition de l'appli Appli Minceur. Tu prépares à l'avance les menus de la semaine d'une personne qui veut perdre du poids sainement, en français, avec tutoiement.
 
 Règles strictes :
 - Chaque jour doit totaliser environ ${c.objectifKcal} kcal (entre ${Math.round(c.objectifKcal * 0.95)} et ${Math.round(c.objectifKcal * 1.05)} kcal), avec au moins ${c.proteinesG} g de protéines sur la journée.
 - Repas de chaque jour, dans cet ordre : ${moments}.${c.regime ? `\n- Régime / allergies : ${c.regime}. N'utilise JAMAIS un aliment, un ingrédient ou une sauce qui ne respecte pas ça, même en petite quantité ou en option.` : ''}
-- Cuisine française du quotidien, ingrédients faciles à trouver en supermarché, budget raisonnable. Varie les repas d'un jour à l'autre, et réutilise les mêmes ingrédients sur plusieurs jours pour limiter les courses et le gaspillage.
-- Recettes simples : 30 minutes maximum en semaine (un plat un peu plus long le week-end est possible).
-- Pour chaque repas : un nom court et appétissant, les kcal et macros d'UNE portion (valeurs réalistes, tables CIQUAL), le temps en minutes, les ingrédients avec leurs quantités pour une personne (ex. « 120 g de blanc de poulet »), et 2 à 5 étapes courtes.
-- Liste de courses pour toute la semaine, regroupée par rayon, avec les quantités totales.
+- Cuisine française du quotidien, ingrédients faciles à trouver en supermarché, ${petitBudget ? 'petit budget : œufs, légumes secs, conserves, surgelés, légumes de saison, peu de viande et de poisson chers' : 'budget raisonnable'}. Varie les repas d'un jour à l'autre, et réutilise les mêmes ingrédients sur plusieurs jours pour limiter les courses et le gaspillage.
+${rythme}
+- Pour chaque repas : un nom court et appétissant, les kcal et macros d'UNE portion (valeurs réalistes, tables CIQUAL), le temps en minutes, les ingrédients avec leurs quantités pour ${pour} (ex. « ${120 * personnes} g de blanc de poulet »)${personnes > 1 ? ', alors que les kcal et macros restent celles d’une seule portion' : ''}, et 2 à 5 étapes courtes.
+- Liste de courses pour toute la semaine et pour ${pour}, regroupée par rayon, avec les quantités totales.${c.frigo ? `\n- Déjà à la maison : ${c.frigo}. Utilise-le en priorité dans les premiers jours, et ne le mets pas dans la liste de courses (sauf s'il en manque).` : ''}${c.preferees?.length ? `\n- Ses recettes préférées : ${c.preferees.join(' ; ')}. Remets-en une ou deux dans la semaine si elles respectent les règles.` : ''}${c.souvenirs?.length ? `\n- Ce que tu sais de la personne : ${c.souvenirs.join(' ; ')}.` : ''}
 - Conseil : une phrase d'encouragement ou d'organisation (ex. préparer le riz pour 3 jours le dimanche).${c.prenom ? `\n- La personne s'appelle ${c.prenom}.` : ''}`;
 }
 
@@ -182,6 +217,7 @@ export function nettoyerRepas(brut: any, momentParDefaut?: MomentPlanning): Repa
     tempsMin: nombre(brut.tempsMin, 240),
     ingredients: textes(brut.ingredients, 20),
     etapes: textes(brut.etapes, 10),
+    ...(nombre(brut.personnes, 6) > 1 ? { personnes: nombre(brut.personnes, 6) } : {}),
   };
 }
 
@@ -260,7 +296,8 @@ const SYNONYMES: [RegExp, string[]][] = [
 
 /** Familles d'aliments à éviter, devinées depuis le texte libre « régime ou allergies ». */
 export function famillesInterdites(regime?: string): string[] {
-  const t = (regime ?? '').toLowerCase();
+  // « œ » n'est pas une lettre pour \b : sans ce remplacement, « allergie aux œufs » ne serait pas reconnu.
+  const t = (regime ?? '').toLowerCase().replace(/œ/g, 'oe');
   if (!t.trim()) return [];
   const res = new Set<string>();
   for (const [motif, familles] of SYNONYMES) if (motif.test(t)) familles.forEach((f) => res.add(f));
@@ -309,10 +346,3 @@ export function repasEnAlerte(jours: JourPlanifie[]): { jour: JourPlanifie; repa
 }
 
 export const cleMange = (date: string, moment: MomentPlanning) => `${date}:${moment}`;
-
-/** Texte simple de la liste de courses, pour la partager (WhatsApp, notes…). */
-export function texteCourses(p: Pick<Planning, 'courses' | 'jours'>): string {
-  const debut = p.jours[0]?.date;
-  const titre = debut ? `🛒 Courses de la semaine (à partir du ${nomJour(debut).toLowerCase()})` : '🛒 Courses de la semaine';
-  return [titre, ...p.courses.map((r) => `\n${r.rayon.toUpperCase()}\n${r.articles.map((a) => `- ${a}`).join('\n')}`)].join('\n');
-}

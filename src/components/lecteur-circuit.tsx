@@ -5,11 +5,13 @@ import { Alert, Modal, Platform, Pressable, ScrollView, View } from 'react-nativ
 
 import { AnimationExercice } from '@/components/animation-exercice';
 import { Anneau, Bouton, C, MiniBarre, Texte } from '@/components/ui';
+import { BoutonVoix, useAnnonce } from '@/components/voix-seance';
 import { animationExercice } from '@/lib/animations-exercices';
 import { dureeTotale, segmentAuTemps, type Segment } from '@/lib/circuits';
 import { useEcranAllume } from '@/lib/ecran-allume';
 import { consigneExercice, formatMinuteur } from '@/lib/exercices';
 import { preparerSignal, signaler } from '@/lib/signal';
+import { direEtape } from '@/lib/voix-texte';
 
 type Props = {
   titre: string;
@@ -99,6 +101,8 @@ export function LecteurCircuit({ titre, segments, onFermer, onFini, kcal, suite 
   const s = actuel ? segments[actuel.indice] : null;
   // Pendant le repos ou la préparation, on montre déjà l'exercice qui arrive.
   const ensuite = actuel ? segments.slice(actuel.indice + 1).find((x) => x.type === 'effort') : undefined;
+  // `indice` dans l'annonce : deux étapes de suite peuvent avoir le même nom.
+  useAnnonce(s ? direEtape(s, ensuite?.nom) : suite ? null : 'Séance terminée, bravo !', indice);
   const montre = s?.type === 'effort' ? s : ensuite;
   const animation = montre ? animationExercice(montre.nom) : null;
   const efforts = segments.filter((x) => x.type === 'effort');
@@ -121,6 +125,7 @@ export function LecteurCircuit({ titre, segments, onFermer, onFini, kcal, suite 
 
           {s && actuel ? (
             <>
+              <BoutonVoix />
               <MiniBarre libelle={`Reste ${formatMinuteur(total - position)}`} valeur={efforts.length - segments.slice(actuel.indice).filter((x) => x.type === 'effort').length + (s.type === 'effort' ? 1 : 0)} cible={efforts.length} unite="" couleur={C.cyan} plusEstMieux />
               <View style={{ alignItems: 'center', gap: 4 }}>
                 <Texte type="chiffre" style={{ textAlign: 'center' }}>

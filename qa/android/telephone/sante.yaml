@@ -1,0 +1,34 @@
+appId: com.appliminceur.app
+name: sante
+---
+- stopApp
+- launchApp
+- waitForAnimationToEnd
+- tapOn:
+    point: "90%,96%"
+- scrollUntilVisible:
+    element: "Envoyer vers Health Connect"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: 13-sante-avant
+- tapOn: "Envoyer vers Health Connect"
+- waitForAnimationToEnd
+- takeScreenshot: 13-sante-autorisation
+- tapOn:
+    text: "Get started"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 13-sante-choix
+# Maestro donne déjà toutes les autorisations au lancement : la liste ne s'affiche pas toujours.
+- runFlow:
+    when:
+      visible: "(?i)allow all"
+    commands:
+      - tapOn: "(?i)allow all"
+      - tapOn: "Allow"
+- waitForAnimationToEnd
+- takeScreenshot: 13-sante-apres
+- assertVisible:
+    text: "Envoyer vers Health Connect"
+    checked: true

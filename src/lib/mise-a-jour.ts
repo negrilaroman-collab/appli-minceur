@@ -1,9 +1,9 @@
 // Vérifie si une nouvelle version de l'APK est publiée sur GitHub (release "apk").
-const BASE = 'https://github.com/negrilaroman-collab/appli-minceur/releases/download/apk';
+const RELEASES = 'https://github.com/negrilaroman-collab/appli-minceur/releases/download';
+const BASE = `${RELEASES}/apk`;
 export const LIEN_APK = `${BASE}/appli-minceur.apk`;
-export const LIEN_VERSION = `${BASE}/version.json`;
-/** Empreinte du code natif de l'APK publié (même valeur que le « runtimeVersion » d'expo-updates). */
-export const LIEN_EMPREINTE = `${BASE}/fingerprint.txt`;
+/** APK de l'appli d'essai (release à part). */
+export const LIEN_APK_ESSAI = `${RELEASES}/apk-essai/minceur-essai.apk`;
 
 export interface VersionPubliee {
   versionCode: number;
@@ -32,14 +32,16 @@ export function majDisponible(installee: number | undefined, publiee: VersionPub
 }
 
 /** Récupère la version publiée (null si pas de réseau ou fichier absent). */
-export async function versionPubliee(fetchFn: typeof fetch = fetch): Promise<VersionPubliee | null> {
+export async function versionPubliee(fetchFn: typeof fetch = fetch, essai = false): Promise<VersionPubliee | null> {
+  const base = essai ? `${RELEASES}/apk-essai` : BASE;
   try {
-    const rep = await fetchFn(`${LIEN_VERSION}?t=${Date.now()}`, { cache: 'no-store' });
+    const rep = await fetchFn(`${base}/version.json?t=${Date.now()}`, { cache: 'no-store' });
     if (!rep.ok) return null;
     const v = lireVersion(await rep.json());
     if (!v) return null;
     try {
-      const e = await fetchFn(`${LIEN_EMPREINTE}?t=${Date.now()}`, { cache: 'no-store' });
+      // Empreinte du code natif de l'APK publié (même valeur que le « runtimeVersion » d'expo-updates).
+      const e = await fetchFn(`${base}/fingerprint.txt?t=${Date.now()}`, { cache: 'no-store' });
       const texte = e.ok ? (await e.text()).trim() : '';
       if (/^[0-9a-f]{20,}$/i.test(texte)) v.empreinte = texte;
     } catch {

@@ -1,0 +1,37 @@
+appId: com.appliminceur.app
+name: 09-rappels
+---
+# Active un rappel, accepte les notifications, puis vérifie qu'un rappel d'essai arrive et ouvre l'appli.
+- stopApp
+- launchApp:
+    permissions:
+      notifications: unset
+- waitForAnimationToEnd
+- tapOn:
+    point: "90%,96%"
+- scrollUntilVisible:
+    element: "Rappel : Noter le dîner"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: "Rappel : Noter le dîner"
+- tapOn:
+    text: "Allow|Autoriser"
+    optional: true
+- extendedWaitUntil:
+    visible: "20 h 30"
+    timeout: 10000
+- tapOn: "Plus tard : Noter le dîner"
+- extendedWaitUntil:
+    visible: "20 h 45"
+    timeout: 5000
+- takeScreenshot: 09-rappels
+- scrollUntilVisible:
+    element: "Envoyer un rappel d’essai"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Envoyer un rappel d’essai"
+- extendedWaitUntil:
+    visible: ".*Les rappels marchent.*"
+    timeout: 20000
+- takeScreenshot: 09-notification

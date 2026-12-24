@@ -1,0 +1,34 @@
+appId: com.appliminceur.app
+name: widgets
+---
+- stopApp
+- launchApp
+- waitForAnimationToEnd
+- tapOn:
+    point: "90%,96%"
+- scrollUntilVisible:
+    element: "Ma journée"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: 11-carte-telephone
+- tapOn: "Ma journée"
+- extendedWaitUntil:
+    visible: "(?i)add to home screen|add automatically|add"
+    timeout: 15000
+- takeScreenshot: 11-ajout-widget
+- tapOn: "(?i)add to home screen|add automatically|add"
+- tapOn: "Petit"
+- extendedWaitUntil:
+    visible: "(?i)add to home screen|add automatically|add"
+    timeout: 15000
+- tapOn: "(?i)add to home screen|add automatically|add"
+- pressKey: Home
+- waitForAnimationToEnd
+- takeScreenshot: 11-widgets
+# Le bouton du widget ouvre la bonne page de l'appli.
+- tapOn: "Scanner"
+- extendedWaitUntil:
+    visible: "REPAS|Repas"
+    timeout: 30000
+- takeScreenshot: 11-widget-scanner
