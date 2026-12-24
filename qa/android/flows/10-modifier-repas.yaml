@@ -5,7 +5,7 @@ name: 10-modifier-repas
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "Salut.*"
+    visible: "RESTANTES"
     timeout: 30000
 - waitForAnimationToEnd
 - tapOn:
@@ -13,7 +13,7 @@ name: 10-modifier-repas
 # Un appui trop tôt après le démarrage peut se perdre : on recommence si l'accueil est encore là.
 - runFlow:
     when:
-      visible: "Salut.*"
+      visible: "RESTANTES"
     commands:
       - tapOn:
           point: "30%,96%"

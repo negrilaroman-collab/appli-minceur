@@ -17,6 +17,8 @@ name: partage-photo
     centerElement: true
     timeout: 60000
 - tapOn: "Annuler"
-- extendedWaitUntil:
-    visible: "Photographie ton assiette"
-    timeout: 10000
+# La carte raccourcit : on remonte pour retrouver son titre.
+- scrollUntilVisible:
+    element: "Photographie ton assiette"
+    direction: UP
+    timeout: 30000
