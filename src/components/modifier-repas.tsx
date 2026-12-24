@@ -1,6 +1,6 @@
 // Fenêtre pour corriger un repas déjà noté (quantité, nom, kcal, macros, moment, jour) ou le copier.
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 
 import { QUANTITES } from '@/components/portion-repas';
 import { Bouton, C, Champ, Choix, Segments, Texte } from '@/components/ui';
@@ -148,7 +148,8 @@ function Formulaire({
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onFermer}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' }}>
+      {/* Sur Android aussi : sans ça, le clavier recouvre les champs et les boutons de la fenêtre. */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' }}>
         <Pressable style={{ flex: 1 }} onPress={onFermer} accessibilityLabel="Fermer" />
         <View style={{ backgroundColor: C.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderColor: C.bordure, borderWidth: 1, maxHeight: '90%' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 16 }}>
