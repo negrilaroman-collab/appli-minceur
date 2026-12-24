@@ -47,7 +47,7 @@ const momentRepas = (): Moment => {
 type Etape = { nom: 'saisie' } | { nom: 'attente' } | { nom: 'erreur'; message: string } | { nom: 'resultat'; conseil: ConseilRestaurant };
 
 export function ModeRestaurant({ visible, onFermer }: { visible: boolean; onFermer: () => void }) {
-  const { profil, repas, ajouterRepas } = useStore();
+  const { profil, repas, restos = [], ajouterRepas, noterResto } = useStore();
   const [etape, setEtape] = useState<Etape>({ nom: 'saisie' });
   const [lieu, setLieu] = useState('');
   const [carte, setCarte] = useState('');
@@ -84,6 +84,7 @@ export function ModeRestaurant({ visible, onFermer }: { visible: boolean; onFerm
       if (!cle) throw new ErreurAnalyse('Ajoute ta clé Gemini gratuite dans l’onglet Profil pour utiliser l’IA.');
       const conseil = await demanderConseilRestaurant(cle, demande, contexte);
       setEtape({ nom: 'resultat', conseil });
+      if (!LIEUX_RAPIDES.includes(lieu)) noterResto(lieu);
       scroll.current?.scrollTo({ y: 0, animated: false });
     } catch (e) {
       setEtape({ nom: 'erreur', message: e instanceof ErreurAnalyse ? e.message : 'Erreur inattendue, réessaie.' });
@@ -129,6 +130,21 @@ export function ModeRestaurant({ visible, onFermer }: { visible: boolean; onFerm
                     );
                   })}
                 </View>
+
+                {restos.length > 0 && (
+                  <View style={{ gap: 6 }}>
+                    <Texte type="label">TES DERNIERS RESTAURANTS</Texte>
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      {restos.map((l) => (
+                        <Pressable key={l} accessibilityRole="button" onPress={() => setLieu(l)} style={{ borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: C.orange, backgroundColor: lieu === l ? C.accent : C.backgroundElement }}>
+                          <Texte type="petit" couleur={lieu === l ? C.accentText : C.text}>
+                            {l}
+                          </Texte>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                )}
 
                 <Texte type="label">LA CARTE (FACULTATIF, MAIS PLUS PRÉCIS)</Texte>
                 <Texte type="petit">Prends la carte en photo (jusqu’à {MAX_PHOTOS_CARTE} pages) ou recopie quelques plats.</Texte>

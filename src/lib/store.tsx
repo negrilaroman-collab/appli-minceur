@@ -7,7 +7,8 @@ import { DONNEES_VIDES, type BilanEnregistre, type ChargeExo, type Donnees, type
 import type { CircuitPerso } from './circuits';
 import { ajouterPointCharge, type SeanceNotee } from './journal-sport';
 import { rappelsParDefaut, type CleRappel, type Rappel } from './rappels';
-import { basculerFavori, type RepasFavori } from './repas-rapides';
+import { garderProduit, type ProduitGarde } from './produit';
+import { basculerFavori, garderResto, type RepasFavori } from './repas-rapides';
 import { semaineRythme, type Semaine } from './training';
 import { ajouterMesure, type TourTaille } from './seance-guidee';
 
@@ -21,6 +22,8 @@ interface Store extends Donnees {
   /** Ajoute un repas et renvoie son identifiant (pour pouvoir annuler). */
   ajouterRepas: (r: Omit<Repas, 'id'>) => string;
   supprimerRepas: (id: string) => void;
+  /** Remet un repas supprimé, à l'identique. */
+  remettreRepas: (r: Repas) => void;
   modifierRepas: (id: string, changements: Partial<Omit<Repas, 'id'>>) => void;
   ajouterPesee: (p: Pesee) => void;
   supprimerPesee: (date: string) => void;
@@ -43,6 +46,8 @@ interface Store extends Donnees {
   definirEchauffement: (actif: boolean) => void;
   /** Ajoute un repas aux favoris, ou l'en retire. */
   basculerFavori: (r: RepasFavori) => void;
+  noterProduit: (g: ProduitGarde) => void;
+  noterResto: (lieu: string) => void;
   definirRappel: (cle: CleRappel, r: Rappel) => void;
   ajouterEau: (date: string, ml: number) => void;
   enregistrerPas: (pas: Record<string, number>) => void;
@@ -108,6 +113,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return id;
       },
       supprimerRepas: (id) => setDonnees((d) => ({ ...d, repas: d.repas.filter((r) => r.id !== id) })),
+      remettreRepas: (r) => setDonnees((d) => (d.repas.some((x) => x.id === r.id) ? d : { ...d, repas: [...d.repas, r] })),
       modifierRepas: (id, changements) =>
         setDonnees((d) => ({ ...d, repas: d.repas.map((r) => (r.id === id ? { ...r, ...changements } : r)) })),
       // Le poids du profil suit toujours la pesée la plus récente (une pesée notée pour hier ne l'écrase pas).
@@ -194,6 +200,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       supprimerCircuit: (id) => setDonnees((d) => ({ ...d, circuitsPerso: (d.circuitsPerso ?? []).filter((c) => c.id !== id) })),
       definirEchauffement: (actif) => setDonnees((d) => ({ ...d, sansEchauffement: !actif })),
       basculerFavori: (r) => setDonnees((d) => ({ ...d, favoris: basculerFavori(d.favoris ?? [], r) })),
+      noterProduit: (g) => setDonnees((d) => ({ ...d, produitsScannes: garderProduit(d.produitsScannes ?? [], g) })),
+      noterResto: (lieu) => setDonnees((d) => ({ ...d, restos: garderResto(d.restos ?? [], lieu) })),
       definirRappel: (cle, r) => setDonnees((d) => ({ ...d, rappels: { ...(d.rappels ?? rappelsParDefaut(d.profil?.joursSport)), [cle]: r } })),
     }),
     [donnees, pret],

@@ -4,10 +4,12 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 
-import { Bouton, C, Carte, Champ, Texte } from '@/components/ui';
+import { RechercheAliments } from '@/components/recherche-aliments';
+import { Bouton, C, Carte, Champ, Segments, Texte } from '@/components/ui';
+import { versEstime } from '@/lib/aliments';
 import { demarrerAnalyse, ErreurAnalyse, repondreQuestions, type Session } from '@/lib/ia';
 import { choisirImage } from '@/lib/photo';
-import { ajusterPortion, arrondirTotaux, doitPoserQuestions, totaux, type AnalysePhoto } from '@/lib/photo-logic';
+import { ajusterPortion, changerGrammes, arrondirTotaux, doitPoserQuestions, totaux, type AnalysePhoto } from '@/lib/photo-logic';
 
 type Etape =
   | { nom: 'repos' }
@@ -15,6 +17,13 @@ type Etape =
   | { nom: 'questions'; analyse: AnalysePhoto }
   | { nom: 'resultat'; analyse: AnalysePhoto }
   | { nom: 'erreur'; message: string };
+
+const PARTS = [
+  { valeur: '1', texte: 'Tout' },
+  { valeur: '0.75', texte: '3/4' },
+  { valeur: '0.5', texte: 'Moitié' },
+  { valeur: '0.25', texte: '1/4' },
+];
 
 export interface ResultatEstimation {
   nom: string;
@@ -32,6 +41,10 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
   const [tours, setTours] = useState(0);
   const [reponses, setReponses] = useState<Record<string, string>>({});
 
+  // Part mangée de l'assiette, et recherche d'un aliment que l'IA n'a pas vu.
+  const [part, setPart] = useState('1');
+  const [oubli, setOubli] = useState(false);
+
   // Dernier appel lancé, pour pouvoir réessayer sans reprendre la photo.
   const dernier = useRef<(() => Promise<void>) | null>(null);
 
@@ -42,6 +55,8 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
       const { analyse, session: s } = await appel();
       setSession(s);
       setReponses({});
+      setPart('1');
+      setOubli(false);
       setEtape(doitPoserQuestions(analyse, toursFaits) ? { nom: 'questions', analyse } : { nom: 'resultat', analyse });
     } catch (e) {
       setEtape({ nom: 'erreur', message: e instanceof ErreurAnalyse ? e.message : 'Erreur inattendue, réessaie.' });
@@ -83,14 +98,16 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
   const majAliments = (analyse: AnalysePhoto, aliments: AnalysePhoto['aliments']) =>
     setEtape({ nom: 'resultat', analyse: { ...analyse, aliments } });
 
+  const totauxPart = (aliments: AnalysePhoto['aliments']) => arrondirTotaux(totaux(aliments, etape.nom === 'resultat' ? Number(part) : 1));
+
   const Total = ({ analyse }: { analyse: AnalysePhoto }) => {
-    const t = arrondirTotaux(totaux(analyse.aliments));
+    const t = totauxPart(analyse.aliments);
     return (
       <View style={{ alignItems: 'center', gap: 2 }}>
         <Texte type="grosChiffre" couleur={C.accent}>
           {t.kcal}
         </Texte>
-        <Texte type="label">KCAL · ENTRE {t.kcalMin} ET {t.kcalMax}</Texte>
+        <Texte type="label">{t.kcalMax > t.kcalMin ? `KCAL · ENTRE ${t.kcalMin} ET ${t.kcalMax}` : 'KCAL'}</Texte>
         <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>
           <Texte type="petit" couleur={C.orange}>P {t.proteinesG} g</Texte>
           <Texte type="petit" couleur={C.cyan}>G {t.glucidesG} g</Texte>
@@ -196,22 +213,51 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
                   <View style={{ flex: 1 }}>
                     <Texte type="gras">{a.nom}</Texte>
                     <Texte type="petit">
-                      {a.grammes} g · {Math.round((a.grammes * a.kcal100g) / 100)} kcal · {a.cuisson}
+                      {Math.round((a.grammes * a.kcal100g) / 100)} kcal · {a.cuisson}
                     </Texte>
                   </View>
+                  <Champ
+                    accessibilityLabel={`Grammes de ${a.nom}`}
+                    keyboardType="number-pad"
+                    value={a.grammes ? String(a.grammes) : ''}
+                    onChangeText={(t) => majAliments(etape.analyse, etape.analyse.aliments.map((x, j) => (j === i ? changerGrammes(x, Number(t.replace(/\D/g, ''))) : x)))}
+                    style={{ width: 58, paddingHorizontal: 6, paddingVertical: 7, textAlign: 'center' }}
+                  />
+                  <Texte type="petit">g</Texte>
                   {(['−', '+'] as const).map((s) => (
                     <Pressable
                       key={s}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${s === '+' ? 'Plus' : 'Moins'} de ${a.nom}`}
                       onPress={() => majAliments(etape.analyse, etape.analyse.aliments.map((x, j) => (j === i ? ajusterPortion(x, s === '+' ? 1.1 : 0.9) : x)))}
-                      style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: C.backgroundSelected }}>
+                      style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.backgroundSelected }}>
                       <Texte type="gras">{s}</Texte>
                     </Pressable>
                   ))}
-                  <Pressable onPress={() => majAliments(etape.analyse, etape.analyse.aliments.filter((_, j) => j !== i))} hitSlop={8}>
+                  <Pressable onPress={() => majAliments(etape.analyse, etape.analyse.aliments.filter((_, j) => j !== i))} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Retirer ${a.nom}`}>
                     <Texte couleur={C.danger}>✕</Texte>
                   </Pressable>
                 </View>
               ))}
+              {oubli ? (
+                <View style={{ gap: 8 }}>
+                  <RechercheAliments
+                    onChoisir={(a) => {
+                      majAliments(etape.analyse, [...etape.analyse.aliments, versEstime(a)]);
+                      setOubli(false);
+                    }}
+                  />
+                  <Bouton titre="Fermer la recherche" secondaire onPress={() => setOubli(false)} />
+                </View>
+              ) : (
+                <Pressable accessibilityRole="button" onPress={() => setOubli(true)} hitSlop={8} style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
+                  <Texte type="gras" couleur={C.accent} style={{ fontSize: 14 }}>
+                    + Un aliment oublié (sauce, pain, huile…)
+                  </Texte>
+                </Pressable>
+              )}
+              <Texte type="label">J’EN AI MANGÉ</Texte>
+              <Segments valeur={part} onChange={setPart} options={PARTS} />
               {etape.analyse.remarque ? (
                 <Texte type="petit" couleur={C.orange}>
                   {etape.analyse.remarque}
@@ -219,8 +265,9 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
               ) : null}
               <Bouton
                 titre="Ajouter au journal"
+                desactive={totauxPart(etape.analyse.aliments).kcal === 0}
                 onPress={() => {
-                  const t = arrondirTotaux(totaux(etape.analyse.aliments));
+                  const t = totauxPart(etape.analyse.aliments);
                   onValider({
                     nom: etape.analyse.aliments.map((a) => a.nom).join(', '),
                     kcal: t.kcal,

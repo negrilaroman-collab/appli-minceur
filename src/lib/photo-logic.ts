@@ -43,8 +43,9 @@ export const MAX_QUESTIONS = 3;
 
 const r = (x: number) => Math.round(x);
 
-export function totaux(aliments: AlimentEstime[]): Totaux {
-  return aliments.reduce<Totaux>(
+/** `part` : fraction de l'assiette vraiment mangée (0,5 = la moitié). */
+export function totaux(aliments: AlimentEstime[], part = 1): Totaux {
+  return aliments.map((a) => ({ ...a, grammes: a.grammes * part, grammesMin: a.grammesMin * part, grammesMax: a.grammesMax * part })).reduce<Totaux>(
     (t, a) => ({
       kcal: t.kcal + (a.grammes * a.kcal100g) / 100,
       kcalMin: t.kcalMin + (a.grammesMin * a.kcal100g) / 100,
@@ -109,6 +110,12 @@ export function nettoyerAnalyse(a: AnalysePhoto): AnalysePhoto {
 /** Change la portion d'un aliment (facteur 0,9 = -10 %) en gardant la fourchette proportionnelle. */
 export function ajusterPortion(a: AlimentEstime, facteur: number): AlimentEstime {
   const grammes = Math.max(5, Math.round(a.grammes * facteur));
-  const k = grammes / a.grammes;
+  const k = grammes / (a.grammes || grammes);
   return { ...a, grammes, grammesMin: Math.round(a.grammesMin * k), grammesMax: Math.round(a.grammesMax * k) };
+}
+
+/** Poids tapé à la main : on le croit, la fourchette se réduit à ce poids. */
+export function changerGrammes(a: AlimentEstime, grammes: number): AlimentEstime {
+  const g = Math.min(Math.max(0, Math.round(grammes) || 0), 3000);
+  return { ...a, grammes: g, grammesMin: g, grammesMax: g };
 }

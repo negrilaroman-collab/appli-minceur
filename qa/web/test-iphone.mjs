@@ -258,7 +258,7 @@ const tests = {
     await vu('✓ 3 repas copiés').waitFor();
     // Refaire un favori.
     await page.getByRole('button', { name: 'Refaire Pâtes bolognaise' }).click();
-    await dialogue.getByRole('button', { name: 'Ajouter' }).click();
+    await vu('Ajouter 650 kcal').click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.length === 7);
     const d = await donnees();
     const jour = await page.evaluate(() => new Date().toLocaleDateString('sv-SE'));
@@ -431,15 +431,174 @@ const tests = {
     await vu('SPORT · SEMAINE 2/12').waitFor();
     return { ctx, erreurs };
   },
-  async 'Repas : suppression avec confirmation'() {
-    const { ctx, page, erreurs, dialogue, photo } = await iphone();
+  async 'Repas : suppression annulable, puis gardée'() {
+    const { ctx, page, erreurs, photo } = await iphone();
     await page.goto(`${URL_APPLI}repas`);
     await page.getByText('Poulet riz').last().click();
     await page.getByText('Supprimer ce repas', { exact: true }).click();
-    await dialogue.waitFor();
+    await page.getByText('Supprimé : Poulet riz').waitFor();
+    await page.waitForTimeout(400);
     await photo('05-supprimer');
-    await dialogue.getByRole('button', { name: 'Supprimer' }).click();
+    const ids = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.map((r) => r.id));
+    assert.deepEqual(await ids(), []);
+    await page.getByLabel('Annuler la dernière action').click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.length === 1);
+    assert.deepEqual(await ids(), ['r1']);
+    await page.getByText('Poulet riz').last().click();
+    await page.getByText('Supprimer ce repas', { exact: true }).click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.length === 0);
+    return { ctx, erreurs };
+  },
+  async 'Repas : aliments sans IA, portions, copie, étiquette, boissons, jours passés'() {
+    const { ctx, page, erreurs, photo } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const repas = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.map((r) => [r.nom, r.moment, r.kcal]).slice(1));
+    const pasDeDebordement = async (ou) => {
+      const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      assert.ok(large <= 0, `${ou} déborde de ${large} px`);
+    };
+    await page.goto(`${URL_APPLI}repas`);
+    await vu('Dîner', { exact: true }).click();
+    await vu(/vise environ/).waitFor();
+    await page.waitForTimeout(400);
+    await photo('24-repas-budget');
+    // Assiette : recherche, quantité par unité, puis en grammes.
+    await vu('Aliments', { exact: true }).click();
+    await page.getByLabel('Chercher un aliment').fill('riz');
+    await page.getByLabel('Ajouter Riz blanc cuit').click();
+    await page.getByLabel('Chercher un aliment').fill('œufs');
+    await page.getByLabel('Ajouter Œuf (dur ou au plat)').click();
+    await page.getByLabel('Plus de Œuf (dur ou au plat)').click();
+    await page.getByLabel('Plus de Œuf (dur ou au plat)').click();
+    await vu(/2 × œuf/).waitFor();
+    await page.getByLabel('Grammes de Riz blanc cuit').fill('200');
+    await page.getByLabel('Chercher un aliment').fill('poulet');
+    await page.getByLabel('Refaire Poulet riz').last().waitFor();
+    await pasDeDebordement('Aliments');
+    await photo('25-aliments');
+    await vu('Ajouter 435 kcal').click();
+    await vu(/^✓ Ajouté : Riz blanc cuit 200 g/).waitFor();
+    // Refaire un repas en demi-portion.
+    await page.getByRole('button', { name: 'Refaire Poulet riz' }).first().click();
+    await vu('Moitié', { exact: true }).click();
+    await page.waitForTimeout(400);
+    await photo('26-portion');
+    await vu('Ajouter 310 kcal').click();
+    // Copier un repas noté vers un autre moment.
+    await page.getByText('Poulet riz (×0,5)', { exact: true }).last().click();
+    await page.waitForTimeout(400);
+    await photo('27-modifier');
+    await vu('Ajouter une copie').click();
+    // Étiquette pour 100 g, kcal calculées avec les macros.
+    await vu('Manuel', { exact: true }).click();
+    await vu('Étiquette (100 g)').click();
+    await page.getByPlaceholder('Poulet riz brocolis').fill('Granola');
+    await page.getByPlaceholder('80', { exact: true }).fill('50');
+    const champs = page.locator('input:visible');
+    const total = await champs.count();
+    for (const [i, v] of [[3, '10'], [2, '60'], [1, '20']]) await champs.nth(total - i).fill(v);
+    await vu('Kcal calculées avec les macros : 460 pour 100 g').waitFor();
+    await photo('28-etiquette');
+    await vu('Ajouter 230 kcal').click();
+    // Boissons.
+    await vu('Boisson', { exact: true }).click();
+    await vu(/^Bière/).click();
+    await vu('2', { exact: true }).last().click();
+    await vu('Ajouter 210 kcal').click();
+    await vu(/^✓ Ajouté : Bière/).waitFor();
+    await page.waitForTimeout(400);
+    await photo('29-boissons');
+    await pasDeDebordement('Boissons');
+    assert.deepEqual(await repas(), [
+      ['Riz blanc cuit 200 g, Œuf (dur ou au plat) 110 g', 'diner', 435],
+      ['Poulet riz (×0,5)', 'diner', 310],
+      ['Poulet riz (×0,5)', 'diner', 310],
+      ['Granola · 50 g', 'diner', 230],
+      ['Bière (demi 25 cl) (×2)', 'boisson', 210],
+    ]);
+    // Huit jours en arrière : la semaine affichée suit, et on revient d'un jour avec ›.
+    for (let i = 0; i < 8; i++) await page.getByLabel('Jour précédent').click();
+    const jour = await page.evaluate(() => new Date(Date.now() - 8 * 864e5).toLocaleDateString('sv-SE'));
+    await page.getByLabel(`Voir les repas du ${jour}`).waitFor();
+    await page.getByLabel('Jour suivant').click();
+    await vu('Revenir à aujourd’hui').click();
+    return { ctx, erreurs };
+  },
+  async 'Photo d’un repas : part mangée, grammes, aliment oublié ; restaurant retenu'() {
+    const { ctx, page, erreurs, photo } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    const plat = { nom: 'Pâtes', grammes: 200, grammesMin: 190, grammesMax: 210, cuisson: 'cuites', kcal100g: 140, proteines100g: 5, lipides100g: 1, glucides100g: 27, confiance: 0.9 };
+    await page.goto(`${URL_APPLI}profil`);
+    await page.getByPlaceholder('AIza...').fill('AIzaFAUSSE-CLE-DE-TEST');
+    await page.getByText('3. Tester et enregistrer', { exact: true }).click();
+    await page.getByText('Clé valide et enregistrée').waitFor();
+    let texte = JSON.stringify({ aliments: [plat], questions: [], remarque: '' });
+    await ctx.route(/generativelanguage\.googleapis\.com/, (route) =>
+      route.request().method() === 'OPTIONS'
+        ? route.fulfill({ status: 200, headers: cors })
+        : route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: texte }] }, finishReason: 'STOP' }] }) }));
+    await page.goto(`${URL_APPLI}repas`);
+    await choisirPhoto(page, () => vu('Galerie', { exact: true }).click(), await grandePhoto(page));
+    await page.getByLabel('Grammes de Pâtes').fill('');
+    await page.getByLabel('Grammes de Pâtes').fill('300');
+    await vu(/Un aliment oublié/).click();
+    await page.getByLabel('Chercher un aliment').fill('parmesan');
+    await page.getByLabel('Ajouter Parmesan').click();
+    await vu('Moitié', { exact: true }).click();
+    await vu('226', { exact: true }).waitFor(); // (300 × 1,4 + 8 × 4) / 2
+    const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(large <= 0, `Estimation déborde de ${large} px`);
+    await vu('Moitié', { exact: true }).scrollIntoViewIfNeeded();
+    await photo('30-photo-part');
+    await vu('Ajouter au journal').click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.at(-1).kcal === 226);
+    // Restaurant : le nom tapé est proposé la fois suivante.
+    texte = JSON.stringify({ resume: 'Prends la salade.', plats: [{ nom: 'Salade', categorie: 'conseille', kcal: 400, kcalMin: 350, kcalMax: 450, proteinesG: 30, glucidesG: 10, lipidesG: 20, pourquoi: '', astuce: '' }] });
+    await vu(/^Au restaurant/).click();
+    await page.getByPlaceholder(/Chez Paulette/).fill('Chez Mario');
+    await vu('Conseille-moi').click();
+    await vu('Prends la salade.').waitFor();
+    await vu('Autre restaurant').click();
+    await vu('TES DERNIERS RESTAURANTS').waitFor();
+    await vu('Chez Mario').click();
+    assert.equal(await page.getByPlaceholder(/Chez Paulette/).inputValue(), 'Chez Mario');
+    await page.waitForTimeout(400);
+    await photo('31-restaurants');
+    return { ctx, erreurs };
+  },
+  async 'Scanner : allergies du profil, produit gardé, utilisable sans réseau'() {
+    const { ctx, page, erreurs, photo } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const adresse = /openfoodfacts\.org\/api/;
+    await ctx.route(adresse, (route) =>
+      route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify({ status: 1, product: { product_name_fr: 'Nutella', brands: 'Ferrero', nutriments: { 'energy-kcal_100g': 539, proteins_100g: 6.3, carbohydrates_100g: 57.5, fat_100g: 30.9 }, nutriscore_grade: 'e', nova_group: 4, additives_tags: ['en:e322'], allergens_tags: ['en:milk', 'en:nuts', 'en:soybeans'], ingredients_text_fr: 'Sucre, huile de palme, noisettes, lait écrémé en poudre', serving_quantity: 15, serving_size: '15 g' } }) }));
+    await page.goto(URL_APPLI);
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      d.profil.regime = 'Allergie aux noisettes et aux œufs';
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.goto(`${URL_APPLI}repas?mode=scan&t=1`);
+    await page.getByPlaceholder('3017620422003').fill('3017620422003');
+    await vu('OK', { exact: true }).click();
+    await vu(/Contient : fruits à coque/).waitFor();
+    await vu('Pas trouvé dans la fiche : œuf').waitFor();
+    await vu(/Contient :/).scrollIntoViewIfNeeded();
+    await photo('32-allergies');
+    await vu(/^2 portions/).click();
+    await vu(/^Il te restera/).waitFor();
+    await vu('Ajouter au repas').click();
+    // Relance sans réseau : la fiche gardée s'ouvre avec la dernière quantité.
+    await ctx.unroute(adresse);
+    await ctx.route(adresse, (route) => route.abort());
+    await page.reload();
+    await page.getByLabel('Revoir Nutella').waitFor();
+    await page.getByLabel('Revoir Nutella').scrollIntoViewIfNeeded();
+    await photo('33-deja-scannes');
+    await page.getByPlaceholder('3017620422003').fill('3017620422003');
+    await vu('OK', { exact: true }).click();
+    await vu('KCAL POUR 30 G').waitFor();
     return { ctx, erreurs };
   },
   async 'Clé Gemini gardée, coach avec photo de 24 Mpx'() {
