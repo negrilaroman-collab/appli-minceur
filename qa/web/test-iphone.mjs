@@ -431,6 +431,47 @@ const tests = {
     await vu('SPORT · SEMAINE 2/12').waitFor();
     return { ctx, erreurs };
   },
+  async 'Sport : gêne, repos, exercice passé, séance reprise'() {
+    const { ctx, page, photo, erreurs, onglet, dialogue } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const donnees = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
+    await page.goto(URL_APPLI);
+    await onglet('Sport');
+    await vu('Squat au poids du corps').waitFor();
+    await vu('J’ai mal quelque part').click();
+    await vu('Genoux', { exact: true }).click();
+    await page.getByText('Squat au poids du corps').filter({ visible: true }).waitFor({ state: 'detached' });
+    await vu(/· adapté$/).waitFor();
+    await vu('Long', { exact: true }).click();
+    await vu('repos 90 s · adapté').waitFor();
+    await photo('24-sport-gene');
+    await vu(/^Échauffement guidé avant/).click();
+    await vu('▶ Démarrer la séance guidée').click();
+    await vu('Série faite ✓').click();
+    await vu('Passer le repos').click();
+    await vu('Passer cet exercice ›').click();
+    await photo('25-sport-passer');
+    await vu('Série faite ✓').click();
+    // Appli fermée en pleine séance.
+    await page.reload();
+    await vu(/tu en étais à la série 4 sur/).waitFor();
+    await photo('26-sport-reprendre');
+    await vu('Reprendre ma séance').click();
+    await vu('2/2').waitFor();
+    for (;;) {
+      const passer = page.getByText(/^(Passer cet exercice|Terminer sans)/);
+      const texte = await passer.innerText();
+      await passer.click();
+      if (texte.startsWith('Terminer')) break;
+    }
+    await vu('Séance terminée !').waitFor();
+    await vu('Fermer', { exact: true }).click();
+    await page.waitForTimeout(300);
+    assert.equal(await page.getByText('Reprendre ma séance').count(), 0);
+    const d = await donnees();
+    assert.deepEqual([d.genes, d.reposSport, d.seancesFaites.length], [['genoux'], 'long', 1]);
+    return { ctx, erreurs };
+  },
   async 'Repas : suppression annulable, puis gardée'() {
     const { ctx, page, erreurs, photo } = await iphone();
     await page.goto(`${URL_APPLI}repas`);
@@ -461,7 +502,7 @@ const tests = {
     await vu('Dîner', { exact: true }).click();
     await vu(/vise environ/).waitFor();
     await page.waitForTimeout(400);
-    await photo('24-repas-budget');
+    await photo('repas-01-repas-budget');
     // Assiette : recherche, quantité par unité, puis en grammes.
     await vu('Aliments', { exact: true }).click();
     await page.getByLabel('Chercher un aliment').fill('riz');
@@ -475,19 +516,19 @@ const tests = {
     await page.getByLabel('Chercher un aliment').fill('poulet');
     await page.getByLabel('Refaire Poulet riz').last().waitFor();
     await pasDeDebordement('Aliments');
-    await photo('25-aliments');
+    await photo('repas-02-aliments');
     await vu('Ajouter 435 kcal').click();
     await vu(/^✓ Ajouté : Riz blanc cuit 200 g/).waitFor();
     // Refaire un repas en demi-portion.
     await page.getByRole('button', { name: 'Refaire Poulet riz' }).first().click();
     await vu('Moitié', { exact: true }).click();
     await page.waitForTimeout(400);
-    await photo('26-portion');
+    await photo('repas-03-portion');
     await vu('Ajouter 310 kcal').click();
     // Copier un repas noté vers un autre moment.
     await page.getByText('Poulet riz (×0,5)', { exact: true }).last().click();
     await page.waitForTimeout(400);
-    await photo('27-modifier');
+    await photo('repas-04-modifier');
     await vu('Ajouter une copie').click();
     // Étiquette pour 100 g, kcal calculées avec les macros.
     await vu('Manuel', { exact: true }).click();
@@ -498,7 +539,7 @@ const tests = {
     const total = await champs.count();
     for (const [i, v] of [[3, '10'], [2, '60'], [1, '20']]) await champs.nth(total - i).fill(v);
     await vu('Kcal calculées avec les macros : 460 pour 100 g').waitFor();
-    await photo('28-etiquette');
+    await photo('repas-05-etiquette');
     await vu('Ajouter 230 kcal').click();
     // Boissons.
     await vu('Boisson', { exact: true }).click();
@@ -507,7 +548,7 @@ const tests = {
     await vu('Ajouter 210 kcal').click();
     await vu(/^✓ Ajouté : Bière/).waitFor();
     await page.waitForTimeout(400);
-    await photo('29-boissons');
+    await photo('repas-06-boissons');
     await pasDeDebordement('Boissons');
     assert.deepEqual(await repas(), [
       ['Riz blanc cuit 200 g, Œuf (dur ou au plat) 110 g', 'diner', 435],
@@ -550,7 +591,7 @@ const tests = {
     const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(large <= 0, `Estimation déborde de ${large} px`);
     await vu('Moitié', { exact: true }).scrollIntoViewIfNeeded();
-    await photo('30-photo-part');
+    await photo('repas-07-photo-part');
     await vu('Ajouter au journal').click();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.at(-1).kcal === 226);
     // Restaurant : le nom tapé est proposé la fois suivante.
@@ -564,7 +605,7 @@ const tests = {
     await vu('Chez Mario').click();
     assert.equal(await page.getByPlaceholder(/Chez Paulette/).inputValue(), 'Chez Mario');
     await page.waitForTimeout(400);
-    await photo('31-restaurants');
+    await photo('repas-08-restaurants');
     return { ctx, erreurs };
   },
   async 'Scanner : allergies du profil, produit gardé, utilisable sans réseau'() {
@@ -585,7 +626,7 @@ const tests = {
     await vu(/Contient : fruits à coque/).waitFor();
     await vu('Pas trouvé dans la fiche : œuf').waitFor();
     await vu(/Contient :/).scrollIntoViewIfNeeded();
-    await photo('32-allergies');
+    await photo('repas-09-allergies');
     await vu(/^2 portions/).click();
     await vu(/^Il te restera/).waitFor();
     await vu('Ajouter au repas').click();
@@ -595,7 +636,7 @@ const tests = {
     await page.reload();
     await page.getByLabel('Revoir Nutella').waitFor();
     await page.getByLabel('Revoir Nutella').scrollIntoViewIfNeeded();
-    await photo('33-deja-scannes');
+    await photo('repas-10-deja-scannes');
     await page.getByPlaceholder('3017620422003').fill('3017620422003');
     await vu('OK', { exact: true }).click();
     await vu('KCAL POUR 30 G').waitFor();

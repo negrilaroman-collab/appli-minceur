@@ -6,10 +6,11 @@ import { fusionnerCode, type CodeDefi } from './defi';
 import { DONNEES_VIDES, type BilanEnregistre, type ChargeExo, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
 import type { CircuitPerso } from './circuits';
 import { ajouterPointCharge, type SeanceNotee } from './journal-sport';
+import type { Gene } from './genes';
 import { rappelsParDefaut, type CleRappel, type Rappel } from './rappels';
 import { garderProduit, type ProduitGarde } from './produit';
 import { basculerFavori, garderResto, type RepasFavori } from './repas-rapides';
-import { semaineRythme, type Semaine } from './training';
+import { semaineRythme, type ReglageRepos, type Semaine } from './training';
 import { ajouterMesure, type TourTaille } from './seance-guidee';
 
 export type { BilanEnregistre, ChargeExo, Donnees, Pesee, ProfilComplet, Repas } from './donnees';
@@ -44,6 +45,9 @@ interface Store extends Donnees {
   enregistrerCircuit: (c: Omit<CircuitPerso, 'id'>) => void;
   supprimerCircuit: (id: string) => void;
   definirEchauffement: (actif: boolean) => void;
+  /** Ajoute ou retire une zone qui fait mal. */
+  basculerGene: (g: Gene) => void;
+  definirRepos: (r: ReglageRepos) => void;
   /** Ajoute un repas aux favoris, ou l'en retire. */
   basculerFavori: (r: RepasFavori) => void;
   noterProduit: (g: ProduitGarde) => void;
@@ -199,6 +203,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       supprimerCircuit: (id) => setDonnees((d) => ({ ...d, circuitsPerso: (d.circuitsPerso ?? []).filter((c) => c.id !== id) })),
       definirEchauffement: (actif) => setDonnees((d) => ({ ...d, sansEchauffement: !actif })),
+      basculerGene: (g) => setDonnees((d) => ({ ...d, genes: d.genes?.includes(g) ? d.genes.filter((x) => x !== g) : [...(d.genes ?? []), g] })),
+      definirRepos: (reposSport) => setDonnees((d) => ({ ...d, reposSport })),
       basculerFavori: (r) => setDonnees((d) => ({ ...d, favoris: basculerFavori(d.favoris ?? [], r) })),
       noterProduit: (g) => setDonnees((d) => ({ ...d, produitsScannes: garderProduit(d.produitsScannes ?? [], g) })),
       noterResto: (lieu) => setDonnees((d) => ({ ...d, restos: garderResto(d.restos ?? [], lieu) })),

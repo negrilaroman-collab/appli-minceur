@@ -12,7 +12,10 @@ import { problemePoids } from './profil.ts';
 import { decalerHeure, joursSportConseilles, libelleHeure, lireRappels, prochainsRappels, rappelsParDefaut } from './rappels.ts';
 import { basculerFavori, copierRepas, repasRecents } from './repas-rapides.ts';
 import { creerSauvegarde, lireSauvegarde } from './sauvegarde.ts';
-import { genererProgramme } from './training.ts';
+import { avecRepos, genererProgramme } from './training.ts';
+import { CATALOGUE } from './catalogue.ts';
+import { ESSAIS, texteAvis, VALIDATIONS_MINIMUM } from './essais.ts';
+import { aEviter, EXERCICES_SENSIBLES, GENES } from './genes.ts';
 import { VERSION, VERSIONS } from './versions.ts';
 
 const repas = (id: string, date: string, nom: string, moment: Repas['moment'] = 'dejeuner'): Repas => ({ id, date, moment, nom, kcal: 500, proteinesG: 30, lipidesG: 10, glucidesG: 50 });
@@ -108,4 +111,40 @@ test('version : même numéro dans l’appli et dans app.config.js', () => {
   const config = createRequire(import.meta.url)('../../app.config.js')({ config: { android: {} } });
   assert.ok(config.version.startsWith(`${VERSION}.`));
   assert.ok(VERSIONS.every((v) => v.nouveautes.length > 0));
+});
+
+test('gênes : exercices sensibles remplacés, jamais de séance vide ni de doublon', () => {
+  const toutes = GENES.map((g) => g.valeur);
+  for (const liste of Object.values(EXERCICES_SENSIBLES)) assert.ok(liste.every((n) => n in CATALOGUE), 'nom inconnu du catalogue');
+  const vides: string[] = [];
+  for (const lieu of ['maison', 'halteres', 'salle'] as const) {
+    for (let masque = 1; masque < 2 ** toutes.length; masque++) {
+      const genes = toutes.filter((_, i) => masque & (1 << i));
+      for (const s of genererProgramme({ niveau: 'intermediaire', lieu, joursParSemaine: 4, genes })) {
+        for (const seance of s.seances.filter((x) => !x.planCardio)) {
+          const noms = seance.exercices.map((e) => e.nom);
+          assert.ok(noms.every((n) => !aEviter(n, genes)));
+          assert.equal(new Set(noms).size, noms.length);
+          if (!noms.length) vides.push(`${lieu} ${genes}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(vides, []);
+  // Un choix fait à la main garde sa clé d'origine.
+  const choix = genererProgramme({ niveau: 'debutant', lieu: 'maison', joursParSemaine: 3, genes: ['genoux'] })[0].seances[0].exercices[0];
+  assert.deepEqual([choix.original, choix.adapte], ['Squat au poids du corps', true]);
+});
+
+test('repos réglable', () => {
+  const s = genererProgramme({ niveau: 'debutant', lieu: 'maison', joursParSemaine: 3 })[0].seances[0];
+  assert.deepEqual((['court', 'normal', 'long'] as const).map((r) => avecRepos(s, r).exercices[0].reposS), [40, 60, 90]);
+});
+
+test('avis de l’appli d’essai', () => {
+  assert.ok(ESSAIS.length >= VALIDATIONS_MINIMUM);
+  assert.equal(new Set(ESSAIS.map((e) => e.id)).size, ESSAIS.length);
+  const t = texteAvis({ favoris: 'oui', copie: 'non', ancien: 'oui' }, '1.1');
+  assert.match(t, /Validé \(1\) :\n- Repas favoris/);
+  assert.match(t, /À revoir \(1\) :\n- Copier/);
 });
