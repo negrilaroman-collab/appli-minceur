@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="48.033" timestamp="2026-12-24T04:37:06">
+    <testcase id="widgets" name="widgets" classname="widgets" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/telephone/widgets.yaml" time="48.021" timestamp="2026-12-24T04:37:06" status="SUCCESS"/>
+  </testsuite>
+</testsuites>
