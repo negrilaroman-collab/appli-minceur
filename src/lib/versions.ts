@@ -10,6 +10,11 @@ export const VERSIONS: VersionAppli[] = [
     numero: '1.1',
     nouveautes: [
       '🔔 Rappels pour noter tes repas, faire ta séance et te peser (Android, dans Profil)',
+      '🧩 Widgets : tes kcal restantes sur l’écran d’accueil (Android, dans Profil)',
+      '📤 Partage une photo de ta galerie vers l’appli pour l’estimer (Android)',
+      '🔊 Une voix annonce les exercices et les repos pendant tes séances',
+      '📄 Bilan des 30 derniers jours en PDF, dans « Mon suivi » (Android)',
+      '🔒 Verrou par empreinte, et envoi vers Health Connect (Android, dans Profil)',
       '💬 Le coach connaît maintenant ta semaine de sport, tes dernières séances et tes records',
       '⭐ Repas favoris, et copie des repas de la veille en deux gestes',
       '🍚 Aliments courants sans IA, budget conseillé pour chaque repas, portions en un geste',

@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { PortionRepas } from '@/components/portion-repas';
 import { Barre, C, Carte, MiniBarre, Texte } from '@/components/ui';
 import type { RepasFavori } from '@/lib/repas-rapides';
+import { objectifEauMl } from '@/lib/eau';
 import { useStore } from '@/lib/store';
 
 export const BOISSONS: { nom: string; kcal: number; glucidesG: number; lipidesG: number; proteinesG: number }[] = [
@@ -26,11 +27,6 @@ export const BOISSONS: { nom: string; kcal: number; glucidesG: number; lipidesG:
 
 const VERRE_ML = 250;
 const court = (nom: string) => nom.split(' (')[0];
-
-/** Objectif d'eau : environ 30 ml par kg, entre 1,5 et 3 L. */
-export function objectifEauMl(poidsKg: number): number {
-  return Math.min(3000, Math.max(1500, Math.round((poidsKg * 30) / 250) * 250));
-}
 
 /** `compact` : une seule ligne (eau − +) et les boissons avec kcal derrière un bouton, sans carte autour. */
 export function CarteBoissons({ jour, compact, onAjoute }: { jour: string; compact?: boolean; onAjoute?: (id: string, nom: string) => void }) {

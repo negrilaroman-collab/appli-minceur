@@ -69,6 +69,7 @@ export interface Donnees {
   sansEchauffement?: boolean; // vrai si l'échauffement guidé est décoché
   genes?: Gene[]; // zones qui font mal : exercices adaptés
   reposSport?: ReglageRepos; // repos entre les séries (normal si absent)
+  voixSport?: boolean; // vrai si la voix annonce les exercices
   favoris?: RepasFavori[]; // repas favoris, le dernier ajouté en premier
   rappels?: Rappels; // notifications choisies dans le Profil
   produitsScannes?: ProduitGarde[]; // derniers produits scannés, le plus récent en premier
@@ -91,9 +92,9 @@ export interface ChargeExo {
 
 /** Garde seulement les données (sans les fonctions du store) : c'est ce qui part dans la sauvegarde. */
 export function extraireDonnees(d: Donnees): Donnees {
-  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach, accueilMasque, mensurations } = d;
+  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach, accueilMasque, mensurations, voixSport } = d;
   // `Required` : si on ajoute une donnée plus haut sans la mettre ici, TypeScript le signale.
-  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach, accueilMasque, mensurations };
+  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach, accueilMasque, mensurations, voixSport };
   return toutes;
 }
 
