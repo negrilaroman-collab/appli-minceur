@@ -52,9 +52,10 @@ adb push assets/images/icon.png /sdcard/Pictures/plat-test.png >/dev/null
 adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true
 IMAGE=$(adb shell content query --uri content://media/external/images/media --projection _id:_display_name | grep plat-test | sed -E 's/.*_id=([0-9]+).*/\1/' | head -1)
 echo "Image partagée : $IMAGE" | tee -a "$SORTIE/maestro.log"
+# « -d » : adb ne donne le droit de lire l'image que pour cette adresse (une vraie appli le donne aussi pour EXTRA_STREAM).
 # Appli fermée, puis appli déjà ouverte : ce ne sont pas les mêmes chemins dans le code.
 adb shell am force-stop $PAQUET
-adb shell am start -a android.intent.action.SEND -t image/png --eu android.intent.extra.STREAM "content://media/external/images/media/$IMAGE" --grant-read-uri-permission -n $PAQUET/.MainActivity
+adb shell am start -a android.intent.action.SEND -d "content://media/external/images/media/$IMAGE" -t image/png --eu android.intent.extra.STREAM "content://media/external/images/media/$IMAGE" --grant-read-uri-permission -n $PAQUET/.MainActivity
 jouer partage-photo
 adb shell "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Deux crepes au sucre' -n $PAQUET/.MainActivity"
 jouer partage-texte

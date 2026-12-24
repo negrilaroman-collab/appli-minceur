@@ -10,14 +10,17 @@ export async function lirePartage(): Promise<PartageRecu | null> {
     const [recu] = await Sharing.getResolvedSharedPayloadsAsync();
     if (!recu) return null;
     if (recu.shareType === 'text' || recu.shareType === 'url') return { type: 'texte', texte: recu.value.trim().slice(0, 1000) };
-    const petite = await ImageManipulator.manipulateAsync(recu.contentUri ?? recu.value, [{ resize: { width: 1024 } }], {
+    // La bibliothèque donne « file:/data… » : il manque deux barres pour une adresse de fichier acceptée partout.
+    const fichier = (recu.contentUri ?? recu.value).replace(/^file:\/(?!\/)/, 'file:///');
+    const petite = await ImageManipulator.manipulateAsync(fichier, [{ resize: { width: 1024 } }], {
       compress: 0.7,
       format: ImageManipulator.SaveFormat.JPEG,
       base64: true,
     });
     if (!petite.base64) throw new Error('image illisible');
     return { type: 'photo', uri: petite.uri, base64: petite.base64 };
-  } catch {
+  } catch (e) {
+    console.warn('Partage reçu illisible', e);
     return { type: 'erreur', message: 'Impossible de lire ce qui a été partagé. Choisis la photo avec « Galerie ».' };
   } finally {
     Sharing.clearSharedPayloads();

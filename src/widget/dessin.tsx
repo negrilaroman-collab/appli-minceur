@@ -52,8 +52,10 @@ function SansProfil() {
 function PetitWidget({ r }: { r: ResumeWidget }) {
   return (
     <FlexWidget {...lien('repas?')} accessibilityLabel={`${Math.abs(r.resteKcal)} ${titreReste(r)}`} style={cadre}>
-      <TextWidget text={String(Math.abs(r.resteKcal))} maxLines={1} allowFontScaling={false} style={{ width: 'match_parent', adjustsFontSizeToFit: true, fontSize: 34, fontWeight: 'bold', color: couleurReste(r) }} />
-      <TextWidget text={titreReste(r)} maxLines={1} allowFontScaling={false} style={{ fontSize: 12, color: C.textSecondary }} />
+      <FlexWidget style={{ width: 'match_parent', flexDirection: 'column' }}>
+        <TextWidget text={String(Math.abs(r.resteKcal))} maxLines={1} allowFontScaling={false} style={{ width: 'match_parent', adjustsFontSizeToFit: true, fontSize: 34, fontWeight: 'bold', color: couleurReste(r) }} />
+        <TextWidget text={titreReste(r)} maxLines={1} allowFontScaling={false} style={{ fontSize: 12, color: C.textSecondary }} />
+      </FlexWidget>
       <Jauge part={r.kcal / r.objectifKcal} couleur={couleurReste(r)} />
     </FlexWidget>
   );
