@@ -29,6 +29,7 @@ export function Ecran({
   droite,
   children,
   defilement = true,
+  dessus,
 }: {
   titre: string;
   sousTitre?: string;
@@ -36,6 +37,8 @@ export function Ecran({
   droite?: ReactNode;
   children: ReactNode;
   defilement?: boolean;
+  /** Posé par-dessus tout l'écran, sans défiler (ex. la fête des objectifs). */
+  dessus?: ReactNode;
 }) {
   const contenu = (
     <>
@@ -56,6 +59,7 @@ export function Ecran({
           <View style={[styles.contenu, { flex: 1, paddingBottom: 0 }]}>{contenu}</View>
         )}
       </SafeAreaView>
+      {dessus}
     </View>
   );
 }
