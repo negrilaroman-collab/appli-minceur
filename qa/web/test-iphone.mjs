@@ -431,6 +431,47 @@ const tests = {
     await vu('SPORT · SEMAINE 2/12').waitFor();
     return { ctx, erreurs };
   },
+  async 'Sport : gêne, repos, exercice passé, séance reprise'() {
+    const { ctx, page, photo, erreurs, onglet, dialogue } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const donnees = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
+    await page.goto(URL_APPLI);
+    await onglet('Sport');
+    await vu('Squat au poids du corps').waitFor();
+    await vu('J’ai mal quelque part').click();
+    await vu('Genoux', { exact: true }).click();
+    await page.getByText('Squat au poids du corps').filter({ visible: true }).waitFor({ state: 'detached' });
+    await vu(/· adapté$/).waitFor();
+    await vu('Long', { exact: true }).click();
+    await vu('repos 90 s · adapté').waitFor();
+    await photo('24-sport-gene');
+    await vu(/^Échauffement guidé avant/).click();
+    await vu('▶ Démarrer la séance guidée').click();
+    await vu('Série faite ✓').click();
+    await vu('Passer le repos').click();
+    await vu('Passer cet exercice ›').click();
+    await photo('25-sport-passer');
+    await vu('Série faite ✓').click();
+    // Appli fermée en pleine séance.
+    await page.reload();
+    await vu(/tu en étais à la série 4 sur/).waitFor();
+    await photo('26-sport-reprendre');
+    await vu('Reprendre ma séance').click();
+    await vu('2/2').waitFor();
+    for (;;) {
+      const passer = page.getByText(/^(Passer cet exercice|Terminer sans)/);
+      const texte = await passer.innerText();
+      await passer.click();
+      if (texte.startsWith('Terminer')) break;
+    }
+    await vu('Séance terminée !').waitFor();
+    await vu('Fermer', { exact: true }).click();
+    await page.waitForTimeout(300);
+    assert.equal(await page.getByText('Reprendre ma séance').count(), 0);
+    const d = await donnees();
+    assert.deepEqual([d.genes, d.reposSport, d.seancesFaites.length], [['genoux'], 'long', 1]);
+    return { ctx, erreurs };
+  },
   async 'Repas : suppression avec confirmation'() {
     const { ctx, page, erreurs, dialogue, photo } = await iphone();
     await page.goto(`${URL_APPLI}repas`);
