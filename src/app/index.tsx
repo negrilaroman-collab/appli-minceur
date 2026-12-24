@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { CarteAValider } from '@/components/a-valider';
 import { BilanSemaine } from '@/components/bilan-semaine';
 import { CarteActivite } from '@/components/activite';
 import { CarteBoissons, objectifEauMl } from '@/components/boissons';
@@ -113,6 +114,7 @@ export default function AujourdhuiScreen() {
       droite={<BoutonSerie jours={regularite.serie.jours} onPress={() => setVoirRegularite(true)} />}>
       <BandeauMiseAJour />
       <BandeauNouveautes />
+      <CarteAValider />
       <BandeauQuoiDeNeuf />
       <BienDemarrer />
       <BilanSemaine jour={jour} />

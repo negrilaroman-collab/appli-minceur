@@ -18,6 +18,7 @@
 const VERSION = '1.1';
 
 module.exports = ({ config }) => {
+  const essai = process.env.APPLI_ESSAI === '1';
   if (process.env.APPLI_WEB) {
     return {
       ...config,
@@ -25,9 +26,9 @@ module.exports = ({ config }) => {
       android: { ...config.android, versionCode: undefined },
       web: { ...config.web, output: 'single' },
       experiments: { ...config.experiments, baseUrl: '/appli-minceur/app' },
+      ...(essai ? { extra: { ...config.extra, essai: true } } : {}),
     };
   }
-  const essai = process.env.APPLI_ESSAI === '1';
   const versionCode = Number(process.env.ANDROID_VERSION_CODE) || config.android?.versionCode || 1;
   const projectId = config.extra?.eas?.projectId;
   const majADistance = projectId
