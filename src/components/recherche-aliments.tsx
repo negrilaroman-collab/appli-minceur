@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { C, Champ, Texte } from '@/components/ui';
+import { Bouton, C, Champ, Texte } from '@/components/ui';
 import { ALIMENTS, chercher, RAYONS, type Aliment, type Rayon } from '@/lib/aliments';
 import type { RepasFavori } from '@/lib/repas-rapides';
 
@@ -10,11 +10,14 @@ export function RechercheAliments({
   onChoisir,
   dejaNotes = [],
   onRefaire,
+  onAutre,
 }: {
   onChoisir: (a: Aliment) => void;
   /** Repas de l'historique, cherchés en même temps. */
   dejaNotes?: RepasFavori[];
   onRefaire?: (r: RepasFavori) => void;
+  /** Demande à l'IA un aliment qui n'est pas dans la liste. */
+  onAutre?: (nom: string) => void;
 }) {
   const [texte, setTexte] = useState('');
   const [rayon, setRayon] = useState<Rayon | null>(null);
@@ -71,7 +74,8 @@ export function RechercheAliments({
           )}
         </View>
       )}
-      {tape && !aliments.length && !repas.length && <Texte type="petit">Rien trouvé pour « {texte.trim()} ». Essaie un mot plus simple, ou utilise « Décrire » ou « Manuel ».</Texte>}
+      {tape && !aliments.length && !repas.length && <Texte type="petit">Rien trouvé pour « {texte.trim()} ».{onAutre ? '' : ' Essaie un mot plus simple, ou utilise « Décrire » ou « Manuel ».'}</Texte>}
+      {tape && onAutre && <Bouton titre={`Demander à l’IA : ${texte.trim()}`} secondaire onPress={() => onAutre(texte.trim())} />}
     </View>
   );
 }

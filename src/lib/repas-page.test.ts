@@ -8,6 +8,8 @@ import { verifierAllergies } from './allergies-produit.ts';
 import { finSemaineAffichee, kcalDesMacros, viserKcal } from './budget-repas.ts';
 import { DONNEES_VIDES, extraireDonnees } from './donnees.ts';
 import { changerGrammes, totaux } from './photo-logic.ts';
+import { faireSuivre, memeNom, recalculerSansIA } from './corriger-repas.ts';
+import { momentParDefaut, repasHabituels } from './moments.ts';
 import { garderProduit, lireProduit, MAX_PRODUITS_GARDES } from './produit.ts';
 import { garderResto, multiplierRepas } from './repas-rapides.ts';
 import { creerSauvegarde, lireSauvegarde } from './sauvegarde.ts';
@@ -131,4 +133,46 @@ test('produits scannés et restaurants : sans doublon, gardés dans la sauvegard
   assert.deepEqual(lu.donnees.restos, ['McDo']);
   const abime = lireSauvegarde(creerSauvegarde({ ...d, produitsScannes: [{ produit: { code: '1' }, grammes: 3 }] as never }));
   assert.ok(abime.ok && !abime.donnees.produitsScannes);
+});
+
+test('modifier un repas : les autres valeurs suivent, sauf celles tapées à la main', () => {
+  const r = { nom: 'Poulet riz', kcal: 620, proteinesG: 40, glucidesG: 70, lipidesG: 20 };
+  const double = faireSuivre(r, 'kcal', 1240, r, []);
+  assert.deepEqual([double.proteinesG, double.glucidesG, double.lipidesG], [80, 140, 40]);
+  // Case vidée puis retapée : les proportions ne sont pas perdues.
+  const vide = faireSuivre(r, 'kcal', 0, r, []);
+  assert.equal(faireSuivre(vide, 'kcal', 310, r, ['kcal']).proteinesG, 20);
+  // Une macro fait suivre les kcal.
+  assert.equal(faireSuivre(r, 'lipidesG', 30, r, []).kcal, 710);
+  // Les kcal tapées à la main ne bougent plus, une macro tapée non plus.
+  assert.equal(faireSuivre(double, 'lipidesG', 10, r, ['kcal']).kcal, 1240);
+  assert.equal(faireSuivre({ ...r, proteinesG: 50 }, 'kcal', 1240, r, ['proteinesG']).proteinesG, 50);
+  // Repas noté sans kcal : pas de division par zéro.
+  assert.equal(faireSuivre({ ...r, kcal: 0 }, 'kcal', 100, { ...r, kcal: 0 }, []).proteinesG, 40);
+});
+
+test('modifier un repas : nouveau nom recalculé sans IA quand il suffit', () => {
+  const r = { nom: 'Granola · 50 g', kcal: 230, proteinesG: 5, glucidesG: 30, lipidesG: 10 };
+  assert.deepEqual(recalculerSansIA(r, 'Granola · 100 g'), { nom: 'Granola · 100 g', kcal: 460, proteinesG: 10, glucidesG: 60, lipidesG: 20 });
+  assert.equal(recalculerSansIA(r, 'Gâteau de mamie · 100 g'), null);
+  assert.equal(recalculerSansIA(r, 'Pizza'), null);
+  const riz = ALIMENTS.find((a) => a.nom === 'Riz blanc cuit')!;
+  assert.equal(recalculerSansIA(r, 'Riz blanc cuit 200 g')!.kcal, totalAssiette([{ aliment: riz, grammes: 200 }]).kcal);
+  assert.ok(memeNom('Pâtes (×2)', 'pates'));
+  assert.ok(!memeNom('Pâtes', 'Pâtes au beurre'));
+});
+
+test('repas habituels : ordre, défaut, moment proposé et budget', () => {
+  assert.deepEqual(repasHabituels(null), ['dejeuner', 'diner']);
+  assert.deepEqual(repasHabituels({ repasHabituels: [] }), ['dejeuner', 'diner']);
+  assert.deepEqual(repasHabituels({ repasHabituels: ['diner', 'petit-dej'] }), ['petit-dej', 'diner']);
+  assert.deepEqual(repasHabituels({ repasHabituels: 'x' as never }), ['dejeuner', 'diner']);
+  assert.equal(momentParDefaut(8), 'petit-dej');
+  assert.equal(momentParDefaut(8, ['dejeuner', 'diner']), 'dejeuner');
+  assert.equal(momentParDefaut(16, ['dejeuner', 'diner']), 'diner');
+  assert.equal(momentParDefaut(20, ['dejeuner']), 'diner');
+  // Deux repas par jour : à eux deux, ils couvrent l'objectif.
+  const midi = viserKcal([], 'dejeuner', 2000, 2000, ['dejeuner', 'diner']) as number;
+  const soir = viserKcal([], 'diner', 2000 - midi, 2000, ['dejeuner', 'diner']) as number;
+  assert.ok(midi > 900 && midi + soir >= 1950, `${midi} + ${soir}`);
 });

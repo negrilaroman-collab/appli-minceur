@@ -18,8 +18,11 @@ export interface ProfilComplet extends Profil {
   lieuSport: Lieu;
   joursSport: number;
   debutProgramme: string; // ISO date
-  repasHabituels?: ('petit-dej' | 'dejeuner' | 'collation' | 'diner')[]; // repas pris d'habitude ; absent = pas encore choisi
+  repasHabituels?: MomentRepas[]; // repas pris d'habitude ; absent = pas encore choisi (voir repasHabituels)
 }
+
+/** Un moment de repas, sans les boissons. */
+export type MomentRepas = Exclude<Repas['moment'], 'boisson'>;
 
 export interface Repas {
   id: string;
