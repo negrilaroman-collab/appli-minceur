@@ -13,6 +13,10 @@
 //
 // APPLI_ESSAI=1 : « Minceur ESSAI », une appli à part (autre identifiant Android) qui s'installe à côté de la
 // vraie et reçoit les nouveautés avant tout le monde (canal « essai », release « apk-essai »).
+
+// Même numéro que dans src/lib/versions.ts.
+const VERSION = '1.1';
+
 module.exports = ({ config }) => {
   if (process.env.APPLI_WEB) {
     return {
@@ -42,7 +46,7 @@ module.exports = ({ config }) => {
   return {
     ...config,
     ...majADistance,
-    version: `1.0.${versionCode}`,
+    version: `${VERSION}.${versionCode}`,
     android: { ...config.android, versionCode, ...(essai ? { package: `${config.android.package}.essai` } : {}) },
     ...(essai ? { name: 'Minceur ESSAI', scheme: `${config.scheme}essai`, extra: { ...config.extra, essai: true } } : {}),
   };

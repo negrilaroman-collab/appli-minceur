@@ -11,10 +11,12 @@ import { C, Ecran, Texte } from '@/components/ui';
 import { BottomTabInset } from '@/constants/theme';
 import { platsDuTexte, suggestionsDuMoment } from '@/lib/coach-plats';
 import { demanderCoach, ErreurAnalyse, quandCaRemarche, type MessageCoach, type ModeCoach } from '@/lib/ia';
+import { sportPourCoach } from '@/lib/coach-sport';
 import { objectifMacros } from '@/lib/nutrition';
 import { choisirImage } from '@/lib/photo';
-import { aujourdhui, useStore } from '@/lib/store';
+import { aujourdhui, cleSeance, semaineEnCours, useStore } from '@/lib/store';
 import { bilanSemaine, decalerJour, vitesseHebdo } from '@/lib/suivi';
+import { genererProgramme } from '@/lib/training';
 
 const CLE = 'appli-minceur/coach-v1';
 const CLE_LIMITE = 'appli-minceur/coach-limite-v1';
@@ -28,7 +30,7 @@ type Limite = { jusqua: number; parJour: boolean };
 const platsDe = (m: Message) => (m.role === 'coach' && !m.erreur ? m.plats ?? platsDuTexte(m.texte) : []);
 
 export default function CoachScreen() {
-  const { profil, repas, pesees, ajouterRepas, supprimerRepas } = useStore();
+  const { profil, repas, pesees, ajouterRepas, supprimerRepas, seancesFaites, semaineSport, journalSport, historiqueCharges, charges, remplacements } = useStore();
   const [messages, setMessages] = useState<Message[]>([]);
   const [charge, setCharge] = useState(false);
   // Plat du coach en train d'être ajouté au journal.
@@ -122,6 +124,22 @@ export default function CoachScreen() {
   const duJour = repas.filter((r) => r.date === aujourdhui());
   const reste = Math.round((obj?.kcal ?? 2000) - duJour.reduce((s, r) => s + r.kcal, 0));
 
+  const sport = () => {
+    if (!profil) return undefined;
+    const programme = genererProgramme({ niveau: profil.niveauSport, lieu: profil.lieuSport, joursParSemaine: profil.joursSport, remplacements });
+    const n = semaineEnCours({ profil, seancesFaites, semaineSport }, programme);
+    return sportPourCoach({
+      niveau: profil.niveauSport,
+      lieu: profil.lieuSport,
+      semaine: programme[n - 1],
+      estFaite: (i) => seancesFaites.includes(cleSeance(profil.debutProgramme, n, i)),
+      journal: journalSport,
+      historique: historiqueCharges,
+      charges,
+      jour: aujourdhui(),
+    });
+  };
+
   const contexte = () => {
     const auj = aujourdhui();
     const semaine = bilanSemaine(pesees, repas, decalerJour(auj, -1), obj?.kcal ?? 2000, () => obj?.kcal ?? 2000);
@@ -141,6 +159,7 @@ export default function CoachScreen() {
       poidsCibleKg: profil?.poidsCibleKg ?? 0,
       prenom: profil?.prenom,
       regime: profil?.regime,
+      sport: sport(),
       heure: `${new Date().getHours()} h ${String(new Date().getMinutes()).padStart(2, '0')}`,
     };
   };
@@ -256,7 +275,7 @@ export default function CoachScreen() {
           {messages.length === 0 && (
             <View style={{ gap: 10 }}>
               <Texte type="petit">
-                Demande-moi une idée de repas, envoie une photo de ton frigo, ou décris ce que tu as mangé : tu pourras ajouter les kcal à ton journal en un geste.
+                Demande-moi une idée de repas, envoie une photo de ton frigo, ou décris ce que tu as mangé : tu pourras ajouter les kcal à ton journal en un geste. Je connais aussi ton programme de sport et tes dernières séances.
               </Texte>
               {suggestionsDuMoment(new Date().getHours(), reste).map((s) => (
                 <Pressable key={s} onPress={() => envoyer(s)} style={{ backgroundColor: C.backgroundElement, borderColor: C.bordure, borderWidth: 1, borderRadius: 14, padding: 12 }}>
@@ -297,7 +316,7 @@ export default function CoachScreen() {
                   </Texte>
                 )}
                 {versProfil && (
-                  <Pressable onPress={() => router.navigate({ pathname: '/profil', params: { cle: '1' } })} style={{ alignSelf: 'flex-start', backgroundColor: C.accent, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
+                  <Pressable onPress={() => router.navigate({ pathname: '/profil', params: { haut: 'cle' } })} style={{ alignSelf: 'flex-start', backgroundColor: C.accent, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
                     <Texte type="gras" couleur={C.accentText}>
                       Aller au Profil pour ajouter la clé
                     </Texte>

@@ -5,6 +5,8 @@ import { DONNEES_VIDES, type ChargeExo, type Donnees } from './donnees.ts';
 import type { CircuitPerso } from './circuits.ts';
 import { CATALOGUE } from './catalogue.ts';
 import type { PointCharge, SeanceNotee } from './journal-sport.ts';
+import { lireRappels } from './rappels.ts';
+import type { RepasFavori } from './repas-rapides.ts';
 import type { TourTaille } from './seance-guidee.ts';
 
 export const FORMAT_SAUVEGARDE = 'appli-minceur-sauvegarde';
@@ -149,6 +151,12 @@ export function lireSauvegarde(texte: string): Lecture {
     if (Object.keys(charges).length) donnees.charges = charges;
   }
   lireSport(d, donnees);
+  const favoris = (Array.isArray(d.favoris) ? d.favoris : []).filter(
+    (f): f is RepasFavori => estObjet(f) && typeof f.nom === 'string' && estNombre(f.kcal) && estNombre(f.proteinesG) && estNombre(f.glucidesG) && estNombre(f.lipidesG),
+  );
+  if (favoris.length) donnees.favoris = favoris;
+  const rappels = lireRappels(d.rappels);
+  if (rappels) donnees.rappels = rappels;
   if (!donnees.profil && !donnees.repas.length && !donnees.pesees.length) {
     return { ok: false, erreur: 'Cette sauvegarde est vide : il n’y a rien à restaurer.' };
   }

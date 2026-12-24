@@ -1,5 +1,6 @@
 // Carte « Sauvegarde » du Profil : exporter toutes les données dans un fichier, et les restaurer.
-import { useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { Bouton, C, Carte, Texte } from '@/components/ui';
@@ -12,9 +13,80 @@ import { aujourdhui, useStore } from '@/lib/store';
 type Message = { type: 'ok' | 'attention' | 'erreur'; texte: string } | null;
 type LectureOk = Extract<Lecture, { ok: true }>;
 
+/** Exporte les données par le menu de partage. `null` si la personne a annulé. */
+function useExport(): () => Promise<Message> {
+  const store = useStore();
+  return async () => {
+    try {
+      const jour = aujourdhui();
+      const resultat = await partagerFichier(nomFichierSauvegarde(jour), creerSauvegarde({ ...extraireDonnees(store), derniereSauvegarde: jour }));
+      if (resultat === 'annule') return null;
+      if (resultat === 'impossible') return { type: 'erreur', texte: 'Ce téléphone ne permet pas de partager un fichier.' };
+      store.noterSauvegarde(jour);
+      return {
+        type: 'ok',
+        texte: 'Sauvegarde prête ✓ Range-la dans Google Drive ou envoie-la-toi sur WhatsApp / par mail pour la retrouver si tu changes de téléphone.',
+      };
+    } catch {
+      return { type: 'erreur', texte: 'La sauvegarde a échoué. Réessaie.' };
+    }
+  };
+}
+
+const CLE_REPORT = 'appli-minceur/sauvegarde-reportee';
+
+/** Rappel sur l'accueil quand la dernière sauvegarde a plus de 14 jours. « Plus tard » le cache 3 jours. */
+export function BandeauSauvegarde() {
+  const { repas, derniereSauvegarde } = useStore();
+  const exporterDonnees = useExport();
+  const [reporte, setReporte] = useState<string | null>(null); // null = pas encore lu
+  const [occupe, setOccupe] = useState(false);
+  const [erreur, setErreur] = useState('');
+  const jour = aujourdhui();
+
+  useEffect(() => {
+    AsyncStorage.getItem(CLE_REPORT).then((v) => setReporte(v ?? ''), () => setReporte(''));
+  }, []);
+
+  const assezDeDonnees = new Set(repas.map((r) => r.date)).size >= 3;
+  const enRetard = !derniereSauvegarde || derniereSauvegarde < decalerJour(jour, -14);
+  if (reporte === null || !assezDeDonnees || !enRetard || reporte > decalerJour(jour, -3)) return null;
+
+  const sauvegarder = async () => {
+    setOccupe(true);
+    setErreur('');
+    const m = await exporterDonnees();
+    if (m?.type === 'erreur') setErreur(m.texte);
+    setOccupe(false);
+  };
+  const plusTard = () => {
+    setReporte(jour);
+    AsyncStorage.setItem(CLE_REPORT, jour).catch(() => {});
+  };
+
+  return (
+    <Carte accent={C.orange}>
+      <Texte type="gras">💾 Mets tes données à l’abri</Texte>
+      <Texte type="petit">
+        {derniereSauvegarde ? `Ta dernière sauvegarde date du ${dateFr(derniereSauvegarde)}.` : 'Tu n’as encore aucune sauvegarde.'} Si tu perds ton téléphone, elle te rend tout.
+      </Texte>
+      {erreur !== '' && <Texte couleur={C.danger}>{erreur}</Texte>}
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <Bouton titre="Sauvegarder" onPress={sauvegarder} desactive={occupe} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Bouton titre="Plus tard" secondaire onPress={plusTard} />
+        </View>
+      </View>
+    </Carte>
+  );
+}
+
 export function CarteSauvegarde() {
   const store = useStore();
-  const { profil, repas, pesees, derniereSauvegarde, restaurer, noterSauvegarde } = store;
+  const { profil, repas, pesees, derniereSauvegarde, restaurer } = store;
+  const exporterDonnees = useExport();
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const [aConfirmer, setAConfirmer] = useState<LectureOk | null>(null);
@@ -28,24 +100,8 @@ export function CarteSauvegarde() {
     setOccupe(true);
     setMessage(null);
     setAConfirmer(null);
-    try {
-      const jour = aujourdhui();
-      const resultat = await partagerFichier(nomFichierSauvegarde(jour), creerSauvegarde({ ...actuelles, derniereSauvegarde: jour }));
-      if (resultat === 'annule') return;
-      if (resultat === 'impossible') {
-        setMessage({ type: 'erreur', texte: 'Ce téléphone ne permet pas de partager un fichier.' });
-        return;
-      }
-      noterSauvegarde(jour);
-      setMessage({
-        type: 'ok',
-        texte: 'Sauvegarde prête ✓ Range-la dans Google Drive ou envoie-la-toi sur WhatsApp / par mail pour la retrouver si tu changes de téléphone.',
-      });
-    } catch {
-      setMessage({ type: 'erreur', texte: 'La sauvegarde a échoué. Réessaie.' });
-    } finally {
-      setOccupe(false);
-    }
+    setMessage(await exporterDonnees());
+    setOccupe(false);
   };
 
   const choisir = async () => {

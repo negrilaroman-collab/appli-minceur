@@ -6,6 +6,8 @@ import { fusionnerCode, type CodeDefi } from './defi';
 import { DONNEES_VIDES, type BilanEnregistre, type ChargeExo, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
 import type { CircuitPerso } from './circuits';
 import { ajouterPointCharge, type SeanceNotee } from './journal-sport';
+import { rappelsParDefaut, type CleRappel, type Rappel } from './rappels';
+import { basculerFavori, type RepasFavori } from './repas-rapides';
 import { semaineRythme, type Semaine } from './training';
 import { ajouterMesure, type TourTaille } from './seance-guidee';
 
@@ -14,6 +16,8 @@ export type { BilanEnregistre, ChargeExo, Donnees, Pesee, ProfilComplet, Repas }
 interface Store extends Donnees {
   pret: boolean;
   enregistrerProfil: (p: ProfilComplet) => void;
+  /** Masque la liste « Pour bien démarrer ». */
+  finirDemarrage: () => void;
   /** Ajoute un repas et renvoie son identifiant (pour pouvoir annuler). */
   ajouterRepas: (r: Omit<Repas, 'id'>) => string;
   supprimerRepas: (id: string) => void;
@@ -37,6 +41,9 @@ interface Store extends Donnees {
   enregistrerCircuit: (c: Omit<CircuitPerso, 'id'>) => void;
   supprimerCircuit: (id: string) => void;
   definirEchauffement: (actif: boolean) => void;
+  /** Ajoute un repas aux favoris, ou l'en retire. */
+  basculerFavori: (r: RepasFavori) => void;
+  definirRappel: (cle: CleRappel, r: Rappel) => void;
   ajouterEau: (date: string, ml: number) => void;
   enregistrerPas: (pas: Record<string, number>) => void;
   definirSanteConnectee: (v: boolean) => void;
@@ -93,7 +100,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       ...donnees,
       pret,
-      enregistrerProfil: (profil) => setDonnees((d) => ({ ...d, profil })),
+      enregistrerProfil: (profil) => setDonnees((d) => ({ ...d, profil, demarrage: d.profil ? d.demarrage : true })),
+      finirDemarrage: () => setDonnees((d) => ({ ...d, demarrage: undefined })),
       ajouterRepas: (r) => {
         const id = nouvelId();
         setDonnees((d) => ({ ...d, repas: [...d.repas, { ...r, id }] }));
@@ -185,6 +193,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       supprimerCircuit: (id) => setDonnees((d) => ({ ...d, circuitsPerso: (d.circuitsPerso ?? []).filter((c) => c.id !== id) })),
       definirEchauffement: (actif) => setDonnees((d) => ({ ...d, sansEchauffement: !actif })),
+      basculerFavori: (r) => setDonnees((d) => ({ ...d, favoris: basculerFavori(d.favoris ?? [], r) })),
+      definirRappel: (cle, r) => setDonnees((d) => ({ ...d, rappels: { ...(d.rappels ?? rappelsParDefaut(d.profil?.joursSport)), [cle]: r } })),
     }),
     [donnees, pret],
   );

@@ -1,4 +1,5 @@
 // Textes et erreurs partagés par les fournisseurs d'IA (sans dépendance native, testable).
+import type { SportCoach } from './coach-sport.ts';
 
 export class ErreurAnalyse extends Error {}
 
@@ -125,6 +126,8 @@ export interface ContexteCoach {
   semaine?: { moyenneKcal: number; joursNotes: number };
   /** Vitesse actuelle en kg par semaine (négatif = perte). */
   kgParSemaine?: number;
+  /** Programme, dernières séances et records (voir coach-sport.ts). */
+  sport?: SportCoach;
   /** Heure actuelle (« 19 h 40 ») pour savoir quel repas arrive. */
   heure?: string;
 }
@@ -148,11 +151,12 @@ ${c.prenom ? `La personne s'appelle ${c.prenom} : utilise son prénom de temps e
 - Objectif : ${c.objectifKcal} kcal/jour, dont ${c.proteinesG} g de protéines.
 - Déjà mangé : ${Math.round(c.kcalMangees)} kcal, ${Math.round(c.proteinesMangees)} g de protéines. Il reste environ ${reste} kcal.
 - Repas du jour : ${c.repasDuJour.length ? c.repasDuJour.join(' ; ') : 'aucun pour l’instant'}.
-- Poids : ${c.poidsKg} kg, objectif ${c.poidsCibleKg} kg.${suivi(c)}${c.regime ? `\n- Régime / allergies : ${c.regime}. Ne propose JAMAIS d'aliment qui ne respecte pas ça.` : ''}
+- Poids : ${c.poidsKg} kg, objectif ${c.poidsCibleKg} kg.${suivi(c)}${c.regime ? `\n- Régime / allergies : ${c.regime}. Ne propose JAMAIS d'aliment qui ne respecte pas ça.` : ''}${c.sport ? `\n\nSon sport (suivi dans l'onglet Sport de l'appli) :${c.sport.lignes.map((l) => `\n- ${l}`).join('')}` : ''}
 
 Ce que tu fais :
 - Proposer des idées de repas adaptées aux kcal restantes et riches en protéines, avec les ingrédients qu'il cite ou que tu vois sur une photo (frigo, placard). Donne pour chaque idée une estimation des kcal et des protéines par portion.
 - Estimer les kcal d'un repas qu'il décrit, en donnant une fourchette, et poser une question si la portion est floue.
+- Parler de son sport en t'appuyant sur ce qui est noté ci-dessus : prochaine séance, progrès, repos, quoi manger avant ou après. Ne t'invente pas de séance ou de record qui n'est pas dans la liste. Pour faire sa séance, envoie-le dans l'onglet Sport. Les kcal du sport sont déjà comptées dans l'objectif : ne propose pas de les manger en plus. En cas de douleur, conseille d'arrêter l'exercice et de voir un professionnel de santé.
 - Répondre aux questions de nutrition et de sport avec des recommandations reconnues (perte de 0,5 à 1 % du poids par semaine, jamais sous 1 200 kcal pour une femme ou 1 500 kcal pour un homme).
 
 Si la personne parle de malaise, de troubles alimentaires, de maladie ou de grossesse, réponds avec douceur et conseille de voir un médecin ou un diététicien.

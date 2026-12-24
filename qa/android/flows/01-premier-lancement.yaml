@@ -8,21 +8,47 @@ name: 01-premier-lancement
     timeout: 90000
 - takeScreenshot: 01-bienvenue
 - tapOn: "Créer mon profil"
+- tapOn: "Homme"
 - tapOn: "30"
 - inputText: "34"
 - tapOn: "180"
 - inputText: "178"
+- hideKeyboard
+- takeScreenshot: 01-etape-1
+- scrollUntilVisible:
+    element: "Continuer"
+    direction: DOWN
+- tapOn: "Continuer"
+- extendedWaitUntil:
+    visible: "Étape 2 sur 4"
+    timeout: 10000
 - tapOn: "90"
 - inputText: "88"
 - tapOn: "80"
 - inputText: "80"
 - hideKeyboard
-- takeScreenshot: 01-profil-rempli
+- takeScreenshot: 01-etape-2
 - scrollUntilVisible:
-    element: "Enregistrer"
+    element: "Continuer"
     direction: DOWN
-- tapOn: "Enregistrer"
+- tapOn: "Continuer"
 - extendedWaitUntil:
-    notVisible: "Créer mon profil"
+    visible: "Étape 3 sur 4"
+    timeout: 10000
+- takeScreenshot: 01-etape-3
+- scrollUntilVisible:
+    element: "Continuer"
+    direction: DOWN
+- tapOn: "Continuer"
+- extendedWaitUntil:
+    visible: "Étape 4 sur 4"
+    timeout: 10000
+- takeScreenshot: 01-etape-4
+- scrollUntilVisible:
+    element: "C’est parti"
+    direction: DOWN
+- tapOn: "C’est parti"
+- extendedWaitUntil:
+    visible: "Pour bien démarrer.*"
     timeout: 10000
 - takeScreenshot: 01-accueil

@@ -1,0 +1,22 @@
+// Version de l'appli vue par les utilisateurs, et ce qu'elle apporte (la plus récente en premier).
+// Sortir une version : ajouter une entrée ici et mettre le même numéro dans app.config.js (un test le vérifie).
+export interface VersionAppli {
+  numero: string;
+  nouveautes: string[];
+}
+
+export const VERSIONS: VersionAppli[] = [
+  {
+    numero: '1.1',
+    nouveautes: [
+      '🔔 Rappels pour noter tes repas, faire ta séance et te peser (Android, dans Profil)',
+      '💬 Le coach connaît maintenant ta semaine de sport, tes dernières séances et tes records',
+      '⭐ Repas favoris, et copie des repas de la veille en deux gestes',
+      '🏋️ Le programme de sport avance à ton rythme, plus avec le calendrier',
+      '💾 L’accueil te prévient quand ta sauvegarde est trop vieille',
+      '👋 Premier lancement guidé, étape par étape',
+    ],
+  },
+];
+
+export const VERSION = VERSIONS[0].numero;

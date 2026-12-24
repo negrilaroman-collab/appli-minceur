@@ -10,8 +10,12 @@ import { CarteDefiAmis } from '@/components/defi-amis';
 import { CartePhotosProgression } from '@/components/photos-progression';
 import { CarteTourTaille } from '@/components/tour-taille';
 import { BandeauMiseAJour, BandeauNouveautes } from '@/components/mise-a-jour';
+import { BandeauSauvegarde } from '@/components/sauvegarde';
+import { BienDemarrer, PremierLancement } from '@/components/premier-lancement';
+import { BandeauQuoiDeNeuf } from '@/components/version';
 import { ModeRestaurant } from '@/components/mode-restaurant';
 import { Anneau, Bouton, C, Carte, Champ, Ecran, MiniBarre, Raccourci, Repli, Segments, Texte } from '@/components/ui';
+import { ESSAI } from '@/lib/essai';
 import { medaille, scoresJours } from '@/lib/defi';
 import { bilanTourTaille } from '@/lib/seance-guidee';
 import { moyenne7Jours, objectifMacros } from '@/lib/nutrition';
@@ -42,24 +46,7 @@ export default function AujourdhuiScreen() {
 
   if (!pret) return <Ecran titre="Aujourd'hui">{null}</Ecran>;
 
-  if (!profil) {
-    return (
-      <Ecran titre="Bienvenue" sousTitre="Appli Minceur">
-        <Carte accent={C.accent}>
-          <Texte type="gras">Prêt à commencer ?</Texte>
-          <Texte type="petit">
-            Remplis ton profil : je calcule tes besoins en kcal et je prépare ton programme de sport sur 12 semaines.
-          </Texte>
-          <Bouton titre="Créer mon profil" onPress={() => router.navigate('/profil')} />
-        </Carte>
-        <Carte>
-          <Texte type="gras">Tu avais déjà l’appli sur un autre téléphone ?</Texte>
-          <Texte type="petit">Récupère tout (repas, pesées, profil) avec ton fichier de sauvegarde, en bas de la page Profil.</Texte>
-          <Bouton titre="Restaurer une sauvegarde" secondaire onPress={() => router.navigate('/profil')} />
-        </Carte>
-      </Ecran>
-    );
-  }
+  if (!profil) return <PremierLancement />;
 
   const objectif = objectifMacros(profil);
   const jour = aujourdhui();
@@ -109,7 +96,7 @@ export default function AujourdhuiScreen() {
   return (
     <Ecran
       titre={profil.prenom?.trim() ? `Salut ${profil.prenom.trim()} 👋` : "Aujourd'hui"}
-      sousTitre={dateLongue()}
+      sousTitre={ESSAI ? `Essai · ${dateLongue()}` : dateLongue()}
       droite={
         serie >= 2 ? (
           <View accessibilityLabel={`${serie} jours de suite à noter tes repas`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.backgroundElement, borderColor: C.orange, borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 6 }}>
@@ -121,7 +108,10 @@ export default function AujourdhuiScreen() {
       }>
       <BandeauMiseAJour />
       <BandeauNouveautes />
+      <BandeauQuoiDeNeuf />
+      <BienDemarrer />
       <BilanSemaine jour={jour} />
+      <BandeauSauvegarde />
 
       {/* 1. Les kcal du jour : anneau + macros dans une seule carte */}
       <Carte>

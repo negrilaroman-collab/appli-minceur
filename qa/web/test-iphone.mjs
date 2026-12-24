@@ -135,21 +135,137 @@ const tests = {
     await page.getByText('Prêt à commencer ?').waitFor();
     return { ctx, erreurs };
   },
-  async 'Profil : message d’erreur, puis enregistrement gardé après relance'() {
-    const { ctx, page, photo, erreurs, dialogue, onglet } = await iphone({ donnees: false });
+  async 'Premier lancement : étapes, messages, puis « Pour bien démarrer »'() {
+    const { ctx, page, photo, erreurs, onglet } = await iphone({ donnees: false });
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
     await page.goto(URL_APPLI);
     await page.getByText('Prêt à commencer ?').waitFor();
     assert.equal(await page.getByText('Installe Appli Minceur').count(), 0);
-    await onglet('Profil');
+    await photo('02-bienvenue');
+    await vu('Créer mon profil').click();
+    await vu('Continuer', { exact: true }).click();
+    await vu(/^Choisis homme ou femme/).waitFor();
+    await vu('Femme', { exact: true }).click();
+    await page.getByPlaceholder('30', { exact: true }).fill('30');
+    await page.getByPlaceholder('180', { exact: true }).fill('180');
+    await photo('02-etape-1');
+    await vu('Continuer', { exact: true }).click();
+    await page.getByPlaceholder('90', { exact: true }).fill('92');
+    await page.getByPlaceholder('80', { exact: true }).fill('50');
+    await vu('Continuer', { exact: true }).click();
+    await vu(/vise au moins 60 kg/).waitFor();
+    await page.getByPlaceholder('80', { exact: true }).fill('80');
+    await photo('02-etape-2');
+    await vu('Continuer', { exact: true }).click();
+    await vu('4', { exact: true }).click();
+    await photo('02-etape-3');
+    // Revenir en arrière garde les réponses.
+    await vu('Retour', { exact: true }).click();
+    assert.equal(await page.getByPlaceholder('90', { exact: true }).inputValue(), '92');
+    await vu('Continuer', { exact: true }).click();
+    await vu('Continuer', { exact: true }).click();
+    await vu('CHAQUE JOUR').waitFor();
+    await photo('02-etape-4');
+    await vu('C’est parti').click();
+    await vu('POUR BIEN DÉMARRER · 0/2').waitFor();
+    await photo('02-bien-demarrer');
+    assert.equal(await page.getByText(/^Quoi de neuf dans/).count(), 0);
+    await page.reload();
+    const d = await page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
+    assert.deepEqual([d.profil.sexe, d.profil.poidsKg, d.profil.joursSport, d.pesees.length], ['femme', 92, 4, 1]);
+    // La clé IA s'ouvre en premier dans Profil, puis la tâche se coche.
+    await vu('Activer l’IA (gratuit, 5 min)').click();
+    await page.getByPlaceholder('AIza...').fill('AIzaFAUSSE-CLE-DE-TEST');
+    await page.getByText('3. Tester et enregistrer', { exact: true }).click();
+    await page.getByText('Clé valide et enregistrée').waitFor();
+    await onglet("Aujourd'hui");
+    await vu('POUR BIEN DÉMARRER · 1/2').waitFor();
+    await vu('Masquer', { exact: true }).click();
+    await page.getByText(/^POUR BIEN DÉMARRER/).waitFor({ state: 'detached' });
+    return { ctx, erreurs };
+  },
+  async 'Profil : message d’erreur, puis enregistrement gardé après relance'() {
+    const { ctx, page, photo, erreurs, dialogue } = await iphone();
+    await page.goto(`${URL_APPLI}profil`);
+    await page.getByPlaceholder('30', { exact: true }).fill('5');
     await page.getByText('Enregistrer', { exact: true }).click();
     await dialogue.getByText('Profil incomplet').waitFor();
     await photo('02-message');
     await dialogue.getByRole('button', { name: 'OK' }).click();
-    for (const [i, v] of [['30', '30'], ['180', '180'], ['90', '92'], ['80', '80']]) await page.getByPlaceholder(i, { exact: true }).fill(v);
+    for (const [i, v] of [['30', '31'], ['90', '92']]) await page.getByPlaceholder(i, { exact: true }).fill(v);
     await page.getByText('Enregistrer', { exact: true }).click();
     await page.waitForURL(URL_APPLI);
     await page.reload();
     assert.match(await page.evaluate(() => localStorage.getItem('appli-minceur/v1')), /"poidsKg":92/);
+    return { ctx, erreurs };
+  },
+  async 'Accueil : quoi de neuf une seule fois, rappel de sauvegarde'() {
+    const { ctx, page, photo, erreurs } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    await page.goto(URL_APPLI);
+    await vu(/^Quoi de neuf dans la v/).waitFor();
+    assert.equal(await page.getByText('Mets tes données à l’abri').count(), 0);
+    // 3 jours de repas et aucune sauvegarde.
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      const jour = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE');
+      d.repas.push({ ...d.repas[0], id: 'a', date: jour(1) }, { ...d.repas[0], id: 'b', date: jour(2) });
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await vu(/Mets tes données à l’abri/).waitFor();
+    await photo('20-accueil-bandeaux');
+    await vu(/^Quoi de neuf dans la v/).click();
+    await photo('21-quoi-de-neuf');
+    await vu('OK, compris').click();
+    await vu('Plus tard', { exact: true }).click();
+    await page.reload();
+    await vu('Salut Alex').waitFor();
+    await page.waitForTimeout(500);
+    assert.equal(await page.getByText(/^Quoi de neuf dans|Mets tes données/).count(), 0);
+    // Quatre jours après le report, il revient ; la sauvegarde le fait disparaître.
+    await page.evaluate(() => localStorage.setItem('appli-minceur/sauvegarde-reportee', new Date(Date.now() - 4 * 864e5).toLocaleDateString('sv-SE')));
+    await page.reload();
+    await vu('Sauvegarder', { exact: true }).click();
+    await page.getByText(/Mets tes données/).waitFor({ state: 'detached' });
+    assert.equal(await page.evaluate(() => window.__partages.length), 1);
+    return { ctx, erreurs };
+  },
+  async 'Repas : favoris et copie de la veille'() {
+    const { ctx, page, photo, erreurs, dialogue } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const donnees = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
+    await page.goto(URL_APPLI);
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      const hier = new Date(Date.now() - 864e5).toLocaleDateString('sv-SE');
+      const r = (id, moment, nom, kcal) => ({ id, date: hier, moment, nom, kcal, proteinesG: 20, lipidesG: 10, glucidesG: 40 });
+      d.repas = [r('h1', 'petit-dej', 'Skyr et banane', 280), r('h2', 'dejeuner', 'Pâtes bolognaise', 650), r('h3', 'diner', 'Soupe et omelette', 420)];
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.goto(`${URL_APPLI}repas`);
+    await page.getByRole('button', { name: 'Mettre Pâtes bolognaise en favori' }).click();
+    await page.getByRole('button', { name: 'Retirer Pâtes bolognaise des favoris' }).waitFor();
+    await vu('Déjeuner', { exact: true }).click();
+    await photo('22-repas-favoris');
+    await vu('Copier les repas d’hier').click();
+    await photo('23-copier-hier');
+    await dialogue.getByRole('button', { name: 'Seulement déjeuner (650 kcal)' }).click();
+    await vu('✓ 1 repas copié').waitFor();
+    await vu('Annuler la copie').click();
+    await vu('Copier les repas d’hier').click();
+    await dialogue.getByRole('button', { name: 'Tout copier (1350 kcal)' }).click();
+    await vu('✓ 3 repas copiés').waitFor();
+    // Refaire un favori.
+    await page.getByRole('button', { name: 'Refaire Pâtes bolognaise' }).click();
+    await dialogue.getByRole('button', { name: 'Ajouter' }).click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.length === 7);
+    const d = await donnees();
+    const jour = await page.evaluate(() => new Date().toLocaleDateString('sv-SE'));
+    assert.deepEqual(d.repas.slice(3).map((r) => [r.date, r.moment, r.nom]), [[jour, 'petit-dej', 'Skyr et banane'], [jour, 'dejeuner', 'Pâtes bolognaise'], [jour, 'diner', 'Soupe et omelette'], [jour, 'dejeuner', 'Pâtes bolognaise']]);
+    assert.deepEqual(d.favoris.map((f) => f.nom), ['Pâtes bolognaise']);
+    const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(large <= 0, `Repas déborde de ${large} px`);
     return { ctx, erreurs };
   },
   async 'Écrans : les 5 onglets, rechargement direct d’une page'() {
@@ -400,6 +516,7 @@ const tests = {
     // Une question rapide part avec l'historique et garde le brouillon en cours.
     await page.getByPlaceholder('Écris au coach…').fill('brouillon');
     const [q] = await Promise.all([page.waitForRequest((r) => /googleapis/.test(r.url()) && r.method() === 'POST'), page.getByText('Oui, donne-moi la recette').click()]);
+    assert.match(JSON.stringify(q.postDataJSON()), /semaine 1 sur 12/);
     const envoi = q.postDataJSON().contents;
     assert.equal(envoi.at(-1).parts[0].text, 'Oui, donne-moi la recette');
     assert.match(envoi.at(-2).parts[0].text, /\[\[REPAS\|Omelette aux légumes\|diner\|400/);

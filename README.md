@@ -21,6 +21,12 @@ Fiche complète du projet : https://claude.ai/artifact/A64jxs65iAFk4ZtqKpb1KS
 
 Le dernier APK est publié automatiquement dans les [Releases](https://github.com/negrilaroman-collab/appli-minceur/releases/tag/apk) à chaque mise à jour (workflow `APK Android`). Ouvre `appli-minceur.apk` sur le téléphone, autorise l'installation, puis « Installer quand même » si Play Protect avertit.
 
+## Versions et appli d'essai
+
+- Le numéro vu par les utilisateurs (v1.1…) et ses nouveautés sont dans `src/lib/versions.ts` ; mettre le même numéro dans `app.config.js`.
+- La prochaine version se prépare dans **Minceur ESSAI**, une appli Android à part qui s'installe à côté de la vraie : [release `apk-essai`](https://github.com/negrilaroman-collab/appli-minceur/releases/tag/apk-essai), workflow `Appli d'essai`, réglage `APPLI_ESSAI=1`. Elle a ses propres données et ne touche pas l'appli des autres.
+- Publier la version = fusionner dans `photo-kcal`.
+
 ## Version iPhone
 
 Appli web installable depuis Safari (« Sur l'écran d'accueil »), sans App Store ni compte développeur Apple : https://negrilaroman-collab.github.io/appli-minceur/app/

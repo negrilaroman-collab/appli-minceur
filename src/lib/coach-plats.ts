@@ -112,6 +112,7 @@ export function suggestionsDuMoment(heure: number, reste: number): string[] {
   return [
     repas,
     reste < 0 ? 'J’ai dépassé mon objectif, je fais quoi ?' : 'Fais le point sur ma journée',
+    'Quelle est ma prochaine séance de sport ?',
     'J’ai mangé un kebab frites, combien ?',
     'J’ai faim entre les repas, que faire ?',
   ];
