@@ -20,6 +20,18 @@ export interface Profil {
   prenom?: string;
   /** Régime ou allergies, envoyés au coach (ex. « pas de porc, allergie aux noix »). */
   regime?: string;
+  /** Pause (fêtes, vacances) : on mange au maintien du premier au dernier jour, compris. */
+  pause?: { debut: string; fin: string };
+}
+
+function dateDuJour(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Vrai si la date (aujourd'hui par défaut) tombe pendant la pause. */
+export function enPause(p: Pick<Profil, 'pause'>, jour = dateDuJour()): boolean {
+  return !!p.pause && jour >= p.pause.debut && jour <= p.pause.fin;
 }
 
 export const FACTEURS_ACTIVITE: Record<NiveauActivite, number> = {
@@ -64,6 +76,7 @@ export function plancherKcal(p: Profil): number {
 
 export function objectifKcal(p: Profil): number {
   const tdee = depenseTotale(p);
+  if (enPause(p) && p.poidsCibleKg < p.poidsKg) return Math.round(tdee / 10) * 10;
   // maintien (l'ajustement des bilans s'applique aussi, sinon accepter une proposition ne changerait rien)
   if (p.poidsCibleKg >= p.poidsKg) return p.ajustementKcal ? Math.round(Math.max(tdee + p.ajustementKcal, plancherKcal(p)) / 10) * 10 : tdee;
   const deficit = Math.min(tdee * DEFICIT_PAR_RYTHME[p.rythme], DEFICIT_MAX_KCAL);

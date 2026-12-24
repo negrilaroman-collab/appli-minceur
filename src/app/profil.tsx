@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 import { CarteChoixTheme } from '@/components/choix-theme';
 import { ThemedText } from '@/components/themed-text';
 import { CarteCleGemini } from '@/components/cle-gemini';
+import { CarteIdentite, CartePause } from '@/components/profil-resume';
 import { CarteRappels } from '@/components/rappels';
 import { CarteSauvegarde } from '@/components/sauvegarde';
 import { CarteSignalerProbleme } from '@/components/signaler-probleme';
@@ -13,6 +14,7 @@ import { Bouton, Carte, Champ, Choix, Ecran } from '@/components/ui';
 import {
   LIBELLES_ACTIVITE,
   depenseTotale,
+  enPause,
   metabolismeDeBase,
   objectifMacros,
   perteHebdoAttendue,
@@ -76,6 +78,7 @@ export default function ProfilScreen() {
     ajustementKcal: profil?.ajustementKcal,
     prenom: prenom.trim() || undefined,
     regime: regime.trim() || undefined,
+    pause: profil?.pause,
   };
   const valide = mesuresValides(brouillon);
   const joursSaisis = nombre(jours);
@@ -100,11 +103,16 @@ export default function ProfilScreen() {
   };
 
   const macros = valide ? objectifMacros(brouillon) : null;
+  const kcalEnregistre = profil ? objectifMacros(profil).kcal : null;
+  const modifie = !!profil && (Object.keys(brouillon) as (keyof ProfilComplet)[]).some((k) => k !== 'pause' && (brouillon[k] ?? '') !== (profil[k] ?? ''));
+  // La pause met la perte à zéro : la vitesse affichée est celle d'après.
+  const perte = valide ? perteHebdoAttendue({ ...brouillon, pause: undefined }, objectifMacros({ ...brouillon, pause: undefined }).kcal) : 0;
 
   return (
     <Ecran titre="Mon profil">
       {cleEnHaut && <CarteCleGemini />}
       {rappelsEnHaut && <CarteRappels />}
+      {profil && <CarteIdentite />}
       <Carte>
         <Champ libelle="Prénom (facultatif)" value={prenom} onChangeText={setPrenom} placeholder="Roman" autoCapitalize="words" />
         <Choix libelle="Sexe" valeur={sexe} onChange={setSexe} options={[{ valeur: 'homme', texte: 'Homme' }, { valeur: 'femme', texte: 'Femme' }]} />
@@ -175,6 +183,12 @@ export default function ProfilScreen() {
       {macros && (
         <Carte>
           <ThemedText type="smallBold">Tes chiffres</ThemedText>
+          {enPause(brouillon) && <ThemedText type="small">🏖️ Pause en cours : objectif au maintien.</ThemedText>}
+          {modifie && kcalEnregistre !== null && kcalEnregistre !== macros.kcal && (
+            <ThemedText type="smallBold">
+              Avec tes changements : {kcalEnregistre} → {macros.kcal} kcal par jour
+            </ThemedText>
+          )}
           <ThemedText type="small">Métabolisme de base : {metabolismeDeBase(brouillon)} kcal</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             Ce que ton corps brûle même au repos complet (respirer, battre du cœur, garder sa chaleur).
@@ -189,17 +203,23 @@ export default function ProfilScreen() {
           <ThemedText type="small" themeColor="textSecondary">
             Un peu moins que ta dépense : ton corps puise la différence dans ses réserves. Les protéines protègent tes muscles et calent.
           </ThemedText>
-          <ThemedText type="small">Perte attendue : environ {perteHebdoAttendue(brouillon).toFixed(2).replace('.', ',')} kg/semaine</ThemedText>
-          {brouillon.poidsKg > brouillon.poidsCibleKg && perteHebdoAttendue(brouillon) > 0 && (
+          <ThemedText type="small">Perte attendue : environ {perte.toFixed(2).replace('.', ',')} kg/semaine</ThemedText>
+          {brouillon.poidsKg > brouillon.poidsCibleKg && perte > 0 && (
             <ThemedText type="small" themeColor="textSecondary">
-              Soit environ {Math.ceil((brouillon.poidsKg - brouillon.poidsCibleKg) / perteHebdoAttendue(brouillon))} semaines pour atteindre{' '}
+              Soit environ {Math.ceil((brouillon.poidsKg - brouillon.poidsCibleKg) / perte)} semaines pour atteindre{' '}
               {brouillon.poidsCibleKg} kg. Le poids varie d’un jour à l’autre : regarde la tendance, pas une seule pesée.
             </ThemedText>
           )}
         </Carte>
       )}
 
+      {modifie && (
+        <ThemedText type="small" style={{ textAlign: 'center' }}>
+          Tu as des changements pas encore enregistrés.
+        </ThemedText>
+      )}
       <Bouton titre="Enregistrer" onPress={enregistrer} />
+      {profil && <CartePause modifie={modifie} />}
 
       {!cleEnHaut && <CarteCleGemini />}
       {!rappelsEnHaut && <CarteRappels />}

@@ -7,6 +7,7 @@ import { lireCoachPerso } from './coach-perso.ts';
 import type { CircuitPerso } from './circuits.ts';
 import { CATALOGUE } from './catalogue.ts';
 import type { PointCharge, SeanceNotee } from './journal-sport.ts';
+import { lireMensurations } from './progres.ts';
 import { lireGenes } from './genes.ts';
 import { lireProduitsGardes } from './produit.ts';
 import { lireRappels } from './rappels.ts';
@@ -164,6 +165,8 @@ export function lireSauvegarde(texte: string): Lecture {
   if (favoris.length) donnees.favoris = favoris;
   const rappels = lireRappels(d.rappels);
   if (rappels) donnees.rappels = rappels;
+  const mensurations = lireMensurations(d.mensurations);
+  if (mensurations) donnees.mensurations = mensurations;
   const produits = lireProduitsGardes(d.produitsScannes);
   if (produits.length) donnees.produitsScannes = produits;
   const restos = (Array.isArray(d.restos) ? d.restos : []).filter((r): r is string => typeof r === 'string');

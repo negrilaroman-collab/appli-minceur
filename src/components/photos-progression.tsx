@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Bouton, C, Carte, Champ, Choix, Texte } from '@/components/ui';
+import { Bouton, C, Carte, Champ, Choix, Segments, Texte } from '@/components/ui';
 import { partagerPhoto, prendrePhoto, supprimerFichierPhoto } from '@/lib/photos-fichiers';
 import {
   ALBUM_VIDE,
@@ -26,6 +26,7 @@ import {
   type Cadence,
   type PhotoProgression,
 } from '@/lib/photos-progression';
+import { mesureProche, signe, virgule } from '@/lib/progres';
 import { stockageAlbum } from '@/lib/stockage-album';
 import { useStore } from '@/lib/store';
 
@@ -245,11 +246,16 @@ function Comparer({ album, pesees, setVue }: PropsEcran) {
   const defaut = paireParDefaut(album.photos, angle);
   const [choix, setChoix] = useState<{ angle: Angle; avant: string; apres: string } | null>(null);
   const [cote, setCote] = useState<'avant' | 'apres'>('apres');
+  const [rideau, setRideau] = useState(false);
+  const { tourTaille } = useStore();
   const liste = trierPhotos(album.photos.filter((p) => p.angle === angle));
   const trouver = (id?: string) => liste.find((p) => p.id === id);
   const avant = (choix?.angle === angle && trouver(choix.avant)) || defaut?.[0];
   const apres = (choix?.angle === angle && trouver(choix.apres)) || defaut?.[1];
   const anglesDispo = ANGLES.filter((a) => album.photos.some((p) => p.angle === a.valeur));
+
+  const tailleAvant = avant ? mesureProche(tourTaille ?? [], avant.date) : null;
+  const tailleApres = apres ? mesureProche(tourTaille ?? [], apres.date) : null;
 
   const choisir = (p: PhotoProgression) => {
     if (!avant || !apres) return;
@@ -268,7 +274,16 @@ function Comparer({ album, pesees, setVue }: PropsEcran) {
         </Carte>
       ) : (
         <>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Segments
+            valeur={rideau ? 'rideau' : 'cote'}
+            onChange={(v) => setRideau(v === 'rideau')}
+            options={[
+              { valeur: 'cote', texte: 'Côte à côte' },
+              { valeur: 'rideau', texte: 'Glisser' },
+            ]}
+          />
+          {rideau && <Rideau avant={avant} apres={apres} />}
+          <View style={{ flexDirection: 'row', gap: 8, display: rideau ? 'none' : 'flex' }}>
             {([
               ['avant', 'AVANT', avant],
               ['apres', 'APRÈS', apres],
@@ -289,8 +304,13 @@ function Comparer({ album, pesees, setVue }: PropsEcran) {
           </View>
           <Carte accent={C.accent}>
             <Texte>{resumeComparaison(avant, apres, pesees)}</Texte>
+            {tailleAvant !== null && tailleApres !== null && (
+              <Texte type="petit">
+                📏 Tour de taille : {virgule(tailleAvant)} → {virgule(tailleApres)} cm ({signe(tailleApres - tailleAvant)} cm)
+              </Texte>
+            )}
           </Carte>
-          {liste.length > 2 && (
+          {liste.length > 2 && !rideau && (
             <>
               <Texte type="petit">Touche une photo ci-dessous pour changer la photo {cote === 'avant' ? '« avant »' : '« après »'} (cadre vert).</Texte>
               <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
@@ -314,6 +334,46 @@ function Comparer({ album, pesees, setVue }: PropsEcran) {
       )}
       <Confidentialite />
     </>
+  );
+}
+
+/** Les deux photos l'une sur l'autre : le doigt déplace la limite entre avant et après. */
+function Rideau({ avant, apres }: { avant: PhotoProgression; apres: PhotoProgression }) {
+  const [largeur, setLargeur] = useState(0);
+  const [part, setPart] = useState(0.5);
+  const bouger = (x: number) => largeur > 0 && setPart(Math.min(1, Math.max(0, x / largeur)));
+  const hauteur = (largeur * 4) / 3;
+  const etiquette = { position: 'absolute' as const, top: 10, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 };
+  return (
+    <View
+      testID="rideau"
+      accessibilityLabel="Glisse le doigt pour passer de la photo avant à la photo après"
+      onLayout={(e) => setLargeur(e.nativeEvent.layout.width)}
+      onStartShouldSetResponder={() => true}
+      onMoveShouldSetResponder={() => true}
+      onResponderTerminationRequest={() => false}
+      onResponderGrant={(e) => bouger(e.nativeEvent.locationX)}
+      onResponderMove={(e) => bouger(e.nativeEvent.locationX)}
+      style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: 14, overflow: 'hidden', backgroundColor: C.backgroundSelected }}>
+      {/* Rien ici ne reçoit le doigt : la position reste mesurée depuis le bord de la photo. */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 }}>
+        <Image source={{ uri: apres.uri }} style={{ width: largeur, height: hauteur }} contentFit="cover" />
+        <View style={{ position: 'absolute', top: 0, bottom: 0, left: 0, width: part * largeur, overflow: 'hidden' }}>
+          <Image source={{ uri: avant.uri }} style={{ width: largeur, height: hauteur }} contentFit="cover" />
+        </View>
+        <View style={{ position: 'absolute', top: 0, bottom: 0, left: part * largeur - 1.5, width: 3, backgroundColor: C.accent }} />
+        <View style={[etiquette, { left: 10 }]}>
+          <Texte type="petit" couleur="#FFFFFF">
+            Avant · {dateCourte(avant.date)}
+          </Texte>
+        </View>
+        <View style={[etiquette, { right: 10 }]}>
+          <Texte type="petit" couleur="#FFFFFF">
+            Après · {dateCourte(apres.date)}
+          </Texte>
+        </View>
+      </View>
+    </View>
   );
 }
 
