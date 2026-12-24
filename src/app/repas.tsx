@@ -237,9 +237,13 @@ export default function RepasScreen() {
         <Assiette assiette={assiette} onChange={setAssiette} dejaNotes={[...favoris, ...repasRecents(repas, favoris, Infinity)]} onRefaire={setARefaire} onValider={ajouter} />
       ) : mode === 'manuel' ? (
         <SaisieManuelle key={String(etiquette)} etiquette={etiquette} onValider={ajouter} />
-      ) : (
-        <EstimationRepas key={mode} mode={mode} onValider={ajouter} />
-      )}
+      ) : null}
+      {/* Gardés en place quand on change d'onglet : une analyse en cours n'est pas perdue. */}
+      {(['photo', 'texte'] as const).map((m) => (
+        <View key={m} style={{ display: mode === m ? 'flex' : 'none' }}>
+          <EstimationRepas mode={m} onValider={ajouter} />
+        </View>
+      ))}
 
       {estAujourdhui && (
         <Pressable
@@ -270,7 +274,10 @@ export default function RepasScreen() {
                 key={r.id}
                 onPress={() => setEnEdition(r)}
                 onLongPress={() => supprimer(r)}>
-                <Texte>{r.nom}</Texte>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Texte style={{ flex: 1 }}>{r.nom}</Texte>
+                  <Texte couleur={C.textSecondary}>✎</Texte>
+                </View>
                 <Texte type="petit">
                   {r.kcal} kcal · P {r.proteinesG} g · G {r.glucidesG} g · L {r.lipidesG} g
                 </Texte>

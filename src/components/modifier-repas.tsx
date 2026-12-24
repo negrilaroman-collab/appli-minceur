@@ -4,7 +4,7 @@ import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Vi
 
 import { QUANTITES } from '@/components/portion-repas';
 import { Bouton, C, Champ, Choix, Segments, Texte } from '@/components/ui';
-import { multiplierRepas } from '@/lib/repas-rapides';
+import { multiplierRepas, type RepasFavori } from '@/lib/repas-rapides';
 import { aujourdhui, type Repas } from '@/lib/store';
 import { decalerJour } from '@/lib/suivi';
 
@@ -47,9 +47,16 @@ function Formulaire({
   const nomJour = (d: string) => (d === auj ? 'Aujourd’hui' : d === decalerJour(auj, -1) ? 'Hier' : new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }));
   const jours = [...new Set([auj, decalerJour(auj, -1), decalerJour(auj, -2), repas.date])].map((d) => ({ valeur: d, texte: nomJour(d) }));
 
-  // La quantité repart toujours du repas noté : appuyer sur « 2 » puis « 1 » remet les chiffres d'origine.
+  // Chiffres pour une quantité de 1 : le repas noté, ou ce qui a été corrigé à la main depuis.
+  // Sans ça, choisir une quantité effacerait une correction déjà tapée.
+  const [base, setBase] = useState<RepasFavori>(repas);
+  const corriger = (cle: keyof RepasFavori, texte: string, changer: (t: string) => void) => {
+    changer(texte);
+    const q = Number(quantite);
+    setBase((b) => ({ ...b, [cle]: cle !== 'nom' ? n(texte) / q : / \(×[\d,]+\)$/.test(texte) ? multiplierRepas({ ...b, nom: texte }, 1 / q).nom : texte }));
+  };
   const changerQuantite = (q: string) => {
-    const v = multiplierRepas(repas, Number(q));
+    const v = multiplierRepas(base, Number(q));
     setQuantite(q);
     setNom(v.nom);
     setKcal(String(v.kcal));
@@ -79,34 +86,49 @@ function Formulaire({
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' }}>
         <Pressable style={{ flex: 1 }} onPress={onFermer} accessibilityLabel="Fermer" />
         <View style={{ backgroundColor: C.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderColor: C.bordure, borderWidth: 1, maxHeight: '90%' }}>
-          <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }} keyboardShouldPersistTaps="handled">
-            <Texte type="gras">Modifier le repas</Texte>
-            <Texte type="label">J’EN AI MANGÉ (PAR RAPPORT À CE QUI EST NOTÉ)</Texte>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 16 }}>
+            <Texte type="gras" style={{ fontSize: 20 }}>
+              Modifier le repas
+            </Texte>
+            <Pressable accessibilityRole="button" accessibilityLabel="Fermer sans enregistrer" onPress={onFermer} hitSlop={10} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: C.backgroundSelected }}>
+              <Texte type="gras">✕</Texte>
+            </Pressable>
+          </View>
+          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: 20, paddingTop: 12, gap: 12 }} keyboardShouldPersistTaps="handled">
+            <Champ libelle="ALIMENT OU PLAT" value={nom} onChangeText={(t) => corriger('nom', t, setNom)} />
+            <Texte type="label">QUANTITÉ</Texte>
             <Segments valeur={quantite} onChange={changerQuantite} options={QUANTITES} />
-            <Champ libelle="ALIMENT OU PLAT" value={nom} onChangeText={setNom} />
-            <Champ libelle="KCAL" keyboardType="number-pad" value={kcal} onChangeText={setKcal} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Champ libelle="PROT. (G)" keyboardType="number-pad" value={p} onChangeText={setP} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Champ libelle="GLUC. (G)" keyboardType="number-pad" value={g} onChangeText={setG} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Champ libelle="LIP. (G)" keyboardType="number-pad" value={l} onChangeText={setL} />
-              </View>
+              {(
+                [
+                  ['KCAL', 'kcal', kcal, setKcal],
+                  ['PROT. (G)', 'proteinesG', p, setP],
+                  ['GLUC. (G)', 'glucidesG', g, setG],
+                  ['LIP. (G)', 'lipidesG', l, setL],
+                ] as const
+              ).map(([libelle, cle, valeur, changer]) => (
+                <View key={cle} style={{ flex: 1 }}>
+                  <Champ libelle={libelle} accessibilityLabel={libelle} keyboardType="number-pad" value={valeur} onChangeText={(t) => corriger(cle, t, changer)} selectTextOnFocus style={{ paddingHorizontal: 10 }} />
+                </View>
+              ))}
             </View>
             <Choix libelle="MOMENT" valeur={moment} onChange={setMoment} options={moments} />
             <Choix libelle="JOUR" valeur={jour} onChange={setJour} options={jours} />
-            <Bouton titre="Enregistrer" onPress={() => valider((r) => onEnregistrer(repas.id, r))} />
-            <Bouton titre="Ajouter une copie" secondaire onPress={() => valider(onDupliquer)} />
-            <Bouton titre="Annuler" secondaire onPress={onFermer} />
-            <Pressable onPress={() => onSupprimer(repas.id)} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }}>
-              <Texte type="gras" couleur={C.danger}>
-                Supprimer ce repas
-              </Texte>
-            </Pressable>
           </ScrollView>
+          {/* Toujours visible, sans avoir à défiler. */}
+          <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 12, borderTopWidth: 1, borderTopColor: C.bordure }}>
+            <Bouton titre="Enregistrer" onPress={() => valider((r) => onEnregistrer(repas.id, r))} />
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Pressable accessibilityRole="button" onPress={() => valider(onDupliquer)} hitSlop={8} style={{ paddingVertical: 8 }}>
+                <Texte type="gras">Ajouter une copie</Texte>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => onSupprimer(repas.id)} hitSlop={8} style={{ paddingVertical: 8 }}>
+                <Texte type="gras" couleur={C.danger}>
+                  Supprimer ce repas
+                </Texte>
+              </Pressable>
+            </View>
+          </View>
         </View>
       </KeyboardAvoidingView>
     </Modal>

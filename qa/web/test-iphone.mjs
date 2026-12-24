@@ -806,6 +806,15 @@ const tests = {
     await page.getByText('Poulet riz (×0,5)', { exact: true }).last().click();
     await page.waitForTimeout(400);
     await photo('repas-04-modifier');
+    // Une correction tapée survit au choix de la quantité.
+    const kcal = page.getByLabel('KCAL', { exact: true });
+    await kcal.fill('400');
+    await vu('2', { exact: true }).last().click();
+    assert.equal(await kcal.inputValue(), '800');
+    await vu('1', { exact: true }).last().click();
+    assert.equal(await kcal.inputValue(), '400');
+    await kcal.fill('310');
+    assert.ok(await vu('Enregistrer', { exact: true }).boundingBox().then((b) => b.y + b.height < 740), 'Enregistrer doit être visible sans défiler');
     await vu('Ajouter une copie').click();
     // Étiquette pour 100 g, kcal calculées avec les macros.
     await vu('Manuel', { exact: true }).click();
@@ -860,17 +869,38 @@ const tests = {
     await choisirPhoto(page, () => vu('Galerie', { exact: true }).click(), await grandePhoto(page));
     await page.getByLabel('Grammes de Pâtes').fill('');
     await page.getByLabel('Grammes de Pâtes').fill('300');
-    await vu(/Un aliment oublié/).click();
+    // Aller voir un autre onglet ne perd pas l'analyse.
+    await vu('Aliments', { exact: true }).click();
+    await vu('Compose ton assiette').waitFor();
+    await vu('Photo', { exact: true }).click();
+    assert.equal(await page.getByLabel('Grammes de Pâtes').inputValue(), '300');
+    await vu('+ Ajouter un aliment oublié').click();
     await page.getByLabel('Chercher un aliment').fill('parmesan');
     await page.getByLabel('Ajouter Parmesan').click();
+    // Absent de la liste : l'IA l'estime, les grammes corrigés ne bougent pas.
+    texte = JSON.stringify({ aliments: [{ ...plat, nom: 'Tiramisu', grammes: 100, grammesMin: 90, grammesMax: 110, kcal100g: 300 }], questions: [], remarque: '' });
+    await vu('+ Ajouter un aliment oublié').click();
+    await page.getByLabel('Chercher un aliment').fill('tiramisu');
+    await vu('Demander à l’IA : tiramisu').click();
+    await vu('Tiramisu', { exact: true }).waitFor();
+    assert.equal(await page.getByLabel('Grammes de Pâtes').inputValue(), '300');
     await vu('Moitié', { exact: true }).click();
-    await vu('226', { exact: true }).waitFor(); // (300 × 1,4 + 8 × 4) / 2
+    await vu('Moitié de 752 kcal').waitFor(); // 300 × 1,4 + 8 × 4 + 300
     const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(large <= 0, `Estimation déborde de ${large} px`);
     await vu('Moitié', { exact: true }).scrollIntoViewIfNeeded();
     await photo('repas-07-photo-part');
-    await vu('Ajouter au journal').click();
-    await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.at(-1).kcal === 226);
+    await vu('Ajouter 376 kcal').click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.at(-1).kcal === 376);
+    // Rien de reconnu : on peut quand même ajouter un aliment.
+    texte = JSON.stringify({ aliments: [], questions: [], remarque: 'Je ne vois pas de nourriture.' });
+    await choisirPhoto(page, () => vu('Galerie', { exact: true }).click(), await grandePhoto(page));
+    await vu('Je ne vois pas de nourriture.').waitFor();
+    await vu('+ Ajouter un aliment oublié').click();
+    await page.getByLabel('Chercher un aliment').fill('banane');
+    await page.getByLabel('Ajouter Banane').click();
+    await vu('Ajouter 108 kcal').waitFor();
+    await vu('Annuler', { exact: true }).click();
     // Restaurant : le nom tapé est proposé la fois suivante.
     texte = JSON.stringify({ resume: 'Prends la salade.', plats: [{ nom: 'Salade', categorie: 'conseille', kcal: 400, kcalMin: 350, kcalMax: 450, proteinesG: 30, glucidesG: 10, lipidesG: 20, pourquoi: '', astuce: '' }] });
     await vu(/^Au restaurant/).click();
