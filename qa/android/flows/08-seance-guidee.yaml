@@ -44,8 +44,20 @@ name: 08-seance-guidee
 - scrollUntilVisible:
     element: "▶ Démarrer la séance guidée"
     direction: DOWN
+- takeScreenshot: 08-sport-programme
 - tapOn: "▶ Démarrer la séance guidée"
-- waitForAnimationToEnd
+# L'échauffement guidé s'ouvre d'abord (l'animation ne s'arrête jamais : on n'attend pas sa fin).
+- extendedWaitUntil:
+    visible: "Prépare-toi|Marche sur place"
+    timeout: 15000
+- takeScreenshot: 08-echauffement
+- scrollUntilVisible:
+    element: "Passer l’échauffement.*"
+    direction: DOWN
+- tapOn: "Passer l’échauffement.*"
+- extendedWaitUntil:
+    visible: "Série faite ✓"
+    timeout: 15000
 - takeScreenshot: 08-seance-serie
 - tapOn: "Série faite ✓"
 - takeScreenshot: 08-seance-repos
@@ -55,3 +67,26 @@ name: 08-seance-guidee
 - tapOn:
     text: "Arrêter|ARRÊTER"
     optional: true
+# Bonus et progrès
+- tapOn: "Bonus"
+- waitForAnimationToEnd
+- takeScreenshot: 08-sport-bonus
+- scrollUntilVisible:
+    element: "🚴 Vélo"
+    direction: DOWN
+- tapOn: "🚴 Vélo"
+- scrollUntilVisible:
+    element: "Ajouter"
+    direction: DOWN
+- tapOn: "Ajouter"
+- extendedWaitUntil:
+    visible: ".*Vélo, 30 min : ajouté ✓"
+    timeout: 10000
+- scrollUntilVisible:
+    element: "Progrès"
+    direction: UP
+- tapOn: "Progrès"
+- extendedWaitUntil:
+    visible: "Cette semaine"
+    timeout: 10000
+- takeScreenshot: 08-sport-progres

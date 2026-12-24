@@ -26,15 +26,19 @@ name: 04-restauration
       - waitForAnimationToEnd
       - takeScreenshot: 04-selecteur-telechargements
 - tapOn: "appli-minceur-sauvegarde-test.json"
-- extendedWaitUntil:
-    visible: "Remplacer les données de ce téléphone ?"
-    timeout: 10000
+# Selon la hauteur du premier défilement, ce texte peut arriver sous le bas de l'écran.
+- scrollUntilVisible:
+    element: "Remplacer les données de ce téléphone ?"
+    direction: DOWN
+    timeout: 20000
 - scrollUntilVisible:
     element: "Oui, restaurer"
     direction: DOWN
 - takeScreenshot: 04-confirmation
 - tapOn: "Oui, restaurer"
-- extendedWaitUntil:
-    visible: "Données restaurées.*"
-    timeout: 10000
+# Selon la hauteur du premier défilement, ce texte peut arriver sous le bas de l'écran.
+- scrollUntilVisible:
+    element: "Données restaurées.*"
+    direction: DOWN
+    timeout: 20000
 - takeScreenshot: 04-restaure

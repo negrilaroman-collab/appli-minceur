@@ -2,6 +2,9 @@
 // Pas de React ici pour pouvoir tester avec `npm test`.
 import { lireAmis } from './defi.ts';
 import { DONNEES_VIDES, type ChargeExo, type Donnees } from './donnees.ts';
+import type { CircuitPerso } from './circuits.ts';
+import { CATALOGUE } from './catalogue.ts';
+import type { PointCharge, SeanceNotee } from './journal-sport.ts';
 import type { TourTaille } from './seance-guidee.ts';
 
 export const FORMAT_SAUVEGARDE = 'appli-minceur-sauvegarde';
@@ -62,6 +65,36 @@ function tableNombres(v: unknown): Record<string, number> {
   return Object.fromEntries(Object.entries(v).filter(([k, n]) => estDate(k) && estNombre(n))) as Record<string, number>;
 }
 
+const TYPES_SEANCE = ['muscu', 'cardio', 'souplesse', 'activite'];
+
+/** Partie sport : journal, historique des charges, exercices remplacés, séances créées. */
+function lireSport(d: Record<string, unknown>, donnees: Donnees): void {
+  const journal = (Array.isArray(d.journalSport) ? d.journalSport : []).filter(
+    (s): s is SeanceNotee =>
+      estObjet(s) && typeof s.id === 'string' && estDate(s.date) && typeof s.titre === 'string' && TYPES_SEANCE.includes(s.type as string) && estNombre(s.dureeMin) && estNombre(s.kcal),
+  );
+  if (journal.length) donnees.journalSport = journal;
+  if (estObjet(d.historiqueCharges)) {
+    const historique: Record<string, PointCharge[]> = {};
+    for (const [nom, liste] of Object.entries(d.historiqueCharges)) {
+      const points = (Array.isArray(liste) ? liste : []).filter((p): p is PointCharge => estObjet(p) && estDate(p.date) && estNombre(p.kg));
+      if (points.length) historique[nom] = points;
+    }
+    if (Object.keys(historique).length) donnees.historiqueCharges = historique;
+  }
+  if (estObjet(d.remplacements)) {
+    const choix = Object.entries(d.remplacements).filter((r): r is [string, string] => r[0] in CATALOGUE && typeof r[1] === 'string' && r[1] in CATALOGUE);
+    if (choix.length) donnees.remplacements = Object.fromEntries(choix);
+  }
+  const circuits = (Array.isArray(d.circuitsPerso) ? d.circuitsPerso : []).filter(
+    (c): c is CircuitPerso =>
+      estObjet(c) && typeof c.id === 'string' && typeof c.titre === 'string' && Array.isArray(c.exercices) && c.exercices.length > 0 &&
+      c.exercices.every((e) => typeof e === 'string' && e in CATALOGUE) && estNombre(c.effortS) && estNombre(c.reposS) && estNombre(c.tours),
+  );
+  if (circuits.length) donnees.circuitsPerso = circuits;
+  if (d.sansEchauffement === true) donnees.sansEchauffement = true;
+}
+
 /** Lit un fichier de sauvegarde. Refuse tout ce qui ne ressemble pas à une sauvegarde de l'appli. */
 export function lireSauvegarde(texte: string): Lecture {
   let brut: unknown;
@@ -113,6 +146,7 @@ export function lireSauvegarde(texte: string): Lecture {
     ) as Record<string, ChargeExo>;
     if (Object.keys(charges).length) donnees.charges = charges;
   }
+  lireSport(d, donnees);
   if (!donnees.profil && !donnees.repas.length && !donnees.pesees.length) {
     return { ok: false, erreur: 'Cette sauvegarde est vide : il n’y a rien à restaurer.' };
   }

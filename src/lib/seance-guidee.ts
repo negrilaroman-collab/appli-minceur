@@ -1,5 +1,6 @@
 // Séance guidée pas à pas : suite des séries, charge conseillée pour la prochaine fois, tour de taille.
 // Pas de React ici pour pouvoir tester avec `npm test`.
+import { CATALOGUE } from './catalogue.ts';
 import { chargeSuivante, type Exercice, type Lieu } from './training.ts';
 
 export interface EtapeSeance {
@@ -22,12 +23,12 @@ export function etapesSeance(exos: Exercice[]): EtapeSeance[] {
   return etapes;
 }
 
-// Exercices sans charge à régler (poids du corps ou tenus en secondes).
-const SANS_CHARGE = new Set(['Pompes', 'Gainage planche', 'Relevés de genoux', 'Mountain climbers']);
-
 /** Vrai si on peut noter une charge (kg) pour cet exercice. */
 export function avecCharge(nom: string, lieu: Lieu): boolean {
-  return lieu !== 'maison' && !SANS_CHARGE.has(nom);
+  if (lieu === 'maison') return false;
+  // Le russian twist se fait avec un poids ; les relevés de genoux sont au poids du corps, même en salle.
+  if (nom === 'Russian twist') return true;
+  return nom !== 'Relevés de genoux' && CATALOGUE[nom]?.materiel !== 'rien';
 }
 
 /** Haut de la fourchette de répétitions (« 8-12 » → 12). null pour un exercice tenu en secondes. */

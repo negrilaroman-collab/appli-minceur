@@ -1,4 +1,5 @@
 // Génération du programme de sport sur 12 semaines (3 blocs + 2 semaines d'allègement).
+import { CATALOGUE, faisable } from './catalogue.ts';
 
 export type Niveau = 'debutant' | 'intermediaire' | 'avance';
 export type Lieu = 'maison' | 'halteres' | 'salle';
@@ -8,12 +9,18 @@ export interface Exercice {
   series: number;
   reps: string;
   reposS: number;
+  /** Exercice prévu au départ, si l'utilisateur l'a remplacé par celui-ci. */
+  original?: string;
 }
+
+/** Déroulé d'une séance de cardio, pour pouvoir la guider au minuteur. */
+export type PlanCardio = { type: 'continu'; minutes: number } | { type: 'intervalles'; tours: number; rapideS: number; lentS: number };
 
 export interface Seance {
   titre: string;
   exercices: Exercice[];
   cardio?: string;
+  planCardio?: PlanCardio;
 }
 
 export interface Semaine {
@@ -47,9 +54,6 @@ function blocDeSemaine(n: number): Semaine['bloc'] {
   return 'Intensification';
 }
 
-// Exercices tenus en secondes, pas en répétitions.
-const EN_SECONDES = new Set(['Gainage planche', 'Mountain climbers']);
-
 function parametres(bloc: Semaine['bloc'], n: number, niveau: Niveau, lieu: Lieu) {
   // Intermédiaire : +1 série après les 4 premières semaines ; avancé : +1 série partout et repos plus courts.
   const bonus = niveau === 'avance' ? 1 : niveau === 'intermediaire' && bloc !== 'Fondations' && bloc !== 'Allègement' ? 1 : 0;
@@ -78,6 +82,8 @@ export function genererProgramme(opts: {
   niveau: Niveau;
   lieu: Lieu;
   joursParSemaine: number; // 2 à 6
+  /** Exercices changés par l'utilisateur : nom prévu → nom choisi. */
+  remplacements?: Record<string, string>;
 }): Semaine[] {
   const jours = Math.min(6, Math.max(2, opts.joursParSemaine));
   const muscu = Math.min(jours, 4);
@@ -87,8 +93,22 @@ export function genererProgramme(opts: {
   for (let n = 1; n <= 12; n++) {
     const bloc = blocDeSemaine(n);
     const p = parametres(bloc, n, opts.niveau, opts.lieu);
+    // Un remplacement par un exercice sans matériel garde des répétitions de poids du corps.
+    const pPoidsDuCorps = parametres(bloc, n, opts.niveau, 'maison');
     const ex = (noms: string[]): Exercice[] =>
-      noms.map((nom) => ({ nom, series: p.series, reps: EN_SECONDES.has(nom) ? p.secondes : p.reps, reposS: p.reposS }));
+      noms.map((prevu) => {
+        const choix = opts.remplacements?.[prevu];
+        const remplace = !!choix && choix !== prevu && faisable(choix, opts.lieu) && !noms.includes(choix);
+        const nom = remplace ? choix : prevu;
+        const reps = remplace && CATALOGUE[nom].materiel === 'rien' ? pPoidsDuCorps.reps : p.reps;
+        return {
+          nom,
+          series: p.series,
+          reps: CATALOGUE[nom]?.enSecondes ? p.secondes : reps,
+          reposS: p.reposS,
+          ...(remplace ? { original: prevu } : {}),
+        };
+      });
     const seances: Seance[] = [];
 
     const splitHautBas = bloc !== 'Fondations' && bloc !== 'Allègement' && muscu >= 3;
@@ -108,20 +128,37 @@ export function genererProgramme(opts: {
     const cardioRestant = jours - nbMuscu;
     for (let i = 0; i < cardioRestant; i++) {
       const intervalles = (bloc === 'Développement' && i === 1) || (bloc === 'Intensification' && i >= 1);
+      const minutes = bloc === 'Allègement' ? 30 : bloc === 'Fondations' ? 25 : bloc === 'Développement' ? 30 : 35;
       seances.push({
+        planCardio: intervalles ? { type: 'intervalles', tours: 8, rapideS: 30, lentS: 90 } : { type: 'continu', minutes },
         titre: intervalles ? 'Cardio intervalles' : 'Cardio zone 2',
         exercices: [],
         cardio: bloc === 'Allègement'
           ? '30 min de marche'
           : intervalles
             ? '8 × (30 s rapide / 90 s lent), 5 min échauffement'
-            : `${bloc === 'Fondations' ? 25 : bloc === 'Développement' ? 30 : 35} min à allure où tu peux parler`,
+            : `${minutes} min à allure où tu peux parler`,
       });
     }
 
     semaines.push({ numero: n, bloc, seances });
   }
   return semaines;
+}
+
+/** Version courte pour les jours pressés : 4 exercices, 2 séries, repos de 45 s au plus. */
+export function versionExpress(s: Seance): Seance {
+  return { ...s, exercices: s.exercices.slice(0, 4).map((e) => ({ ...e, series: Math.min(2, e.series), reposS: Math.min(45, e.reposS) })) };
+}
+
+/** Durée estimée en minutes (environ 40 s par série, plus le repos et l'installation). */
+export function dureeEstimee(s: Seance): number {
+  if (s.planCardio) {
+    const p = s.planCardio;
+    return p.type === 'continu' ? p.minutes : Math.round((p.tours * (p.rapideS + p.lentS)) / 60) + 8;
+  }
+  const secondes = s.exercices.reduce((t, e) => t + e.series * (40 + e.reposS) + 30, 0);
+  return Math.max(5, Math.round(secondes / 60 / 5) * 5);
 }
 
 /** Double progression : augmente la charge si toutes les séries atteignent le haut de la fourchette avec RPE ≤ 8. */

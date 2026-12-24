@@ -16,7 +16,7 @@ import { medaille, scoresJours } from '@/lib/defi';
 import { bilanTourTaille } from '@/lib/seance-guidee';
 import { moyenne7Jours, objectifMacros } from '@/lib/nutrition';
 import { aujourdhui, cleSeance, useStore } from '@/lib/store';
-import { dateArrivee, decalerJour, libelleDateArrivee, semainesJusquaCible, serieJours, vitesseHebdo } from '@/lib/suivi';
+import { dateArrivee, decalerJour, libelleDateArrivee, semaineProgramme, semainesJusquaCible, serieJours, vitesseHebdo } from '@/lib/suivi';
 import { genererProgramme } from '@/lib/training';
 
 const CONSEILS = [
@@ -75,7 +75,7 @@ export default function AujourdhuiScreen() {
   const semainesRestantes = semainesJusquaCible(moyenne ?? profil.poidsKg, profil.poidsCibleKg, vitesse);
   const conseil = CONSEILS[new Date().getDate() % CONSEILS.length];
 
-  const semaineNum = Math.min(12, Math.max(1, Math.floor((Date.now() - new Date(profil.debutProgramme).getTime()) / (7 * 864e5)) + 1));
+  const semaineNum = semaineProgramme(profil.debutProgramme, jour);
   const semaine = genererProgramme({ niveau: profil.niveauSport, lieu: profil.lieuSport, joursParSemaine: profil.joursSport })[semaineNum - 1];
 
   const serie = serieJours(repas, jour);

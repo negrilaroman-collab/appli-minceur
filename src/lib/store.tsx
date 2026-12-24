@@ -4,6 +4,8 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { fusionnerCode, type CodeDefi } from './defi';
 import { DONNEES_VIDES, type BilanEnregistre, type ChargeExo, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
+import type { CircuitPerso } from './circuits';
+import { ajouterPointCharge, type SeanceNotee } from './journal-sport';
 import { ajouterMesure, type TourTaille } from './seance-guidee';
 
 export type { BilanEnregistre, ChargeExo, Donnees, Pesee, ProfilComplet, Repas } from './donnees';
@@ -21,7 +23,17 @@ interface Store extends Donnees {
   supprimerTourTaille: (date: string) => void;
   noterCharge: (exercice: string, c: ChargeExo) => void;
   enregistrerBilan: (b: BilanEnregistre) => void;
-  basculerSeance: (cle: string) => void;
+  /** Coche (et note dans le journal) ou décoche une séance du programme. */
+  basculerSeance: (cle: string, notee: Omit<SeanceNotee, 'id' | 'cle'>) => void;
+  /** Ajoute une séance ou une activité au journal de sport. */
+  noterSeance: (s: Omit<SeanceNotee, 'id'>) => void;
+  /** Retire une ligne du journal (et décoche la séance du programme liée). */
+  supprimerSeanceNotee: (id: string) => void;
+  /** Remplace un exercice du programme ; `null` remet celui d'origine. */
+  remplacerExercice: (prevu: string, choisi: string | null) => void;
+  enregistrerCircuit: (c: Omit<CircuitPerso, 'id'>) => void;
+  supprimerCircuit: (id: string) => void;
+  definirEchauffement: (actif: boolean) => void;
   ajouterEau: (date: string, ml: number) => void;
   enregistrerPas: (pas: Record<string, number>) => void;
   definirSanteConnectee: (v: boolean) => void;
@@ -40,6 +52,8 @@ export const cleSeance = (debutProgramme: string, semaine: number, seance: numbe
 
 const CLE = 'appli-minceur/v1';
 const Ctx = createContext<Store | null>(null);
+
+const nouvelId = () => `${Date.now()}-${Math.random()}`;
 
 export function aujourdhui(): string {
   const d = new Date();
@@ -71,7 +85,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       pret,
       enregistrerProfil: (profil) => setDonnees((d) => ({ ...d, profil })),
       ajouterRepas: (r) => {
-        const id = `${Date.now()}-${Math.random()}`;
+        const id = nouvelId();
         setDonnees((d) => ({ ...d, repas: [...d.repas, { ...r, id }] }));
         return id;
       },
@@ -92,7 +106,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }),
       ajouterTourTaille: (m) => setDonnees((d) => ({ ...d, tourTaille: ajouterMesure(d.tourTaille ?? [], m) })),
       supprimerTourTaille: (date) => setDonnees((d) => ({ ...d, tourTaille: (d.tourTaille ?? []).filter((m) => m.date !== date) })),
-      noterCharge: (exercice, c) => setDonnees((d) => ({ ...d, charges: { ...(d.charges ?? {}), [exercice]: c } })),
+      noterCharge: (exercice, c) =>
+        setDonnees((d) => {
+          // L'historique commence avec la charge déjà connue, notée avant qu'il existe.
+          const avant = d.charges?.[exercice];
+          const liste = d.historiqueCharges?.[exercice] ?? (avant ? [{ date: avant.date, kg: avant.kg }] : []);
+          return {
+            ...d,
+            charges: { ...(d.charges ?? {}), [exercice]: c },
+            historiqueCharges: { ...(d.historiqueCharges ?? {}), [exercice]: ajouterPointCharge(liste, { date: c.date, kg: c.kg }) },
+          };
+        }),
       enregistrerBilan: (b) =>
         setDonnees((d) => ({
           ...d,
@@ -119,11 +143,37 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           delete amis[prenom];
           return { ...d, amisDefi: amis };
         }),
-      basculerSeance: (cle) =>
-        setDonnees((d) => ({
-          ...d,
-          seancesFaites: d.seancesFaites.includes(cle) ? d.seancesFaites.filter((c) => c !== cle) : [...d.seancesFaites, cle],
-        })),
+      basculerSeance: (cle, notee) => {
+        const id = nouvelId();
+        setDonnees((d) => {
+          const journal = d.journalSport ?? [];
+          return d.seancesFaites.includes(cle)
+            ? { ...d, seancesFaites: d.seancesFaites.filter((c) => c !== cle), journalSport: journal.filter((s) => s.cle !== cle) }
+            : { ...d, seancesFaites: [...d.seancesFaites, cle], journalSport: [...journal, { ...notee, id, cle }] };
+        });
+      },
+      noterSeance: (s) => {
+        const id = nouvelId();
+        setDonnees((d) => ({ ...d, journalSport: [...(d.journalSport ?? []), { ...s, id }] }));
+      },
+      supprimerSeanceNotee: (id) =>
+        setDonnees((d) => {
+          const cle = d.journalSport?.find((s) => s.id === id)?.cle;
+          return { ...d, journalSport: (d.journalSport ?? []).filter((s) => s.id !== id), seancesFaites: cle ? d.seancesFaites.filter((c) => c !== cle) : d.seancesFaites };
+        }),
+      remplacerExercice: (prevu, choisi) =>
+        setDonnees((d) => {
+          const remplacements = { ...(d.remplacements ?? {}) };
+          if (choisi) remplacements[prevu] = choisi;
+          else delete remplacements[prevu];
+          return { ...d, remplacements };
+        }),
+      enregistrerCircuit: (c) => {
+        const id = nouvelId();
+        setDonnees((d) => ({ ...d, circuitsPerso: [...(d.circuitsPerso ?? []), { ...c, id }] }));
+      },
+      supprimerCircuit: (id) => setDonnees((d) => ({ ...d, circuitsPerso: (d.circuitsPerso ?? []).filter((c) => c.id !== id) })),
+      definirEchauffement: (actif) => setDonnees((d) => ({ ...d, sansEchauffement: !actif })),
     }),
     [donnees, pret],
   );
