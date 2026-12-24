@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 
 import { Bouton, C, Carte, Texte } from '@/components/ui';
-import { LIEN_APK, majDisponible, versionPubliee } from '@/lib/mise-a-jour';
+import { ESSAI } from '@/lib/essai';
+import { LIEN_APK, LIEN_APK_ESSAI, majDisponible, versionPubliee } from '@/lib/mise-a-jour';
 
 const versionInstallee = Constants.expoConfig?.android?.versionCode;
 
@@ -15,7 +16,7 @@ export function BandeauMiseAJour() {
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
-    const verifier = () => versionPubliee().then((v) => setDispo(majDisponible(versionInstallee, v, Updates.runtimeVersion)));
+    const verifier = () => versionPubliee(fetch, ESSAI).then((v) => setDispo(majDisponible(versionInstallee, v, Updates.runtimeVersion)));
     verifier();
     const abo = AppState.addEventListener('change', (etat) => etat === 'active' && verifier());
     return () => abo.remove();
@@ -28,7 +29,7 @@ export function BandeauMiseAJour() {
       <Texte type="petit">
         Appuie sur « Mettre à jour » : le fichier se télécharge, ouvre-le puis appuie sur « Mettre à jour » ou « Installer ». Tes données sont gardées.
       </Texte>
-      <Bouton titre="Mettre à jour" onPress={() => Linking.openURL(LIEN_APK)} />
+      <Bouton titre="Mettre à jour" onPress={() => Linking.openURL(ESSAI ? LIEN_APK_ESSAI : LIEN_APK)} />
       <Bouton titre="Plus tard" secondaire onPress={() => setCache(true)} />
     </Carte>
   );

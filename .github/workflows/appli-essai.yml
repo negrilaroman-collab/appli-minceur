@@ -1,0 +1,92 @@
+# « Minceur ESSAI » : une appli Android à part, installée à côté de la vraie, pour essayer les nouveautés
+# avant de les publier. Rien ici ne touche l'appli des amis (autre identifiant, autre canal, autre release).
+#  - Le code natif a changé → nouvel APK dans la release « apk-essai ».
+#  - Dans tous les cas → le code JavaScript part à distance sur le canal « essai » (quelques minutes).
+name: Appli d'essai
+
+on:
+  push:
+    # Branche où se prépare la prochaine version. À changer pour la suivante.
+    branches: ['claude/project-thread-pd4bem']
+    paths-ignore: ['docs/**', '**.md', 'qa/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: essai
+  cancel-in-progress: false
+
+env:
+  APPLI_ESSAI: '1'
+  ANDROID_VERSION_CODE: ${{ github.run_number }}
+
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Tests et types
+        run: |
+          npm test
+          npx tsc --noEmit
+
+      - name: Le code natif a-t-il changé ?
+        id: natif
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          EMPREINTE=$(npx @expo/fingerprint fingerprint:generate --platform android | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).hash))')
+          echo "$EMPREINTE" > fingerprint.txt
+          PRECEDENTE=$(gh release download apk-essai -p fingerprint.txt -O - 2>/dev/null || true)
+          echo "Empreinte : $EMPREINTE (dernier APK d'essai : ${PRECEDENTE:-aucun})"
+          [ "$EMPREINTE" = "$PRECEDENTE" ] && echo "construire=false" >> "$GITHUB_OUTPUT" || echo "construire=true" >> "$GITHUB_OUTPUT"
+
+      # Avant l'APK : une appli d'essai déjà installée avec le même code natif est servie tout de suite.
+      - name: Envoyer le code à distance (canal essai)
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          MESSAGE="$(printf '%s' "${COMMIT_MSG:-Essai}" | head -n1 | cut -c1-120)"
+          npx eas-cli@latest update --channel essai --environment production --platform android \
+            --message "$MESSAGE (${GITHUB_SHA::7})" --non-interactive
+
+      - name: Construire l'APK d'essai
+        if: steps.natif.outputs.construire == 'true'
+        run: |
+          npx expo prebuild --platform android --no-install
+          cd android && ./gradlew assembleRelease --no-daemon --build-cache -PreactNativeArchitectures=arm64-v8a
+
+      - name: Publier l'APK d'essai
+        if: steps.natif.outputs.construire == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk minceur-essai.apk
+          echo "{\"versionCode\": ${ANDROID_VERSION_CODE}, \"date\": \"$(date -u +%Y-%m-%dT%H:%MZ)\"}" > version.json
+          gh release delete apk-essai --yes --cleanup-tag || true
+          gh release create apk-essai minceur-essai.apk version.json fingerprint.txt \
+            --title "Minceur ESSAI (pour tester)" \
+            --notes "Appli d'essai ${ANDROID_VERSION_CODE} (${GITHUB_SHA::7}). Elle s'installe à côté de la vraie appli, avec ses propres données." \
+            --prerelease --target "$GITHUB_SHA"
