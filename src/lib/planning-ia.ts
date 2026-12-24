@@ -10,12 +10,14 @@ import {
   SCHEMA_PLANNING,
   SCHEMA_REPAS,
   systemePlanning,
+  totalJour,
   verifierPlanning,
   type ContextePlanning,
   type JourPlanifie,
   type Planning,
   type RepasPlanifie,
 } from './planning.ts';
+import { ajusterArticle, ajusterJour, FACTEUR_MAX, FACTEUR_MIN, TOLERANCE } from './portions.ts';
 
 function texteReponse(json: any): string {
   const candidat = json?.candidates?.[0];
@@ -40,6 +42,32 @@ const corps = (systeme: string, demande: string, schema: unknown) => ({
   generationConfig: { response_mime_type: 'application/json', response_schema: schema, maxOutputTokens: 32000 },
 });
 
+/** Enlève les repas que la personne ne prend pas. */
+const garderMoments = (j: JourPlanifie, c: ContextePlanning): JourPlanifie => ({ ...j, repas: j.repas.filter((r) => c.moments.includes(r.moment)) });
+
+/** Un repas manque, ou le jour est trop loin de l'objectif pour être rattrapé par les portions. */
+function aRefaire(j: JourPlanifie, c: ContextePlanning): boolean {
+  const kcal = totalJour(j).kcal;
+  return j.repas.length < c.moments.length || kcal * FACTEUR_MAX < c.objectifKcal || kcal * FACTEUR_MIN > c.objectifKcal;
+}
+
+/** L'IA bâcle parfois la fin de la semaine : on redemande ces jours-là, tous en une seule fois. */
+async function completer(cle: string, c: ContextePlanning, jours: JourPlanifie[], fetchFn: typeof fetch, attendre?: Attente): Promise<JourPlanifie[]> {
+  const dates = jours.filter((j) => aRefaire(j, c)).map((j) => j.date);
+  if (!dates.length || dates.length === jours.length) return jours;
+  try {
+    const seconde = { ...c, dates, frigo: undefined };
+    const brut = lireJson(await appelerGemini(cle, corps(systemePlanning(seconde), demandePlanning(seconde), SCHEMA_PLANNING), fetchFn, attendre));
+    const refaits = nettoyerPlanning(brut, dates).jours.map((j) => garderMoments(j, c));
+    return jours.map((j) => {
+      const nouveau = refaits.find((x) => x.date === j.date);
+      return nouveau && !aRefaire(nouveau, c) ? { ...nouveau, repas: nouveau.repas.map((r) => ({ ...r, remplace: true })) } : j;
+    });
+  } catch {
+    return jours; // on garde la première réponse, l'écran signale les jours incomplets
+  }
+}
+
 /** Prépare les 7 jours. Les repas qui semblent contenir un aliment interdit sont refaits une fois. */
 export async function genererPlanning(
   cle: string,
@@ -50,6 +78,7 @@ export async function genererPlanning(
 ): Promise<Planning> {
   const brut = lireJson(await appelerGemini(cle, corps(systemePlanning(c), demandePlanning(c), SCHEMA_PLANNING), fetchFn, attendre));
   const propre = nettoyerPlanning(brut, c.dates);
+  propre.jours = await completer(cle, c, propre.jours.map((j) => garderMoments(j, c)), fetchFn, attendre);
   if (propre.jours.some((j) => j.repas.length === 0)) throw new ErreurAnalyse('Le menu reçu est incomplet, réessaie.');
   let jours = verifierPlanning(propre.jours, c.regime);
 
@@ -62,6 +91,13 @@ export async function genererPlanning(
       // On garde le repas avec son avertissement visible.
     }
   }
+  // Les portions finissent le travail : chaque jour arrive à l'objectif, le dernier comme le premier.
+  const kcalSemaine = (l: JourPlanifie[]) => l.reduce((s, j) => s + totalJour(j).kcal, 0);
+  const avant = kcalSemaine(jours);
+  jours = jours.map((j) => ajusterJour(j, c.objectifKcal));
+  const facteur = avant ? kcalSemaine(jours) / avant : 1;
+  // La liste de courses suit quand les portions grandissent, pour qu'il n'en manque pas.
+  if (facteur > 1 + TOLERANCE) propre.courses = propre.courses.map((r) => ({ ...r, articles: r.articles.map((a) => ajusterArticle(a, facteur)) }));
   const personnes = c.reglages?.personnes ?? 1;
   jours = jours.map((j) => ({ ...j, repas: j.repas.map((r) => ({ ...r, personnes })) }));
   return { creeLe, objectifKcal: c.objectifKcal, regime: c.regime, envies: c.envies, reglages: c.reglages, ...propre, jours, manges: [] };

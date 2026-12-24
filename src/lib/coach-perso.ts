@@ -82,7 +82,7 @@ function lirePreferences(v: unknown): PreferencesMenus | undefined {
   const res: PreferencesMenus = {};
   const personnes = Number(reglages?.personnes);
   if (reglages && personnes >= 1 && personnes <= 6 && ['normal', 'rapide', 'avance'].includes(reglages.cuisine as string)) {
-    res.reglages = { personnes: Math.round(personnes), cuisine: reglages.cuisine!, petitBudget: reglages.petitBudget === true, collation: reglages.collation !== false };
+    res.reglages = { personnes: Math.round(personnes), cuisine: reglages.cuisine!, petitBudget: reglages.petitBudget === true };
   }
   if (typeof envies === 'string' && envies) res.envies = envies;
   if (typeof frigo === 'string' && frigo) res.frigo = frigo;

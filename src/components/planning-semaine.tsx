@@ -10,12 +10,15 @@ import { Bouton, C, Carte, Champ, Choix, Segments, Texte } from '@/components/ui
 import type { ModifierPlanning } from '@/hooks/use-planning';
 import { basculerRecette, estPreferee, regimeComplet, type PreferencesMenus } from '@/lib/coach-perso';
 import { echanger, estMange, persoRestants } from '@/lib/courses';
+import { disponible } from '@/lib/essai';
 import { ErreurAnalyse, lireCleApi } from '@/lib/ia-commun';
 import { objectifMacros } from '@/lib/nutrition';
 import {
   cleMange,
   ecartJour,
   LIBELLES_MOMENT,
+  MOMENTS_PLANNING,
+  momentsVoulus,
   nomJour,
   nomJourCourt,
   planningEnCours,
@@ -27,11 +30,13 @@ import {
   type ContextePlanning,
   type Cuisine,
   type JourPlanifie,
+  type MomentPlanning,
   type Planning,
   type ReglagesMenus,
   type RepasPlanifie,
 } from '@/lib/planning';
 import { genererPlanning, remplacerDans, remplacerRepas } from '@/lib/planning-ia';
+import { ajusterA, ajusterJour } from '@/lib/portions';
 import { aujourdhui, useStore } from '@/lib/store';
 
 export type VuePlanning = 'menus' | 'courses' | 'recettes';
@@ -63,7 +68,7 @@ type Props = {
 };
 
 export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modifier }: Props) {
-  const { profil, repas, ajouterRepas, supprimerRepas, coach, modifierCoach } = useStore();
+  const { profil, enregistrerProfil, repas, ajouterRepas, supprimerRepas, coach, modifierCoach } = useStore();
   const [attente, setAttente] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [jourChoisi, setJourChoisi] = useState(aujourdhui());
@@ -76,6 +81,9 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
   const envies = coach?.menus?.envies ?? planning?.envies ?? '';
   const frigo = coach?.menus?.frigo ?? '';
   const reglages = coach?.menus?.reglages ?? planning?.reglages ?? REGLAGES_DEFAUT;
+  // Le même réglage que dans le Profil : le changer ici le change partout.
+  const moments = momentsVoulus(profil?.repasHabituels);
+  const reglerMoments = (liste: MomentPlanning[]) => profil && enregistrerProfil({ ...profil, repasHabituels: liste });
   const regler = (m: PreferencesMenus) => modifierCoach((c) => ({ menus: { ...c.menus, ...m } }));
   const regime = regimeComplet(profil?.regime, coach?.souvenirs);
   const recettes = coach?.recettes ?? [];
@@ -91,7 +99,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
     proteinesG: obj?.proteinesG ?? 120,
     regime,
     envies: envies.trim() || undefined,
-    avecCollation: reglages.collation !== false,
+    moments,
     dates,
     reglages,
     frigo: frigo.trim() || undefined,
@@ -127,6 +135,12 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
 
   const remplacer = (date: string, r: RepasPlanifie) => modifier((p) => p && { ...p, jours: remplacerDans(p.jours, date, r) });
 
+  /** Ce qu'un plat doit apporter pour que son jour arrive à l'objectif. */
+  const kcalVoulues = (jour: JourPlanifie, r: RepasPlanifie) => (planning?.objectifKcal ?? 2000) - (totalJour(jour).kcal - r.kcal);
+
+  const ajusterPortions = (date: string) =>
+    modifier((p) => p && { ...p, jours: p.jours.map((j) => (j.date === date ? ajusterJour(j, p.objectifKcal, (r) => estMange(p, date, r.moment, idsJournal)) : j)) });
+
   const changer = async (jour: JourPlanifie, r: RepasPlanifie, demande?: string) => {
     if (!planning || change) return;
     const id = cleMange(jour.date, r.moment);
@@ -134,7 +148,8 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
     setErreur(null);
     try {
       const c = { ...contexte(planning.jours.map((j) => j.date)), envies: planning.envies, reglages: planning.reglages, frigo: undefined, preferees: undefined };
-      remplacer(jour.date, await remplacerRepas(await cle(), c, jour, r, undefined, undefined, demande));
+      const nouveau = await remplacerRepas(await cle(), c, jour, r, undefined, undefined, demande);
+      remplacer(jour.date, ajusterA(nouveau, kcalVoulues(jour, r)));
       setOuvert(id);
     } catch (e) {
       setErreur(e instanceof ErreurAnalyse ? e.message : 'Erreur inattendue, réessaie.');
@@ -146,7 +161,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
   /** Met une recette préférée à la place, après avoir revérifié le régime. */
   const mettrePreferee = (jour: JourPlanifie, r: RepasPlanifie, choisie: RepasPlanifie) => {
     const [verifie] = verifierPlanning([{ date: jour.date, repas: [{ ...choisie, moment: r.moment, remplace: true }] }], regime)[0].repas;
-    remplacer(jour.date, verifie);
+    remplacer(jour.date, ajusterA(verifie, kcalVoulues(jour, r)));
   };
 
   /** Note le repas dans le journal, au jour du menu (ou aujourd'hui s'il était prévu plus tard). */
@@ -215,6 +230,8 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
                 envies={envies}
                 frigo={frigo}
                 reglages={reglages}
+                moments={moments}
+                onMoments={reglerMoments}
                 onRegler={regler}
                 attente={attente}
                 onPreparer={preparer}
@@ -226,19 +243,21 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
                   <CoursesSemaine planning={planning} modifier={modifier} />
                 ) : (
                   <>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Modifier les réglages des menus"
-                      onPress={() => setRefaire(true)}
-                      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.backgroundElement, borderColor: C.bordure, borderWidth: 1, borderRadius: 14, padding: 12, opacity: pressed ? 0.7 : 1 })}>
-                      <Texte>⚙️</Texte>
-                      <Texte type="petit" couleur={C.text} style={{ flex: 1 }}>
-                        {resumeReglages(planning.reglages ?? REGLAGES_DEFAUT)}
-                      </Texte>
-                      <Texte type="petit" couleur={C.accent}>
-                        Modifier
-                      </Texte>
-                    </Pressable>
+                    {disponible('menus-reglages') && (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Modifier les réglages des menus"
+                        onPress={() => setRefaire(true)}
+                        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.backgroundElement, borderColor: C.bordure, borderWidth: 1, borderRadius: 14, padding: 12, opacity: pressed ? 0.7 : 1 })}>
+                        <Texte>⚙️</Texte>
+                        <Texte type="petit" couleur={C.text} style={{ flex: 1 }}>
+                          {resumeReglages(planning.reglages ?? REGLAGES_DEFAUT, MOMENTS_PLANNING.filter((m) => planning.jours.some((j) => j.repas.some((r) => r.moment === m))))}
+                        </Texte>
+                        <Texte type="petit" couleur={C.accent}>
+                          Modifier
+                        </Texte>
+                      </Pressable>
+                    )}
 
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                       {planning.jours.map((j) => {
@@ -262,7 +281,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
                       })}
                     </ScrollView>
 
-                    <ResumeJour jour={jour} objectif={planning.objectifKcal} />
+                    <ResumeJour jour={jour} objectif={planning.objectifKcal} onAjuster={() => ajusterPortions(jour.date)} />
 
                     {jour.repas.map((r) => {
                       const id = cleMange(jour.date, r.moment);
@@ -318,12 +337,43 @@ const CUISINES: { valeur: Cuisine; texte: string; detail: string }[] = [
   { valeur: 'avance', texte: 'En avance', detail: 'Tu cuisines 2 fois dans la semaine. Les autres jours, tu réchauffes.' },
 ];
 
+/** Cases « Tes repas » : on en garde au moins un. */
+function ChoixRepas({ moments, onChange }: { moments: MomentPlanning[]; onChange: (m: MomentPlanning[]) => void }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Texte type="label">Les repas que tu prends</Texte>
+      <View style={puces}>
+        {MOMENTS_PLANNING.map((m) => {
+          const pris = moments.includes(m);
+          return (
+            <Pressable
+              key={m}
+              accessibilityRole="checkbox"
+              aria-checked={pris}
+              accessibilityLabel={LIBELLES_MOMENT[m]}
+              disabled={pris && moments.length === 1}
+              onPress={() => onChange(MOMENTS_PLANNING.filter((x) => (x === m ? !pris : moments.includes(x))))}
+              style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: pris ? C.accent : C.backgroundSelected }}>
+              <Texte type="gras" couleur={pris ? C.accentText : C.text} style={{ fontSize: 13 }}>
+                {pris ? `✓ ${LIBELLES_MOMENT[m]}` : LIBELLES_MOMENT[m]}
+              </Texte>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Texte type="petit">Tes kcal du jour se partagent entre ces repas. Ce choix vaut pour toute l’appli.</Texte>
+    </View>
+  );
+}
+
 function Preparation(props: {
   obj: { kcal: number; proteinesG: number } | null;
   regime?: string;
   envies: string;
   frigo: string;
   reglages: ReglagesMenus;
+  moments: MomentPlanning[];
+  onMoments: (m: MomentPlanning[]) => void;
   onRegler: (m: PreferencesMenus) => void;
   attente: boolean;
   onPreparer: () => void;
@@ -339,7 +389,7 @@ function Preparation(props: {
           <ActivityIndicator color={C.accent} />
           <Texte type="gras">Le coach prépare ta semaine…</Texte>
         </View>
-        <Texte type="petit">{resumeReglages(reglages)}</Texte>
+        <Texte type="petit">{resumeReglages(reglages, props.moments)}</Texte>
         <Texte type="petit">Ça prend environ 30 secondes à 1 minute. Ne ferme pas l’appli.</Texte>
       </Carte>
     );
@@ -351,36 +401,42 @@ function Preparation(props: {
           ? 'Tes réglages sont gardés. Tes menus actuels ne changent que si tu en prépares de nouveaux.'
           : 'Règle ta semaine : le coach prépare 7 jours de repas, les recettes et la liste de courses.'}
       </Texte>
-      <Champ libelle="Déjà dans ton frigo (facultatif)" value={props.frigo} onChangeText={(frigo) => props.onRegler({ frigo })} placeholder="Ex. 4 œufs, une courgette, du riz" />
-      <Champ libelle="Tes envies (facultatif)" value={props.envies} onChangeText={(envies) => props.onRegler({ envies })} placeholder="Ex. j’adore le poulet" />
-      <Choix
-        libelle="Pour combien de personnes ?"
-        options={['1', '2', '3', '4', '5', '6'].map((n) => ({ valeur: n, texte: n }))}
-        valeur={String(reglages.personnes)}
-        onChange={(n) => regler({ personnes: Number(n) })}
-      />
-      <View style={{ gap: 6 }}>
-        <Choix libelle="Ta façon de cuisiner" options={CUISINES} valeur={reglages.cuisine} onChange={(cuisine) => regler({ cuisine })} />
-        <Texte type="petit">{CUISINES.find((c) => c.valeur === reglages.cuisine)?.detail}</Texte>
-      </View>
-      <Choix
-        libelle="Budget"
-        options={[
-          { valeur: 'normal', texte: 'Normal' },
-          { valeur: 'petit', texte: 'Petit budget' },
-        ]}
-        valeur={reglages.petitBudget ? 'petit' : 'normal'}
-        onChange={(b) => regler({ petitBudget: b === 'petit' })}
-      />
-      <Choix
-        libelle="Une collation l’après-midi ?"
-        options={[
-          { valeur: 'oui', texte: 'Oui' },
-          { valeur: 'non', texte: 'Non, 3 repas' },
-        ]}
-        valeur={reglages.collation === false ? 'non' : 'oui'}
-        onChange={(v) => regler({ collation: v === 'oui' })}
-      />
+      {disponible('menus-reglages') ? (
+        <>
+          <ChoixRepas moments={props.moments} onChange={props.onMoments} />
+          <Champ libelle="Déjà dans ton frigo (facultatif)" value={props.frigo} onChangeText={(frigo) => props.onRegler({ frigo })} placeholder="Ex. 4 œufs, une courgette, du riz" />
+          <Champ libelle="Tes envies (facultatif)" value={props.envies} onChangeText={(envies) => props.onRegler({ envies })} placeholder="Ex. j’adore le poulet" />
+          <Choix
+            libelle="Pour combien de personnes ?"
+            options={['1', '2', '3', '4', '5', '6'].map((n) => ({ valeur: n, texte: n }))}
+            valeur={String(reglages.personnes)}
+            onChange={(n) => regler({ personnes: Number(n) })}
+          />
+          <View style={{ gap: 6 }}>
+            <Choix libelle="Ta façon de cuisiner" options={CUISINES} valeur={reglages.cuisine} onChange={(cuisine) => regler({ cuisine })} />
+            <Texte type="petit">{CUISINES.find((c) => c.valeur === reglages.cuisine)?.detail}</Texte>
+          </View>
+          <Choix
+            libelle="Budget"
+            options={[
+              { valeur: 'normal', texte: 'Normal' },
+              { valeur: 'petit', texte: 'Petit budget' },
+            ]}
+            valeur={reglages.petitBudget ? 'petit' : 'normal'}
+            onChange={(b) => regler({ petitBudget: b === 'petit' })}
+          />
+        </>
+      ) : (
+        <Choix
+          libelle="Une collation l’après-midi ?"
+          options={[
+            { valeur: 'oui', texte: 'Oui' },
+            { valeur: 'non', texte: 'Non, 3 repas' },
+          ]}
+          valeur={props.moments.includes('collation') ? 'oui' : 'non'}
+          onChange={(v) => props.onMoments(MOMENTS_PLANNING.filter((m) => (m === 'collation' ? v === 'oui' : props.moments.includes(m))))}
+        />
+      )}
       <Texte type="petit" couleur={props.obj ? undefined : C.orange}>
         {props.obj ? `🎯 ${fmt(props.obj.kcal)} kcal par personne et par jour, dont ${props.obj.proteinesG} g de protéines` : 'Remplis ton profil pour avoir un objectif kcal sur mesure (sinon : 2 000 kcal).'}
         {`\n🚫 ${props.regime ?? 'Aucun régime ni allergie indiqué (à remplir dans le Profil si besoin)'}`}
@@ -391,26 +447,29 @@ function Preparation(props: {
   );
 }
 
-function ResumeJour({ jour, objectif }: { jour: JourPlanifie; objectif: number }) {
+function ResumeJour({ jour, objectif, onAjuster }: { jour: JourPlanifie; objectif: number; onAjuster: () => void }) {
   const t = totalJour(jour);
   const ecart = ecartJour(jour, objectif);
   const couleur = ecart === 'ok' ? C.accent : C.orange;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
-      <View>
-        <Texte type="label">{nomJour(jour.date).toUpperCase()}</Texte>
-        <Texte type="chiffre">
-          {fmt(t.kcal)}
-          <Texte type="petit">{` / ${fmt(objectif)} kcal`}</Texte>
-        </Texte>
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+        <View>
+          <Texte type="label">{nomJour(jour.date).toUpperCase()}</Texte>
+          <Texte type="chiffre">
+            {fmt(t.kcal)}
+            <Texte type="petit">{` / ${fmt(objectif)} kcal`}</Texte>
+          </Texte>
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Texte type="petit" couleur={couleur}>
+            {ecart === 'ok' ? '✓ dans ton objectif' : ecart === 'trop' ? 'un peu au-dessus' : 'un peu en dessous'}
+          </Texte>
+          <Texte type="petit">{fmt(t.proteinesG)} g de protéines</Texte>
+        </View>
       </View>
-      <View style={{ alignItems: 'flex-end' }}>
-        <Texte type="petit" couleur={couleur}>
-          {ecart === 'ok' ? '✓ dans ton objectif' : ecart === 'trop' ? 'un peu au-dessus' : 'un peu en dessous'}
-        </Texte>
-        <Texte type="petit">{fmt(t.proteinesG)} g de protéines</Texte>
-      </View>
-    </View>
+      {ecart !== 'ok' && <Bouton titre={`Ajuster les portions à ${fmt(objectif)} kcal`} secondaire onPress={onAjuster} />}
+    </>
   );
 }
 

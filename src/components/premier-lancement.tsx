@@ -5,7 +5,7 @@ import { AppState, Pressable, View } from 'react-native';
 
 import { CarteSauvegarde } from '@/components/sauvegarde';
 import { Bouton, C, Carte, Champ, Choix, Ecran, Texte } from '@/components/ui';
-import { ESSAI } from '@/lib/essai';
+import { disponible, ESSAI } from '@/lib/essai';
 import { lireCleApi } from '@/lib/ia-commun';
 import { RAPPELS_POSSIBLES } from '@/lib/notifications';
 import { LIBELLES_ACTIVITE, objectifMacros, perteHebdoAttendue, type NiveauActivite, type Rythme, type Sexe } from '@/lib/nutrition';
@@ -52,7 +52,7 @@ export function PremierLancement() {
           <Texte type="petit">
             Quelques questions, 1 minute. Je calcule tes besoins en kcal et je prépare ton programme de sport sur 12 semaines.
           </Texte>
-          <Bouton titre="Créer mon profil" onPress={() => setEtape(1)} />
+          <Bouton titre="Créer mon profil" onPress={() => (disponible('demarrage') ? setEtape(1) : router.navigate('/profil'))} />
         </Carte>
         {restaurer ? (
           <CarteSauvegarde />
@@ -221,7 +221,7 @@ export function PremierLancement() {
 export function BienDemarrer() {
   const { demarrage, repas, rappels, finirDemarrage } = useStore();
   const [cle, setCle] = useState<boolean | null>(null);
-  const affichee = !!demarrage;
+  const affichee = !!demarrage && disponible('demarrage');
 
   useEffect(() => {
     if (!affichee) return;

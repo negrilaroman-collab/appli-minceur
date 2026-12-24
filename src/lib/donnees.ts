@@ -18,6 +18,7 @@ export interface ProfilComplet extends Profil {
   lieuSport: Lieu;
   joursSport: number;
   debutProgramme: string; // ISO date
+  repasHabituels?: ('petit-dej' | 'dejeuner' | 'collation' | 'diner')[]; // repas pris d'habitude ; absent = pas encore choisi
 }
 
 export interface Repas {

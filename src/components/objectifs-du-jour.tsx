@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { Anneau, C, Texte } from '@/components/ui';
+import { disponible } from '@/lib/essai';
 import { nbFaits, POUR_REUSSIR, type CleObjectif, type ObjectifJour } from '@/lib/objectifs-jour';
 import { signaler } from '@/lib/signal';
 
@@ -19,7 +20,7 @@ export function ObjectifsDuJour({ jour, objectifs, onEau }: { jour: string; obje
 
   // Une seule fête par jour, même si on ferme et rouvre l'appli.
   useEffect(() => {
-    if (!reussi) return;
+    if (!reussi || !disponible('reussie')) return;
     let actif = true;
     AsyncStorage.getItem(CLE_FETE)
       .then(async (vu) => {
