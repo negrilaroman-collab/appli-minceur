@@ -7,6 +7,7 @@ import type { CircuitPerso } from './circuits.ts';
 import type { Gene } from './genes.ts';
 import type { Rappels } from './rappels.ts';
 import type { RepasFavori } from './repas-rapides.ts';
+import type { ProduitGarde } from './produit.ts';
 import type { PointCharge, SeanceNotee } from './journal-sport.ts';
 
 export interface ProfilComplet extends Profil {
@@ -62,6 +63,8 @@ export interface Donnees {
   reposSport?: ReglageRepos; // repos entre les séries (normal si absent)
   favoris?: RepasFavori[]; // repas favoris, le dernier ajouté en premier
   rappels?: Rappels; // notifications choisies dans le Profil
+  produitsScannes?: ProduitGarde[]; // derniers produits scannés, le plus récent en premier
+  restos?: string[]; // derniers restaurants tapés, le plus récent en premier
   demarrage?: boolean; // vrai tant que « Pour bien démarrer » est affiché (nouveau profil)
 }
 
@@ -78,9 +81,9 @@ export interface ChargeExo {
 
 /** Garde seulement les données (sans les fonctions du store) : c'est ce qui part dans la sauvegarde. */
 export function extraireDonnees(d: Donnees): Donnees {
-  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, demarrage, genes, reposSport } = d;
+  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport } = d;
   // `Required` : si on ajoute une donnée plus haut sans la mettre ici, TypeScript le signale.
-  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, demarrage, genes, reposSport };
+  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport };
   return toutes;
 }
 
