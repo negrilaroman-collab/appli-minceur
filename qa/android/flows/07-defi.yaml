@@ -23,6 +23,11 @@ name: 07-defi
 - takeScreenshot: 07-defi-carte
 - tapOn: "Envoyer mon score"
 - waitForAnimationToEnd
+# Profil sans prénom : l'appli propose d'abord de l'ajouter.
+- tapOn:
+    text: "Envoyer quand même"
+    optional: true
+- waitForAnimationToEnd
 - takeScreenshot: 07-defi-partager
 - back
 - waitForAnimationToEnd

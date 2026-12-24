@@ -4,9 +4,9 @@ import * as Clipboard from 'expo-clipboard';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { Bouton, C, Carte, Repli, Texte } from '@/components/ui';
+import { Bouton, C, Carte, Choix, Repli, Texte } from '@/components/ui';
 import { ESSAI } from '@/lib/essai';
-import { ESSAIS, nbValides, texteAvis, VALIDATIONS_MINIMUM, type Avis } from '@/lib/essais';
+import { nbValides, texteAvis, THEMES, VALIDATIONS_MINIMUM, type Avis } from '@/lib/essais';
 import { VERSION } from '@/lib/versions';
 
 const CLE = 'appli-minceur/avis-essai';
@@ -14,6 +14,7 @@ const CLE = 'appli-minceur/avis-essai';
 export function CarteAValider() {
   const [avis, setAvis] = useState<Avis>({});
   const [copie, setCopie] = useState(false);
+  const [theme, setTheme] = useState(THEMES[0].cle);
 
   useEffect(() => {
     if (!ESSAI) return;
@@ -37,7 +38,12 @@ export function CarteAValider() {
     <Repli cle="a-valider" icone="🧪" titre="À valider" resume={`${valides} validée${valides > 1 ? 's' : ''}, il en faut ${VALIDATIONS_MINIMUM}`} couleurResume={valides >= VALIDATIONS_MINIMUM ? C.accent : C.orange}>
       <Carte>
         <Texte type="petit">Essaie chaque modification, puis donne ton avis. Rien ne part chez tes amis avant {VALIDATIONS_MINIMUM} 👍.</Texte>
-        {ESSAIS.map((e) => (
+        <Choix
+          options={THEMES.map((t) => ({ valeur: t.cle, texte: `${t.nom} ${t.essais.filter((e) => avis[e.id]).length}/${t.essais.length}` }))}
+          valeur={theme}
+          onChange={setTheme}
+        />
+        {THEMES.find((t) => t.cle === theme)!.essais.map((e) => (
           <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: C.bordure, paddingTop: 10 }}>
             <View style={{ flex: 1 }}>
               <Texte type="gras">{e.titre}</Texte>

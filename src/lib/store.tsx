@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import type { BlocAccueil } from './accueil';
 import { fusionnerCode, type CodeDefi } from './defi';
 import { DONNEES_VIDES, type BilanEnregistre, type ChargeExo, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
 import type { CoachPerso } from './coach-perso';
@@ -68,6 +69,8 @@ interface Store extends Donnees {
   /** Enregistre le code de score d'un ami (défi). */
   ajouterCodeAmi: (c: CodeDefi) => void;
   retirerAmi: (prenom: string) => void;
+  /** Affiche ou masque un bloc de l'accueil. */
+  basculerBlocAccueil: (bloc: BlocAccueil) => void;
 }
 
 export const cleSeance = (debutProgramme: string, semaine: number, seance: number) => `${debutProgramme}:${semaine}:${seance}`;
@@ -173,6 +176,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           const amis = { ...(d.amisDefi ?? {}) };
           delete amis[prenom];
           return { ...d, amisDefi: amis };
+        }),
+      basculerBlocAccueil: (bloc) =>
+        setDonnees((d) => {
+          const masques = d.accueilMasque ?? [];
+          return { ...d, accueilMasque: masques.includes(bloc) ? masques.filter((b) => b !== bloc) : [...masques, bloc] };
         }),
       basculerSeance: (cle, notee) => {
         const id = nouvelId();

@@ -1,6 +1,7 @@
 // Forme des données de l'appli (sans React, pour pouvoir la tester).
 import type { Profil } from './nutrition.ts';
 import type { AmiDefi } from './defi.ts';
+import type { BlocAccueil } from './accueil.ts';
 import type { Lieu, Niveau, ReglageRepos } from './training.ts';
 import type { TourTaille } from './seance-guidee.ts';
 import type { CircuitPerso } from './circuits.ts';
@@ -68,6 +69,7 @@ export interface Donnees {
   restos?: string[]; // derniers restaurants tapés, le plus récent en premier
   coach?: CoachPerso; // ton du coach, choses retenues, réponses et recettes gardées
   demarrage?: boolean; // vrai tant que « Pour bien démarrer » est affiché (nouveau profil)
+  accueilMasque?: BlocAccueil[]; // blocs de l'accueil masqués par l'utilisateur
 }
 
 export interface SemaineChoisie {
@@ -83,9 +85,9 @@ export interface ChargeExo {
 
 /** Garde seulement les données (sans les fonctions du store) : c'est ce qui part dans la sauvegarde. */
 export function extraireDonnees(d: Donnees): Donnees {
-  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach } = d;
+  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach, accueilMasque } = d;
   // `Required` : si on ajoute une donnée plus haut sans la mettre ici, TypeScript le signale.
-  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach };
+  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach, accueilMasque };
   return toutes;
 }
 

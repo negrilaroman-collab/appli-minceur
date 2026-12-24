@@ -5,10 +5,13 @@ import { Alert, Pressable, View } from 'react-native';
 import { CarteAValider } from '@/components/a-valider';
 import { BilanSemaine } from '@/components/bilan-semaine';
 import { CarteActivite } from '@/components/activite';
-import { CarteBoissons } from '@/components/boissons';
+import { CarteBoissons, objectifEauMl } from '@/components/boissons';
 import { CourbePoids } from '@/components/courbe-poids';
 import { CarteDefiAmis } from '@/components/defi-amis';
 import { CartePhotosProgression } from '@/components/photos-progression';
+import { ObjectifsDuJour } from '@/components/objectifs-du-jour';
+import { PersonnaliserAccueil } from '@/components/personnaliser-accueil';
+import { BandeauTrophee, BoutonSerie, EcranRegularite } from '@/components/regularite';
 import { CarteTourTaille } from '@/components/tour-taille';
 import { BandeauMiseAJour, BandeauNouveautes } from '@/components/mise-a-jour';
 import { BandeauSauvegarde } from '@/components/sauvegarde';
@@ -16,41 +19,38 @@ import { BienDemarrer, PremierLancement } from '@/components/premier-lancement';
 import { BandeauQuoiDeNeuf } from '@/components/version';
 import { ModeRestaurant } from '@/components/mode-restaurant';
 import { Anneau, Bouton, C, Carte, Champ, Ecran, MiniBarre, Raccourci, Repli, Segments, Texte } from '@/components/ui';
+import { useRegularite } from '@/hooks/use-regularite';
+import type { BlocAccueil } from '@/lib/accueil';
 import { ESSAI } from '@/lib/essai';
-import { medaille, scoresJours } from '@/lib/defi';
+import { regimeComplet } from '@/lib/coach-perso';
+import { medaille } from '@/lib/defi';
+import { classement, place } from '@/lib/defi-groupe';
 import { bilanTourTaille } from '@/lib/seance-guidee';
 import { moyenne7Jours, objectifMacros } from '@/lib/nutrition';
+import { conseilDuMoment } from '@/lib/objectifs-jour';
 import { aujourdhui, cleSeance, semaineEnCours, useStore } from '@/lib/store';
-import { dateArrivee, decalerJour, libelleDateArrivee, semainesJusquaCible, serieJours, vitesseHebdo } from '@/lib/suivi';
+import { dateArrivee, decalerJour, libelleDateArrivee, semainesJusquaCible, vitesseHebdo } from '@/lib/suivi';
 import { genererProgramme } from '@/lib/training';
-
-const CONSEILS = [
-  'Une source de protéines à chaque repas : elles calent et protègent tes muscles.',
-  'La moitié de l’assiette en légumes : beaucoup de volume pour peu de kcal.',
-  'Une cuillère d’huile, c’est 90 kcal. Mesure-la au lieu de verser à l’œil.',
-  'Bois un grand verre d’eau avant chaque repas : la soif se confond souvent avec la faim.',
-  'Vise 8 000 pas par jour : c’est le moyen le plus simple de brûler plus.',
-  'Les boissons sucrées et l’alcool font vite grimper les kcal sans caler.',
-  'Dors 7 à 8 h : le manque de sommeil augmente la faim le lendemain.',
-];
 
 function dateLongue(): string {
   return new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 export default function AujourdhuiScreen() {
-  const { pret, profil, repas, pesees, ajouterPesee, seancesFaites, semaineSport, tourTaille } = useStore();
+  const { pret, profil, repas, pesees, ajouterPesee, seancesFaites, semaineSport, tourTaille, eauMl, ajouterEau, amisDefi, accueilMasque, coach } = useStore();
+  const jour = aujourdhui();
+  const regularite = useRegularite(jour);
   const [poids, setPoids] = useState('');
   const [joursAvant, setJoursAvant] = useState<'0' | '1' | '2'>('0');
   const [saisiePoids, setSaisiePoids] = useState(false);
   const [resto, setResto] = useState(false);
+  const [voirRegularite, setVoirRegularite] = useState(false);
 
   if (!pret) return <Ecran titre="Aujourd'hui">{null}</Ecran>;
 
-  if (!profil) return <PremierLancement />;
+  if (!profil || !regularite) return <PremierLancement />;
 
   const objectif = objectifMacros(profil);
-  const jour = aujourdhui();
   const duJour = repas.filter((r) => r.date === jour);
   const total = duJour.reduce(
     (t, r) => ({ kcal: t.kcal + r.kcal, p: t.p + r.proteinesG, l: t.l + r.lipidesG, g: t.g + r.glucidesG }),
@@ -61,13 +61,23 @@ export default function AujourdhuiScreen() {
   const perdu = pesees.length > 0 ? pesees[0].poidsKg - (moyenne ?? profil.poidsKg) : 0;
   const vitesse = vitesseHebdo(pesees, jour);
   const semainesRestantes = semainesJusquaCible(moyenne ?? profil.poidsKg, profil.poidsCibleKg, vitesse);
-  const conseil = CONSEILS[new Date().getDate() % CONSEILS.length];
+  const maintenant = new Date();
+  const conseil = conseilDuMoment({
+    heure: maintenant.getHours(),
+    jourDuMois: maintenant.getDate(),
+    repasNotes: duJour.filter((r) => r.moment !== 'boisson').length,
+    restantKcal: restant,
+    restantProteinesG: objectif.proteinesG - total.p,
+    eauMl: eauMl[jour] ?? 0,
+    objectifEauMl: objectifEauMl(profil.poidsKg),
+    regime: regimeComplet(profil.regime, coach?.souvenirs),
+  });
+  const montre = (bloc: BlocAccueil) => !accueilMasque?.includes(bloc);
 
   const programme = genererProgramme({ niveau: profil.niveauSport, lieu: profil.lieuSport, joursParSemaine: profil.joursSport });
   const semaineNum = semaineEnCours({ profil, seancesFaites, semaineSport }, programme);
   const semaine = programme[semaineNum - 1];
 
-  const serie = serieJours(repas, jour);
   const faites = semaine.seances.filter((_, i) => seancesFaites.includes(cleSeance(profil.debutProgramme, semaineNum, i))).length;
 
   // Pesée oubliée : on peut la noter pour hier ou avant-hier.
@@ -91,22 +101,18 @@ export default function AujourdhuiScreen() {
       : router.navigate('/sport');
 
   // Résumés des lignes repliées (pour voir l'essentiel sans ouvrir).
-  const scoreHier = scoresJours(repas, objectif.kcal, decalerJour(jour, -1), 1)[0];
+  const hier = decalerJour(jour, -1);
+  const scoreHier = regularite.score(hier);
+  const groupe = classement(Array.from({ length: 7 }, (_, i) => regularite.score(decalerJour(hier, i - 6))), amisDefi ?? {}, hier).filter((l) => l.rang !== null);
+  const maPlace = groupe.find((l) => l.moi)?.rang;
+  const resumeDefi = groupe.length > 1 && maPlace ? `${place(maPlace)} sur ${groupe.length}` : scoreHier === null ? 'hier : pas noté' : `hier : ${medaille(scoreHier).emoji} ${scoreHier} %`;
   const tour = bilanTourTaille(tourTaille ?? []);
 
   return (
     <Ecran
       titre={profil.prenom?.trim() ? `Salut ${profil.prenom.trim()} 👋` : "Aujourd'hui"}
       sousTitre={ESSAI ? `Essai · ${dateLongue()}` : dateLongue()}
-      droite={
-        serie >= 2 ? (
-          <View accessibilityLabel={`${serie} jours de suite à noter tes repas`} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: C.backgroundElement, borderColor: C.orange, borderWidth: 1, borderRadius: 20, paddingHorizontal: 10, paddingVertical: 5, marginBottom: 6 }}>
-            <Texte type="gras" couleur={C.orange}>
-              🔥 {serie} j
-            </Texte>
-          </View>
-        ) : null
-      }>
+      droite={<BoutonSerie jours={regularite.serie.jours} onPress={() => setVoirRegularite(true)} />}>
       <BandeauMiseAJour />
       <BandeauNouveautes />
       <CarteAValider />
@@ -114,6 +120,7 @@ export default function AujourdhuiScreen() {
       <BienDemarrer />
       <BilanSemaine jour={jour} />
       <BandeauSauvegarde />
+      <BandeauTrophee trophees={regularite.trophees} onVoir={() => setVoirRegularite(true)} />
 
       {/* 1. Les kcal du jour : anneau + macros dans une seule carte */}
       <Carte>
@@ -130,7 +137,7 @@ export default function AujourdhuiScreen() {
             <Texte type="petit">
               <Texte type="gras">{Math.round(total.kcal)}</Texte> mangées sur <Texte type="gras" couleur={C.accent}>{objectif.kcal}</Texte> kcal
             </Texte>
-            <MiniBarre libelle="Protéines" valeur={total.p} cible={objectif.proteinesG} unite="g" couleur={C.orange} />
+            <MiniBarre libelle="Protéines" valeur={total.p} cible={objectif.proteinesG} unite="g" couleur={C.orange} plusEstMieux />
             <MiniBarre libelle="Glucides" valeur={total.g} cible={objectif.glucidesG} unite="g" couleur={C.cyan} />
             <MiniBarre libelle="Lipides" valeur={total.l} cible={objectif.lipidesG} unite="g" couleur={C.jaune} />
           </View>
@@ -146,36 +153,45 @@ export default function AujourdhuiScreen() {
         <Raccourci icone="💬" titre="Coach" couleur={C.orange} onPress={() => router.navigate('/coach')} />
       </View>
 
-      {/* 3. Eau et pas : une ligne chacun */}
-      <Carte>
-        <CarteBoissons jour={jour} compact />
-        <CarteActivite jour={jour} compact />
-      </Carte>
+      {/* 3. Objectifs du jour, puis eau et pas : une ligne chacun */}
+      {(montre('objectifs') || montre('eau')) && (
+        <Carte>
+          {montre('objectifs') && <ObjectifsDuJour jour={jour} objectifs={regularite.objectifs(jour)} onEau={() => ajouterEau(jour, 250)} />}
+          {montre('eau') && (
+            <>
+              <CarteBoissons jour={jour} compact />
+              <CarteActivite jour={jour} compact />
+            </>
+          )}
+        </Carte>
+      )}
 
       {/* 4. Séance du jour */}
-      <Pressable
-        accessibilityRole="button"
-        onPress={ouvrirSeance}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.backgroundElement, borderRadius: 22, borderWidth: 1, borderColor: C.bordure, padding: 14, opacity: pressed ? 0.75 : 1 })}>
-        <View style={{ flex: 1, gap: 6 }}>
-          <Texte type="label">
-            SPORT · SEMAINE {semaineNum}/12 · {semaine.bloc.toUpperCase()}
-          </Texte>
-          <Texte type="gras">
-            {prochaine >= 0 ? `Prochaine : ${semaine.seances[prochaine].titre}` : 'Toutes les séances de la semaine sont faites 💪'}
-          </Texte>
-          <View style={{ flexDirection: 'row', gap: 4 }}>
-            {semaine.seances.map((_, i) => (
-              <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < faites ? C.cyan : C.backgroundSelected }} />
-            ))}
+      {montre('sport') && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={ouvrirSeance}
+          style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.backgroundElement, borderRadius: 22, borderWidth: 1, borderColor: C.bordure, padding: 14, opacity: pressed ? 0.75 : 1 })}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Texte type="label">
+              SPORT · SEMAINE {semaineNum}/12 · {semaine.bloc.toUpperCase()}
+            </Texte>
+            <Texte type="gras">
+              {prochaine >= 0 ? `Prochaine : ${semaine.seances[prochaine].titre}` : 'Toutes les séances de la semaine sont faites 💪'}
+            </Texte>
+            <View style={{ flexDirection: 'row', gap: 4 }}>
+              {semaine.seances.map((_, i) => (
+                <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < faites ? C.cyan : C.backgroundSelected }} />
+              ))}
+            </View>
           </View>
-        </View>
-        <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: prochaine >= 0 ? C.orange : C.backgroundSelected }}>
-          <Texte type="gras" couleur={prochaine >= 0 ? C.accentText : C.text}>
-            {prochaine >= 0 ? '▶' : '›'}
-          </Texte>
-        </View>
-      </Pressable>
+          <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: prochaine >= 0 ? C.orange : C.backgroundSelected }}>
+            <Texte type="gras" couleur={prochaine >= 0 ? C.accentText : C.text}>
+              {prochaine >= 0 ? '▶' : '›'}
+            </Texte>
+          </View>
+        </Pressable>
+      )}
 
       {/* 5. Poids : chiffres + courbe ; la saisie s'ouvre d'un geste */}
       <Carte>
@@ -247,28 +263,40 @@ export default function AujourdhuiScreen() {
       </Carte>
 
       {/* 6. Le reste, rangé : on ouvre seulement ce qu'on veut */}
-      <View style={{ gap: 8 }}>
-        <Texte type="label">PLUS</Texte>
-        <Repli cle="defi" icone="🏆" titre="Défi entre amis" resume={scoreHier === null ? 'hier : pas noté' : `hier : ${medaille(scoreHier).emoji} ${scoreHier} %`}>
-          <CarteDefiAmis jour={jour} />
-        </Repli>
-        <Repli
-          cle="tour-taille"
-          icone="📏"
-          titre="Tour de taille"
-          resume={tour ? `${String(tour.dernier.cm).replace('.', ',')} cm${tour.ecartCm < 0 ? ` (−${String(Math.round(-tour.ecartCm * 10) / 10).replace('.', ',')})` : ''}` : 'à mesurer'}
-          couleurResume={tour && tour.ecartCm < 0 ? C.accent : undefined}>
-          <CarteTourTaille jour={jour} />
-        </Repli>
-        <Repli cle="photos" icone="📸" titre="Photos de progression">
-          <CartePhotosProgression jour={jour} />
-        </Repli>
-      </View>
+      {(montre('defi') || montre('tour-taille') || montre('photos')) && (
+        <View style={{ gap: 8 }}>
+          <Texte type="label">PLUS</Texte>
+          {montre('defi') && (
+            <Repli cle="defi" icone="🏆" titre="Défi entre amis" resume={resumeDefi}>
+              <CarteDefiAmis regularite={regularite} />
+            </Repli>
+          )}
+          {montre('tour-taille') && (
+            <Repli
+              cle="tour-taille"
+              icone="📏"
+              titre="Tour de taille"
+              resume={tour ? `${String(tour.dernier.cm).replace('.', ',')} cm${tour.ecartCm < 0 ? ` (−${String(Math.round(-tour.ecartCm * 10) / 10).replace('.', ',')})` : ''}` : 'à mesurer'}
+              couleurResume={tour && tour.ecartCm < 0 ? C.accent : undefined}>
+              <CarteTourTaille jour={jour} />
+            </Repli>
+          )}
+          {montre('photos') && (
+            <Repli cle="photos" icone="📸" titre="Photos de progression">
+              <CartePhotosProgression jour={jour} />
+            </Repli>
+          )}
+        </View>
+      )}
 
-      <Texte type="petit" style={{ textAlign: 'center', paddingHorizontal: 8 }}>
-        💡 {conseil}
-      </Texte>
+      {montre('conseil') && (
+        <Texte type="petit" style={{ textAlign: 'center', paddingHorizontal: 8 }}>
+          💡 {conseil}
+        </Texte>
+      )}
+      <PersonnaliserAccueil />
 
+      {voirRegularite && <EcranRegularite r={regularite} onFermer={() => setVoirRegularite(false)} />}
       <ModeRestaurant visible={resto} onFermer={() => setResto(false)} />
     </Ecran>
   );

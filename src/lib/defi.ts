@@ -85,13 +85,14 @@ export function creerCode(c: CodeDefi): string {
 }
 
 /** Message complet à envoyer (WhatsApp, SMS…). Le code est sur la dernière ligne. */
-export function messagePartage(c: CodeDefi): string {
+export function messagePartage(c: CodeDefi, defi?: string): string {
   const hier = c.scores[c.scores.length - 1];
   const m = medaille(hier);
   const moy = moyenneSemaine(c.scores);
   return [
     '🏆 Défi Appli Minceur',
     `${nettoyerPrenom(c.prenom)} : ${hier === null ? 'pas noté' : `${hier} %`} le ${jourCourt(c.date)}${hier === null ? '' : ` ${m.emoji}`}, ${moy} % sur 7 jours.`,
+    ...(defi ? [defi] : []),
     'Copie tout ce message et colle-le dans l’appli (Aujourd’hui → Défi entre amis) pour comparer !',
     '',
     creerCode(c),

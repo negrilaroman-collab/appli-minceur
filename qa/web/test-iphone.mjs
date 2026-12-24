@@ -258,6 +258,107 @@ const tests = {
     assert.equal(await page.evaluate(() => window.__partages.length), 1);
     return { ctx, erreurs };
   },
+  async 'Accueil : objectifs du jour, régularité, trophée, personnalisation'() {
+    const { ctx, page, photo, erreurs } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const donnees = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
+    await page.goto(URL_APPLI);
+    // 9 jours notés avec un oubli : un joker, record 8.
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      const jour = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE');
+      const r = (n, moment, kcal, proteinesG) => ({ id: `${n}-${moment}`, date: jour(n), moment, nom: 'Plat', kcal, proteinesG, lipidesG: 20, glucidesG: 60 });
+      d.repas = [0, 1, 2, 3, 5, 6, 7, 8, 9].flatMap((n) => [r(n, 'petit-dej', 400, 45), r(n, 'dejeuner', 750 + n * 40, 50), ...(n ? [r(n, 'diner', 800, 50)] : [])]);
+      d.eauMl = { [jour(0)]: 2500, [jour(2)]: 2750 };
+      d.derniereSauvegarde = jour(0);
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+      localStorage.setItem('appli-minceur/version-vue', '1.1');
+    });
+    await page.reload();
+    await vu('OBJECTIFS DU JOUR').waitFor();
+    await photo('30-objectifs');
+    // Un verre d'eau depuis l'objectif, puis le dîner : la journée est réussie.
+    await page.getByRole('button', { name: /^Objectif Eau/ }).click();
+    await page.getByRole('button', { name: 'Objectif Eau : fait, ajouter un verre' }).waitFor();
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      d.repas.push({ ...d.repas[0], id: 'soir', moment: 'diner', proteinesG: 60, kcal: 700 });
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await vu('⭐ JOURNÉE RÉUSSIE').waitFor();
+    await page.waitForTimeout(350);
+    await photo('31-journee-reussie');
+    await page.getByRole('button', { name: 'Ma régularité : 9 jours de suite' }).click();
+    await vu('9 jours de suite').waitFor();
+    await vu(/Joker utilisé/).waitFor();
+    await page.waitForTimeout(500);
+    await photo('32-regularite');
+    await vu(/^TROPHÉES/).scrollIntoViewIfNeeded();
+    await photo('33-trophees');
+    await page.getByRole('button', { name: 'Retour' }).click();
+    // Un trophée gagné depuis la dernière visite est annoncé une fois.
+    await page.evaluate(() => localStorage.setItem('appli-minceur/trophees-vus', '["premier","or","diamant","reussie","proteines"]'));
+    await page.reload();
+    await vu('Nouveau trophée').waitFor();
+    await vu('Série de 7 jours').waitFor();
+    await photo('34-trophee');
+    await page.getByRole('button', { name: 'Fermer l’annonce du trophée' }).click();
+    await page.reload();
+    await vu('Salut Alex').waitFor();
+    await page.waitForTimeout(400);
+    assert.equal(await page.getByText('Nouveau trophée').count(), 0);
+    // Masquer un bloc : gardé après relance, et réversible.
+    await vu('⚙️ Personnaliser l’accueil').click();
+    await page.getByRole('switch', { name: 'Afficher Photos de progression' }).click();
+    await page.getByText('Photos de progression', { exact: true }).waitFor({ state: 'detached' });
+    await vu('💡 Conseil').scrollIntoViewIfNeeded();
+    await photo('35-personnaliser');
+    assert.deepEqual((await donnees()).accueilMasque, ['photos']);
+    await page.reload();
+    await vu('Tour de taille').waitFor();
+    assert.equal(await page.getByText('Photos de progression', { exact: true }).count(), 0);
+    const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(large <= 0, `Accueil déborde de ${large} px`);
+    return { ctx, erreurs };
+  },
+  async 'Défi : classement, message de groupe, relance'() {
+    const { ctx, page, photo, erreurs } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    await page.goto(URL_APPLI);
+    const [hier, vieux] = await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      const jour = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE');
+      d.repas = [1, 2, 3, 4, 5, 6, 7].map((n) => ({ ...d.repas[0], id: `${n}`, date: jour(n), kcal: 1700 + n * 60 }));
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+      return [jour(1), jour(3)];
+    });
+    await page.reload();
+    await vu('Défi entre amis').click();
+    await vu('DÉFI DE LA SEMAINE').waitFor();
+    // Un message de groupe : Max, Léa (en retard) et mon propre code, qui est ignoré.
+    await page.getByPlaceholder('…ou colle le message ici').fill(`Salut\nDEFI1|Max|${hier}|90,95,-,88,97,99,98\nDEFI1|Alex|${hier}|1,1,1,1,1,1,1\nDEFI1|Léa|${vieux}|95,95,96,97,95,96,99`);
+    await vu('Comparer').click();
+    await vu(/^CLASSEMENT/).waitFor();
+    await vu(/^1er$/).waitFor();
+    assert.deepEqual(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('appli-minceur/v1')).amisDefi)), ['Max', 'Léa']);
+    await vu('DÉFI DE LA SEMAINE').scrollIntoViewIfNeeded();
+    await photo('36-classement');
+    await vu('Léa', { exact: true }).click();
+    await vu(/^TOI CONTRE LÉA/).waitFor();
+    await vu('Demander son score à Léa').scrollIntoViewIfNeeded();
+    await photo('37-duel');
+    await vu('Demander son score à Léa').click();
+    await vu('Envoyer le classement', { exact: true }).click();
+    await page.waitForFunction(() => window.__partages.length === 2);
+    const [relance, groupe] = await page.evaluate(() => window.__partages.map((p) => p.texte));
+    assert.match(relance, /Salut Léa/);
+    assert.match(groupe, /1er Léa/);
+    assert.deepEqual(groupe.match(/^DEFI1\|[^|]+/gm), ['DEFI1|Alex', 'DEFI1|Max', 'DEFI1|Léa']);
+    const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(large <= 0, `Défi déborde de ${large} px`);
+    return { ctx, erreurs };
+  },
   async 'Repas : favoris et copie de la veille'() {
     const { ctx, page, photo, erreurs, dialogue } = await iphone();
     const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();

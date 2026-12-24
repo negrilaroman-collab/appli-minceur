@@ -193,11 +193,11 @@ export function Barre({
 }
 
 /** Anneau de progression des kcal. */
-export function Anneau({ valeur, cible, taille = 210, epaisseur = 16, children }: { valeur: number; cible: number; taille?: number; epaisseur?: number; children?: ReactNode }) {
+export function Anneau({ valeur, cible, taille = 210, epaisseur = 16, couleur: choisie, children }: { valeur: number; cible: number; taille?: number; epaisseur?: number; couleur?: string; children?: ReactNode }) {
   const r = (taille - epaisseur) / 2;
   const circonference = 2 * Math.PI * r;
   const ratio = cible > 0 ? Math.min(valeur / cible, 1) : 0;
-  const couleur = valeur > cible ? C.orange : C.accent;
+  const couleur = choisie ?? (valeur > cible ? C.orange : C.accent);
   return (
     <View style={{ width: taille, height: taille, alignItems: 'center', justifyContent: 'center' }}>
       <Svg width={taille} height={taille} style={StyleSheet.absoluteFill}>
