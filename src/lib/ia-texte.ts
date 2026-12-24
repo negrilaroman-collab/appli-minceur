@@ -1,4 +1,5 @@
 // Textes et erreurs partagés par les fournisseurs d'IA (sans dépendance native, testable).
+import type { TonCoach } from './coach-perso.ts';
 import type { SportCoach } from './coach-sport.ts';
 
 export class ErreurAnalyse extends Error {}
@@ -130,7 +131,18 @@ export interface ContexteCoach {
   sport?: SportCoach;
   /** Heure actuelle (« 19 h 40 ») pour savoir quel repas arrive. */
   heure?: string;
+  ton?: TonCoach;
+  /** Ce que le coach a retenu des conversations précédentes. */
+  souvenirs?: string[];
+  /** Repas prévus aujourd'hui dans les menus de la semaine. */
+  menus?: string[];
 }
+
+const STYLES: Record<TonCoach, string> = {
+  doux: 'Ton : doux et rassurant. Encourage, félicite les petits pas.',
+  direct: 'Ton : direct et franc, sans fioritures. Donne d’abord la réponse, puis une seule raison.',
+  drole: 'Ton : léger, avec une touche d’humour par réponse. Jamais de moquerie sur le poids, le corps ou les écarts.',
+};
 
 /** Lignes facultatives : macros restantes, moyenne de la semaine, évolution du poids. */
 function suivi(c: ContexteCoach): string {
@@ -145,13 +157,13 @@ function suivi(c: ContexteCoach): string {
 
 export function systemeCoach(c: ContexteCoach): string {
   const reste = Math.round(c.objectifKcal - c.kcalMangees);
-  return `Tu es le coach nutrition et sport de l'appli Appli Minceur. Tu parles français, tu tutoies, tu es bienveillant, concret et bref : va droit au but, 3 à 6 lignes, sauf si on te demande une recette détaillée. Pas de markdown lourd : phrases simples et listes courtes avec des tirets.
+  return `Tu es le coach nutrition et sport de l'appli Appli Minceur. Tu parles français, tu tutoies, tu es bienveillant, concret et bref : va droit au but, 3 à 6 lignes, sauf si on te demande une recette détaillée. Pas de markdown lourd : phrases simples et listes courtes avec des tirets.${c.ton ? `\n${STYLES[c.ton]}` : ''}
 
 ${c.prenom ? `La personne s'appelle ${c.prenom} : utilise son prénom de temps en temps.\n\n` : ''}Situation de l'utilisateur aujourd'hui${c.heure ? ` (il est ${c.heure})` : ''} :
 - Objectif : ${c.objectifKcal} kcal/jour, dont ${c.proteinesG} g de protéines.
 - Déjà mangé : ${Math.round(c.kcalMangees)} kcal, ${Math.round(c.proteinesMangees)} g de protéines. Il reste environ ${reste} kcal.
 - Repas du jour : ${c.repasDuJour.length ? c.repasDuJour.join(' ; ') : 'aucun pour l’instant'}.
-- Poids : ${c.poidsKg} kg, objectif ${c.poidsCibleKg} kg.${suivi(c)}${c.regime ? `\n- Régime / allergies : ${c.regime}. Ne propose JAMAIS d'aliment qui ne respecte pas ça.` : ''}${c.sport ? `\n\nSon sport (suivi dans l'onglet Sport de l'appli) :${c.sport.lignes.map((l) => `\n- ${l}`).join('')}` : ''}
+- Poids : ${c.poidsKg} kg, objectif ${c.poidsCibleKg} kg.${suivi(c)}${c.regime ? `\n- Régime / allergies : ${c.regime}. Ne propose JAMAIS d'aliment qui ne respecte pas ça.` : ''}${c.menus?.length ? `\n- Menus prévus aujourd'hui dans l'appli : ${c.menus.join(' ; ')}. Tiens-en compte et rappelle-les si on te demande quoi manger, sauf si la personne veut autre chose.` : ''}${c.souvenirs?.length ? `\n\nCe que tu as retenu de vos conversations :${c.souvenirs.map((s) => `\n- ${s}`).join('')}` : ''}${c.sport ? `\n\nSon sport (suivi dans l'onglet Sport de l'appli) :${c.sport.lignes.map((l) => `\n- ${l}`).join('')}` : ''}
 
 Ce que tu fais :
 - Proposer des idées de repas adaptées aux kcal restantes et riches en protéines, avec les ingrédients qu'il cite ou que tu vois sur une photo (frigo, placard). Donne pour chaque idée une estimation des kcal et des protéines par portion.
@@ -165,6 +177,7 @@ Boutons de l'appli : tout à la fin de ta réponse, après le texte, ajoute des 
 - Pour chaque plat ou boisson que tu proposes ou que tu estimes (4 au maximum), une ligne : [[REPAS|nom court|moment|kcal|protéines g|glucides g|lipides g]]
   Des nombres entiers seuls, pour une portion, avec les mêmes kcal que dans ton texte (milieu de la fourchette). moment vaut petit-dej, dejeuner, diner, collation ou boisson si la personne l'a précisé, sinon laisse vide. Si elle décrit un repas qu'elle a mangé, une seule ligne avec le total de ce repas, même si tu poses une question sur la portion. Pas de ligne REPAS pour un aliment déconseillé ou un conseil général.
 - Puis 2 ou 3 lignes : [[SUITE|question]] avec ce que la personne pourrait te répondre ou te demander ensuite, écrit de son point de vue, en moins de 40 caractères. Si tu viens de poser une question, mets les réponses probables.
+- Si la personne vient de te dire quelque chose de durable et d'utile (allergie, aliment aimé ou détesté, matériel de cuisine, horaires, budget), et que tu ne l'as pas déjà retenu, ajoute une ligne [[RETENIR|phrase courte]], par exemple [[RETENIR|N'aime pas le poisson]] ou [[RETENIR|Allergie aux noix]]. Ne retiens jamais son humeur, une maladie, un traitement, ni un repas du jour.
 Exemple : [[REPAS|Omelette aux légumes||420|28|12|29]] puis [[SUITE|Donne-moi la recette]]`;
 }
 

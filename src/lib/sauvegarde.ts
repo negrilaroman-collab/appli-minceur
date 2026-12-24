@@ -2,6 +2,7 @@
 // Pas de React ici pour pouvoir tester avec `npm test`.
 import { lireAmis } from './defi.ts';
 import { DONNEES_VIDES, type ChargeExo, type Donnees } from './donnees.ts';
+import { lireCoachPerso } from './coach-perso.ts';
 import type { CircuitPerso } from './circuits.ts';
 import { CATALOGUE } from './catalogue.ts';
 import type { PointCharge, SeanceNotee } from './journal-sport.ts';
@@ -166,6 +167,8 @@ export function lireSauvegarde(texte: string): Lecture {
   if (produits.length) donnees.produitsScannes = produits;
   const restos = (Array.isArray(d.restos) ? d.restos : []).filter((r): r is string => typeof r === 'string');
   if (restos.length) donnees.restos = restos;
+  const coach = lireCoachPerso(d.coach);
+  if (coach) donnees.coach = coach;
   if (!donnees.profil && !donnees.repas.length && !donnees.pesees.length) {
     return { ok: false, erreur: 'Cette sauvegarde est vide : il n’y a rien à restaurer.' };
   }

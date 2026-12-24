@@ -1,11 +1,15 @@
 // Menus de la semaine préparés à l'avance par le coach IA, avec recettes et liste de courses.
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Share, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Bouton, C, Carte, Champ, Choix, Texte } from '@/components/ui';
+import { CoursesSemaine } from '@/components/courses-semaine';
+import { ModeCuisine } from '@/components/mode-cuisine';
+import { Bouton, C, Carte, Champ, Choix, Segments, Texte } from '@/components/ui';
+import type { ModifierPlanning } from '@/hooks/use-planning';
+import { basculerRecette, estPreferee, regimeComplet } from '@/lib/coach-perso';
+import { echanger, estMange, persoRestants } from '@/lib/courses';
 import { ErreurAnalyse, lireCleApi } from '@/lib/ia-commun';
 import { objectifMacros } from '@/lib/nutrition';
 import {
@@ -16,48 +20,68 @@ import {
   nomJourCourt,
   planningEnCours,
   septJours,
-  texteCourses,
+  REGLAGES_DEFAUT,
   totalJour,
+  verifierPlanning,
   type ContextePlanning,
+  type Cuisine,
   type JourPlanifie,
   type Planning,
+  type ReglagesMenus,
   type RepasPlanifie,
 } from '@/lib/planning';
 import { genererPlanning, remplacerDans, remplacerRepas } from '@/lib/planning-ia';
 import { aujourdhui, useStore } from '@/lib/store';
 
-const CLE = 'appli-minceur/planning-v1';
+export type VuePlanning = 'menus' | 'courses' | 'recettes';
 
-/** Planning enregistré sur le téléphone (clé à part, pour ne pas toucher aux autres données). */
-export function usePlanning() {
-  const [planning, setPlanning] = useState<Planning | null>(null);
-  useEffect(() => {
-    AsyncStorage.getItem(CLE)
-      .then((b) => b && setPlanning(JSON.parse(b)))
-      .catch(() => {});
-  }, []);
-  const enregistrer = (p: Planning | null) => {
-    setPlanning(p);
-    if (p) AsyncStorage.setItem(CLE, JSON.stringify(p)).catch(() => {});
-    else AsyncStorage.removeItem(CLE).catch(() => {});
-  };
-  return [planning, enregistrer] as const;
-}
+const VUES: { valeur: VuePlanning; texte: string }[] = [
+  { valeur: 'menus', texte: 'Menus' },
+  { valeur: 'courses', texte: 'Courses' },
+  { valeur: 'recettes', texte: 'Préférées' },
+];
+
+/** Ce qu'on peut chercher à la place d'un plat. */
+const ENVIES_CHANGER: { texte: string; demande?: string }[] = [
+  { texte: '🎲 Surprends-moi' },
+  { texte: '⚡ Plus rapide', demande: 'Je veux un plat plus rapide : 10 minutes maximum.' },
+  { texte: '💶 Moins cher', demande: 'Je veux un plat moins cher, avec des ingrédients de base.' },
+  { texte: '🥦 Sans viande', demande: 'Je veux un plat sans viande ni poisson.' },
+  { texte: '❄️ Sans cuisson', demande: 'Je veux un plat froid, sans aucune cuisson.' },
+];
 
 const fmt = (n: number) => Math.round(n).toLocaleString('fr-FR');
 
-export function PlanningSemaine({ visible, onFermer }: { visible: boolean; onFermer: () => void }) {
-  const { profil, ajouterRepas } = useStore();
-  const [planning, setPlanning] = usePlanning();
-  const [envies, setEnvies] = useState('');
+type Props = {
+  visible: boolean;
+  onFermer: () => void;
+  vue: VuePlanning;
+  onVue: (v: VuePlanning) => void;
+  planning: Planning | null;
+  modifier: ModifierPlanning;
+};
+
+export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modifier }: Props) {
+  const { profil, repas, ajouterRepas, supprimerRepas, coach, modifierCoach } = useStore();
+  // Tant que rien n'est touché, on reprend les réglages de la semaine précédente.
+  const [enviesSaisies, setEnvies] = useState<string | null>(null);
+  const [reglagesChoisis, setReglages] = useState<ReglagesMenus | null>(null);
+  const [frigo, setFrigo] = useState('');
   const [collation, setCollation] = useState<'oui' | 'non'>('oui');
   const [attente, setAttente] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [jourChoisi, setJourChoisi] = useState(aujourdhui());
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [change, setChange] = useState<string | null>(null);
-  const [vue, setVue] = useState<'menus' | 'courses'>('menus');
   const [refaire, setRefaire] = useState(false);
+  const [cuisine, setCuisine] = useState<RepasPlanifie | null>(null);
+
+  const envies = enviesSaisies ?? planning?.envies ?? '';
+  const reglages = reglagesChoisis ?? planning?.reglages ?? REGLAGES_DEFAUT;
+  const regime = regimeComplet(profil?.regime, coach?.souvenirs);
+  const recettes = coach?.recettes ?? [];
+  const idsJournal = new Set(repas.map((r) => r.id));
+  const preferer = (r: RepasPlanifie) => modifierCoach((c) => ({ recettes: basculerRecette(c.recettes ?? [], r) }));
 
   const obj = profil ? objectifMacros(profil) : null;
   const aJour = planningEnCours(planning, aujourdhui()) && !refaire;
@@ -66,10 +90,14 @@ export function PlanningSemaine({ visible, onFermer }: { visible: boolean; onFer
     prenom: profil?.prenom,
     objectifKcal: obj?.kcal ?? 2000,
     proteinesG: obj?.proteinesG ?? 120,
-    regime: profil?.regime,
+    regime,
     envies: envies.trim() || undefined,
     avecCollation: collation === 'oui',
     dates,
+    reglages,
+    frigo: frigo.trim() || undefined,
+    preferees: recettes.slice(0, 10).map((r) => r.nom),
+    souvenirs: coach?.souvenirs,
   });
 
   const cle = async () => {
@@ -85,10 +113,11 @@ export function PlanningSemaine({ visible, onFermer }: { visible: boolean; onFer
     try {
       const debut = aujourdhui();
       const p = await genererPlanning(await cle(), contexte(septJours(debut)), debut);
-      setPlanning(p);
+      modifier((ancien) => ({ ...p, perso: persoRestants(ancien) }));
       setJourChoisi(debut);
+      setFrigo('');
       setOuvert(null);
-      setVue('menus');
+      onVue('menus');
       setRefaire(false);
     } catch (e) {
       setErreur(e instanceof ErreurAnalyse ? e.message : 'Erreur inattendue, réessaie.');
@@ -97,14 +126,16 @@ export function PlanningSemaine({ visible, onFermer }: { visible: boolean; onFer
     }
   };
 
-  const changer = async (jour: JourPlanifie, r: RepasPlanifie) => {
+  const remplacer = (date: string, r: RepasPlanifie) => modifier((p) => p && { ...p, jours: remplacerDans(p.jours, date, r) });
+
+  const changer = async (jour: JourPlanifie, r: RepasPlanifie, demande?: string) => {
     if (!planning || change) return;
     const id = cleMange(jour.date, r.moment);
     setChange(id);
     setErreur(null);
     try {
-      const nouveau = await remplacerRepas(await cle(), { ...contexte(planning.jours.map((j) => j.date)), envies: planning.envies, regime: profil?.regime }, jour, r);
-      setPlanning({ ...planning, jours: remplacerDans(planning.jours, jour.date, nouveau), manges: planning.manges.filter((m) => m !== id) });
+      const c = { ...contexte(planning.jours.map((j) => j.date)), envies: planning.envies, reglages: planning.reglages, frigo: undefined, preferees: undefined };
+      remplacer(jour.date, await remplacerRepas(await cle(), c, jour, r, undefined, undefined, demande));
       setOuvert(id);
     } catch (e) {
       setErreur(e instanceof ErreurAnalyse ? e.message : 'Erreur inattendue, réessaie.');
@@ -113,20 +144,30 @@ export function PlanningSemaine({ visible, onFermer }: { visible: boolean; onFer
     }
   };
 
-  const manger = (jour: JourPlanifie, r: RepasPlanifie) => {
-    if (!planning) return;
-    const id = cleMange(jour.date, r.moment);
-    if (planning.manges.includes(id)) return;
-    ajouterRepas({ date: aujourdhui(), moment: r.moment, nom: r.nom, kcal: r.kcal, proteinesG: r.proteinesG, lipidesG: r.lipidesG, glucidesG: r.glucidesG });
-    setPlanning({ ...planning, manges: [...planning.manges, id] });
+  /** Met une recette préférée à la place, après avoir revérifié le régime. */
+  const mettrePreferee = (jour: JourPlanifie, r: RepasPlanifie, choisie: RepasPlanifie) => {
+    const [verifie] = verifierPlanning([{ date: jour.date, repas: [{ ...choisie, moment: r.moment, remplace: true }] }], regime)[0].repas;
+    remplacer(jour.date, verifie);
   };
 
-  const partagerCourses = async () => {
+  /** Note le repas dans le journal, au jour du menu (ou aujourd'hui s'il était prévu plus tard). */
+  const manger = (date: string, r: RepasPlanifie) =>
+    ajouterRepas({ date: date < aujourdhui() ? date : aujourdhui(), moment: r.moment, nom: r.nom, kcal: r.kcal, proteinesG: r.proteinesG, lipidesG: r.lipidesG, glucidesG: r.glucidesG });
+
+  const basculerMange = (jour: JourPlanifie, r: RepasPlanifie) => {
     if (!planning) return;
-    try {
-      await Share.share({ message: texteCourses(planning), title: 'Liste de courses' });
-    } catch {
-      Alert.alert('Partage impossible', 'Réessaie dans un instant.');
+    const id = cleMange(jour.date, r.moment);
+    if (estMange(planning, jour.date, r.moment, idsJournal)) {
+      const note = planning.notes?.[id];
+      if (note) supprimerRepas(note);
+      modifier((p) => {
+        if (!p) return p;
+        const { [id]: _retire, ...notes } = p.notes ?? {};
+        return { ...p, notes, manges: p.manges.filter((m) => m !== id) };
+      });
+    } else {
+      const note = manger(jour.date, r);
+      modifier((p) => p && { ...p, notes: { ...p.notes, [id]: note } });
     }
   };
 
@@ -170,12 +211,20 @@ export function PlanningSemaine({ visible, onFermer }: { visible: boolean; onFer
               </Carte>
             )}
 
-            {!aJour || !planning || !jour ? (
+            {(aJour || recettes.length > 0) && <Segments options={VUES} valeur={vue} onChange={onVue} />}
+
+            {vue === 'recettes' && (aJour || recettes.length > 0) ? (
+              <RecettesPreferees recettes={recettes} idsJournal={idsJournal} onManger={(r) => manger(aujourdhui(), r)} onAnnuler={supprimerRepas} onRetirer={preferer} onCuisiner={setCuisine} />
+            ) : !aJour || !planning || !jour ? (
               <Preparation
                 obj={obj}
-                regime={profil?.regime}
+                regime={regime}
                 envies={envies}
                 setEnvies={setEnvies}
+                frigo={frigo}
+                setFrigo={setFrigo}
+                reglages={reglages}
+                setReglages={setReglages}
                 collation={collation}
                 setCollation={setCollation}
                 attente={attente}
@@ -184,18 +233,8 @@ export function PlanningSemaine({ visible, onFermer }: { visible: boolean; onFer
               />
             ) : (
               <>
-                <View style={{ flexDirection: 'row', backgroundColor: C.backgroundElement, borderRadius: 16, padding: 4, borderWidth: 1, borderColor: C.bordure }}>
-                  {(['menus', 'courses'] as const).map((v) => (
-                    <Pressable key={v} onPress={() => setVue(v)} style={{ flex: 1, borderRadius: 12, paddingVertical: 10, alignItems: 'center', backgroundColor: vue === v ? C.accent : 'transparent' }}>
-                      <Texte type="gras" couleur={vue === v ? C.accentText : C.textSecondary}>
-                        {v === 'menus' ? '🍽️ Menus' : '🛒 Courses'}
-                      </Texte>
-                    </Pressable>
-                  ))}
-                </View>
-
                 {vue === 'courses' ? (
-                  <Courses planning={planning} onPartager={partagerCourses} />
+                  <CoursesSemaine planning={planning} modifier={modifier} />
                 ) : (
                   <>
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -229,12 +268,21 @@ export function PlanningSemaine({ visible, onFermer }: { visible: boolean; onFer
                           key={id}
                           repas={r}
                           ouvert={ouvert === id}
-                          mange={planning.manges.includes(id)}
+                          mange={estMange(planning, jour.date, r.moment, idsJournal)}
                           enChangement={change === id}
                           occupe={!!change}
+                          preferee={estPreferee(recettes, r)}
+                          recettes={recettes.filter((x) => x.nom !== r.nom && (x.moment === r.moment || (estRepasPrincipal(x) && estRepasPrincipal(r))))}
+                          jours={planning.jours
+                            .filter((j) => j.date !== jour.date && j.repas.some((x) => x.moment === r.moment) && !estMange(planning, j.date, r.moment, idsJournal))
+                            .map((j) => j.date)}
                           onOuvrir={() => setOuvert(ouvert === id ? null : id)}
-                          onManger={() => manger(jour, r)}
-                          onChanger={() => changer(jour, r)}
+                          onManger={() => basculerMange(jour, r)}
+                          onChanger={(demande) => changer(jour, r, demande)}
+                          onMettre={(x) => mettrePreferee(jour, r, x)}
+                          onEchanger={(date) => modifier((p) => p && echanger(p, r.moment, jour.date, date))}
+                          onPreferer={() => preferer(r)}
+                          onCuisiner={() => setCuisine(r)}
                         />
                       );
                     })}
@@ -256,21 +304,29 @@ export function PlanningSemaine({ visible, onFermer }: { visible: boolean; onFer
           </ScrollView>
         </SafeAreaView>
       </View>
+      <ModeCuisine recette={cuisine} onFermer={() => setCuisine(null)} />
     </Modal>
   );
 }
+
+const estRepasPrincipal = (r: RepasPlanifie) => r.moment === 'dejeuner' || r.moment === 'diner';
 
 function Preparation(props: {
   obj: { kcal: number; proteinesG: number } | null;
   regime?: string;
   envies: string;
   setEnvies: (s: string) => void;
+  frigo: string;
+  setFrigo: (s: string) => void;
+  reglages: ReglagesMenus;
+  setReglages: (r: ReglagesMenus) => void;
   collation: 'oui' | 'non';
   setCollation: (v: 'oui' | 'non') => void;
   attente: boolean;
   onPreparer: () => void;
   onAnnuler?: () => void;
 }) {
+  const regler = (r: Partial<ReglagesMenus>) => props.setReglages({ ...props.reglages, ...r });
   return (
     <>
       <Texte type="petit">
@@ -293,6 +349,32 @@ function Preparation(props: {
         onChangeText={props.setEnvies}
         placeholder="Ex. j’adore le poulet, petit budget, pas de cuisine le midi"
         multiline
+      />
+      <Champ libelle="Déjà dans ton frigo (facultatif)" value={props.frigo} onChangeText={props.setFrigo} placeholder="Ex. 4 œufs, une courgette, du riz" multiline />
+      <Choix
+        libelle="Pour combien de personnes ?"
+        options={['1', '2', '3', '4', '5', '6'].map((n) => ({ valeur: n, texte: n }))}
+        valeur={String(props.reglages.personnes)}
+        onChange={(n) => regler({ personnes: Number(n) })}
+      />
+      <Choix<Cuisine>
+        libelle="Ta façon de cuisiner"
+        options={[
+          { valeur: 'normal', texte: '30 min par repas' },
+          { valeur: 'rapide', texte: '15 min maximum' },
+          { valeur: 'avance', texte: '2 fois par semaine' },
+        ]}
+        valeur={props.reglages.cuisine}
+        onChange={(cuisine) => regler({ cuisine })}
+      />
+      <Choix
+        libelle="Budget"
+        options={[
+          { valeur: 'normal', texte: 'Normal' },
+          { valeur: 'petit', texte: 'Petit budget' },
+        ]}
+        valeur={props.reglages.petitBudget ? 'petit' : 'normal'}
+        onChange={(b) => regler({ petitBudget: b === 'petit' })}
       />
       <Choix
         libelle="Une collation l’après-midi ?"
@@ -342,54 +424,99 @@ function ResumeJour({ jour, objectif }: { jour: JourPlanifie; objectif: number }
   );
 }
 
+/** Ingrédients, préparation et bouton du mode cuisine. */
+function Recette({ recette: r, onCuisiner }: { recette: RepasPlanifie; onCuisiner: () => void }) {
+  return (
+    <View style={{ gap: 6, marginTop: 4 }}>
+      <Texte type="label">INGRÉDIENTS ({(r.personnes ?? 1) > 1 ? `${r.personnes} PERSONNES` : '1 PERSONNE'})</Texte>
+      {r.ingredients.map((i, k) => (
+        <Texte key={k}>• {i}</Texte>
+      ))}
+      <Texte type="label" style={{ marginTop: 6 }}>
+        PRÉPARATION
+      </Texte>
+      {r.etapes.map((e, k) => (
+        <Texte key={k}>
+          {k + 1}. {e}
+        </Texte>
+      ))}
+      {r.etapes.length > 0 && <Bouton titre="🍳 Cuisiner pas à pas" secondaire onPress={onCuisiner} />}
+    </View>
+  );
+}
+
+function Coeur({ nom, actif, onPress }: { nom: string; actif: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={actif ? `Retirer ${nom} des préférées` : `Mettre ${nom} dans les préférées`} onPress={onPress} hitSlop={10}>
+      <Texte style={{ fontSize: 20 }} couleur={actif ? C.danger : C.textSecondary}>
+        {actif ? '♥' : '♡'}
+      </Texte>
+    </Pressable>
+  );
+}
+
+function Puce({ texte, onPress }: { texte: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: C.backgroundSelected, opacity: pressed ? 0.6 : 1 })}>
+      <Texte type="petit" couleur={C.text}>
+        {texte}
+      </Texte>
+    </Pressable>
+  );
+}
+
+const puces = { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 };
+
 function CarteRepas(props: {
   repas: RepasPlanifie;
   ouvert: boolean;
   mange: boolean;
   enChangement: boolean;
   occupe: boolean;
+  preferee: boolean;
+  /** Recettes préférées qui peuvent prendre la place de ce repas. */
+  recettes: RepasPlanifie[];
+  /** Jours avec qui on peut échanger ce repas. */
+  jours: string[];
   onOuvrir: () => void;
   onManger: () => void;
-  onChanger: () => void;
+  onChanger: (demande?: string) => void;
+  onMettre: (r: RepasPlanifie) => void;
+  onEchanger: (date: string) => void;
+  onPreferer: () => void;
+  onCuisiner: () => void;
 }) {
+  const [choix, setChoix] = useState(false);
   const r = props.repas;
   const alerte = !!r.alertes?.length;
+  const choisir = (action: () => void) => () => {
+    setChoix(false);
+    action();
+  };
   return (
     <Carte accent={alerte ? C.orange : props.mange ? C.accent : undefined}>
-      <Pressable onPress={props.onOuvrir} style={{ gap: 4 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Texte type="label" couleur={C.accent}>
-            {LIBELLES_MOMENT[r.moment].toUpperCase()}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Texte type="label" couleur={C.accent}>
+          {LIBELLES_MOMENT[r.moment].toUpperCase()}
+        </Texte>
+        <Coeur nom={r.nom} actif={props.preferee} onPress={props.onPreferer} />
+      </View>
+      <Pressable accessibilityRole="button" onPress={props.onOuvrir} style={{ gap: 4 }}>
+        <Texte type="gras">{r.nom}</Texte>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+          <Texte type="petit" style={{ flexShrink: 1 }}>
+            {fmt(r.kcal)} kcal · {r.proteinesG} g protéines{r.tempsMin ? ` · ⏱ ${r.tempsMin} min` : ''}
           </Texte>
           <Texte type="petit">{props.ouvert ? 'Fermer ▲' : 'Recette ▼'}</Texte>
         </View>
-        <Texte type="gras">{r.nom}</Texte>
-        <Texte type="petit">
-          {fmt(r.kcal)} kcal · {r.proteinesG} g protéines{r.tempsMin ? ` · ⏱ ${r.tempsMin} min` : ''}
-        </Texte>
         {alerte && <Texte couleur={C.orange}>⚠️ Contient peut-être : {r.alertes!.join(', ')}. Touche « Changer ».</Texte>}
       </Pressable>
 
-      {props.ouvert && (
-        <View style={{ gap: 6, marginTop: 4 }}>
-          <Texte type="label">INGRÉDIENTS (1 PERSONNE)</Texte>
-          {r.ingredients.map((i, k) => (
-            <Texte key={k}>• {i}</Texte>
-          ))}
-          <Texte type="label" style={{ marginTop: 6 }}>
-            PRÉPARATION
-          </Texte>
-          {r.etapes.map((e, k) => (
-            <Texte key={k}>
-              {k + 1}. {e}
-            </Texte>
-          ))}
-        </View>
-      )}
+      {props.ouvert && <Recette recette={r} onCuisiner={props.onCuisiner} />}
 
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
         <Pressable
-          disabled={props.mange}
+          accessibilityRole="button"
           onPress={props.onManger}
           style={{ flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: props.mange ? C.backgroundSelected : C.accent }}>
           <Texte type="gras" couleur={props.mange ? C.accent : C.accentText}>
@@ -397,29 +524,80 @@ function CarteRepas(props: {
           </Texte>
         </Pressable>
         <Pressable
+          accessibilityRole="button"
           disabled={props.occupe}
-          onPress={props.onChanger}
+          onPress={props.mange ? props.onManger : () => setChoix(!choix)}
           style={{ flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 12, backgroundColor: C.backgroundSelected, opacity: props.occupe && !props.enChangement ? 0.5 : 1 }}>
-          {props.enChangement ? <ActivityIndicator color={C.accent} /> : <Texte type="gras">🔄 Changer</Texte>}
+          {props.enChangement ? <ActivityIndicator color={C.accent} /> : <Texte type="gras">{props.mange ? 'Annuler' : choix ? 'Garder ce plat' : '🔄 Changer'}</Texte>}
         </Pressable>
       </View>
+
+      {choix && !props.mange && !props.occupe && (
+        <View style={{ gap: 8, marginTop: 6 }}>
+          <Texte type="label">DEMANDER AU COACH</Texte>
+          <View style={puces}>
+            {ENVIES_CHANGER.map((e) => (
+              <Puce key={e.texte} texte={e.texte} onPress={choisir(() => props.onChanger(e.demande))} />
+            ))}
+          </View>
+          {props.recettes.length > 0 && (
+            <>
+              <Texte type="label">UNE RECETTE PRÉFÉRÉE</Texte>
+              <View style={puces}>
+                {props.recettes.slice(0, 8).map((x) => (
+                  <Puce key={x.nom} texte={`♥ ${x.nom} · ${fmt(x.kcal)} kcal`} onPress={choisir(() => props.onMettre(x))} />
+                ))}
+              </View>
+            </>
+          )}
+          {props.jours.length > 0 && (
+            <>
+              <Texte type="label">ÉCHANGER AVEC UN AUTRE JOUR</Texte>
+              <View style={puces}>
+                {props.jours.map((d) => (
+                  <Puce key={d} texte={`⇄ ${d === aujourdhui() ? 'Aujourd’hui' : nomJour(d)}`} onPress={choisir(() => props.onEchanger(d))} />
+                ))}
+              </View>
+            </>
+          )}
+        </View>
+      )}
     </Carte>
   );
 }
 
-function Courses({ planning, onPartager }: { planning: Planning; onPartager: () => void }) {
+function RecettesPreferees(props: {
+  recettes: RepasPlanifie[];
+  idsJournal: Set<string>;
+  onManger: (r: RepasPlanifie) => string;
+  onAnnuler: (id: string) => void;
+  onRetirer: (r: RepasPlanifie) => void;
+  onCuisiner: (r: RepasPlanifie) => void;
+}) {
+  const [ouverte, setOuverte] = useState<string | null>(null);
+  const [notees, setNotees] = useState<Record<string, string>>({});
+  if (!props.recettes.length) return <Texte type="petit">Touche ♡ sur un repas de tes menus : la recette reste ici, même quand tu changes de semaine.</Texte>;
   return (
     <>
-      <Texte type="petit">Tout ce qu’il faut pour les 7 jours. Partage-la sur WhatsApp ou dans tes notes avant d’aller au magasin.</Texte>
-      {planning.courses.map((r) => (
-        <Carte key={r.rayon}>
-          <Texte type="label">{r.rayon.toUpperCase()}</Texte>
-          {r.articles.map((a, k) => (
-            <Texte key={k}>• {a}</Texte>
-          ))}
-        </Carte>
-      ))}
-      <Bouton titre="Partager la liste" onPress={onPartager} />
+      <Texte type="petit">Le coach en remet dans tes prochaines semaines. Tu peux aussi en choisir une avec « 🔄 Changer » dans tes menus.</Texte>
+      {props.recettes.map((r) => {
+        const note = props.idsJournal.has(notees[r.nom]) ? notees[r.nom] : undefined;
+        return (
+          <Carte key={r.nom} accent={note ? C.accent : undefined}>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Pressable accessibilityRole="button" onPress={() => setOuverte(ouverte === r.nom ? null : r.nom)} style={{ flex: 1, gap: 4 }}>
+                <Texte type="gras">{r.nom}</Texte>
+                <Texte type="petit">
+                  {fmt(r.kcal)} kcal · {r.proteinesG} g protéines · {ouverte === r.nom ? 'Fermer ▲' : 'Recette ▼'}
+                </Texte>
+              </Pressable>
+              <Coeur nom={r.nom} actif onPress={() => props.onRetirer(r)} />
+            </View>
+            {ouverte === r.nom && <Recette recette={r} onCuisiner={() => props.onCuisiner(r)} />}
+            <Bouton titre={note ? '✓ Noté · Annuler' : 'Je mange ça'} secondaire={!!note} onPress={() => (note ? props.onAnnuler(note) : setNotees({ ...notees, [r.nom]: props.onManger(r) }))} />
+          </Carte>
+        );
+      })}
     </>
   );
 }

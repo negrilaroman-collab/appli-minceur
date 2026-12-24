@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { fusionnerCode, type CodeDefi } from './defi';
 import { DONNEES_VIDES, type BilanEnregistre, type ChargeExo, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
+import type { CoachPerso } from './coach-perso';
 import type { CircuitPerso } from './circuits';
 import { ajouterPointCharge, type SeanceNotee } from './journal-sport';
 import type { Gene } from './genes';
@@ -53,6 +54,8 @@ interface Store extends Donnees {
   noterProduit: (g: ProduitGarde) => void;
   noterResto: (lieu: string) => void;
   definirRappel: (cle: CleRappel, r: Rappel) => void;
+  /** Change ce que le coach garde (ton, souvenirs, réponses et recettes gardées). */
+  modifierCoach: (f: (c: CoachPerso) => Partial<CoachPerso>) => void;
   ajouterEau: (date: string, ml: number) => void;
   enregistrerPas: (pas: Record<string, number>) => void;
   definirSanteConnectee: (v: boolean) => void;
@@ -208,6 +211,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       basculerFavori: (r) => setDonnees((d) => ({ ...d, favoris: basculerFavori(d.favoris ?? [], r) })),
       noterProduit: (g) => setDonnees((d) => ({ ...d, produitsScannes: garderProduit(d.produitsScannes ?? [], g) })),
       noterResto: (lieu) => setDonnees((d) => ({ ...d, restos: garderResto(d.restos ?? [], lieu) })),
+      modifierCoach: (f) => setDonnees((d) => ({ ...d, coach: { ...d.coach, ...f(d.coach ?? {}) } })),
       definirRappel: (cle, r) => setDonnees((d) => ({ ...d, rappels: { ...(d.rappels ?? rappelsParDefaut(d.profil?.joursSport)), [cle]: r } })),
     }),
     [donnees, pret],
