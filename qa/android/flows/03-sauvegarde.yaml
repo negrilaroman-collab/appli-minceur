@@ -12,7 +12,9 @@ name: 03-sauvegarde
 - takeScreenshot: 03-menu-partager
 - back
 - waitForAnimationToEnd
-- extendedWaitUntil:
-    visible: "Sauvegarde prête.*"
-    timeout: 10000
+# Selon la hauteur du premier défilement, ce texte peut arriver sous le bas de l'écran.
+- scrollUntilVisible:
+    element: "Sauvegarde prête.*"
+    direction: DOWN
+    timeout: 20000
 - takeScreenshot: 03-sauvegarde-prete
