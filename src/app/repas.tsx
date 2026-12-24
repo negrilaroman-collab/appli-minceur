@@ -16,7 +16,7 @@ import { C, Carte, Choix, Ecran, Segments, Texte } from '@/components/ui';
 import type { Ingredient } from '@/lib/aliments';
 import { finSemaineAffichee } from '@/lib/budget-repas';
 import { copierRepas, estFavori, repasRecents, type RepasFavori } from '@/lib/repas-rapides';
-import { libelleMoment, MOMENTS, momentParDefaut } from '@/lib/moments';
+import { libelleMoment, MOMENTS, momentParDefaut, repasHabituels } from '@/lib/moments';
 import { objectifMacros } from '@/lib/nutrition';
 import { aujourdhui, useStore, type Repas } from '@/lib/store';
 import { decalerJour, kcalParJour } from '@/lib/suivi';
@@ -34,7 +34,8 @@ export default function RepasScreen() {
   const { profil, repas, favoris = [], basculerFavori, ajouterRepas, supprimerRepas, remettreRepas, modifierRepas } = useStore();
   const [enEdition, setEnEdition] = useState<Repas | null>(null);
   const [resto, setResto] = useState(false);
-  const [moment, setMoment] = useState<Repas['moment']>(momentParDefaut());
+  const [momentChoisi, setMoment] = useState<Repas['moment'] | null>(null);
+  const moment = momentChoisi ?? momentParDefaut(undefined, profil?.repasHabituels);
   const [mode, setMode] = useState<Mode>('photo');
   const [etiquette, setEtiquette] = useState(false); // « Manuel » ouvert depuis un produit introuvable
   const [assiette, setAssiette] = useState<Ingredient[]>([]);
@@ -148,7 +149,7 @@ export default function RepasScreen() {
           </View>
         )}
       </View>
-      <BudgetRepas duJour={duJour} objectif={objectif} moment={moment} estAujourdhui={estAujourdhui} />
+      <BudgetRepas duJour={duJour} objectif={objectif} moment={moment} estAujourdhui={estAujourdhui} habituels={repasHabituels(profil)} />
       <Choix valeur={moment} onChange={setMoment} options={MOMENTS} />
       {moment === 'boisson' && <CarteBoissons jour={jour} onAjoute={annoncerAjout} />}
       <Segments

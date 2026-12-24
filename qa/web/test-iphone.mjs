@@ -809,6 +809,9 @@ const tests = {
     // Une correction tapée survit au choix de la quantité.
     const kcal = page.getByLabel('KCAL', { exact: true });
     await kcal.fill('400');
+    // Les autres valeurs suivent toutes seules.
+    assert.equal(await page.getByLabel('PROT. (G)', { exact: true }).inputValue(), '30');
+    await vu(/Les autres valeurs ont suivi : 310 → 400 kcal/).waitFor();
     await vu('2', { exact: true }).last().click();
     assert.equal(await kcal.inputValue(), '800');
     await vu('1', { exact: true }).last().click();
@@ -913,6 +916,69 @@ const tests = {
     assert.equal(await page.getByPlaceholder(/Chez Paulette/).inputValue(), 'Chez Mario');
     await page.waitForTimeout(400);
     await photo('repas-08-restaurants');
+    return { ctx, erreurs };
+  },
+  async 'Modifier un repas : le nouveau nom recalcule les valeurs ; repas habituels du Profil'() {
+    const { ctx, page, erreurs, photo } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    const case_ = (nom) => page.getByLabel(nom, { exact: true });
+    await page.goto(`${URL_APPLI}profil`);
+    await page.getByPlaceholder('AIza...').fill('AIzaFAUSSE-CLE-DE-TEST');
+    await page.getByText('3. Tester et enregistrer', { exact: true }).click();
+    await page.getByText('Clé valide et enregistrée').waitFor();
+    // Repas habituels : rien d'imposé, on choisit déjeuner et dîner.
+    await vu(/Rien de choisi : l’appli compte sur un déjeuner et un dîner/).waitFor();
+    await page.getByLabel('Déjeuner : repas habituel', { exact: true }).click();
+    await page.getByLabel('Dîner : repas habituel').click();
+    await page.getByLabel('Dîner : repas habituel').scrollIntoViewIfNeeded();
+    await photo('repas-10-habituels');
+    page.on('dialog', (d) => d.accept());
+    await vu('Enregistrer', { exact: true }).click();
+    await page.waitForFunction(() => String(JSON.parse(localStorage.getItem('appli-minceur/v1')).profil.repasHabituels) === 'dejeuner,diner');
+
+    let reponse = { aliments: [{ nom: 'Lasagnes', grammes: 400, grammesMin: 380, grammesMax: 420, cuisson: '', kcal100g: 150, proteines100g: 8, lipides100g: 7, glucides100g: 14, confiance: 0.9 }], questions: [], remarque: '' };
+    let echec = false;
+    let appels = 0;
+    await ctx.route(/generativelanguage\.googleapis\.com/, async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
+      appels++;
+      if (echec) return route.fulfill({ status: 400, headers: cors, contentType: 'application/json', body: JSON.stringify({ error: { code: 400, message: 'non' } }) });
+      await new Promise((r) => setTimeout(r, 600));
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(reponse) }] }, finishReason: 'STOP' }] }) });
+    });
+    const repas = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.map((r) => [r.nom, r.kcal, r.proteinesG]));
+    await page.goto(`${URL_APPLI}repas`);
+    await page.getByText('Poulet riz', { exact: true }).last().click();
+    const nom = case_('ALIMENT OU PLAT');
+    await nom.fill('Lasagnes');
+    // Un seul appui sur Enregistrer montre d'abord les nouvelles valeurs, sans rien noter.
+    await vu('Enregistrer', { exact: true }).click();
+    await vu(/Je recalcule les valeurs/).waitFor();
+    await vu(/Les autres valeurs ont suivi : 620 → 600 kcal/).waitFor();
+    assert.equal(await case_('PROT. (G)').inputValue(), '32');
+    assert.deepEqual(await repas(), [['Poulet riz', 620, 45]]);
+    // Une case tapée à la main reste, même si le nom change encore.
+    await case_('PROT. (G)').fill('40');
+    assert.equal(await case_('KCAL').inputValue(), '632');
+    await page.waitForTimeout(300);
+    await photo('repas-09-valeurs-suivent');
+    await nom.fill('Riz blanc cuit 200 g');
+    await case_('LIP. (G)').focus();
+    assert.equal(await case_('PROT. (G)').inputValue(), '40');
+    assert.equal(appels, 1, 'un aliment connu ne demande pas l’IA');
+    // Tout remettre.
+    await vu('Remettre comme avant').click();
+    assert.equal(await nom.inputValue(), 'Poulet riz');
+    assert.equal(await case_('KCAL').inputValue(), '620');
+    // IA en panne : on peut quand même enregistrer.
+    echec = true;
+    await nom.fill('Plat inconnu');
+    await vu('Enregistrer', { exact: true }).click();
+    await vu(/Les valeurs n’ont pas changé/).waitFor({ timeout: 20000 });
+    await vu('Enregistrer', { exact: true }).click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas[0].nom === 'Plat inconnu');
+    assert.deepEqual(await repas(), [['Plat inconnu', 620, 45]]);
     return { ctx, erreurs };
   },
   async 'Scanner : allergies du profil, produit gardé, utilisable sans réseau'() {
