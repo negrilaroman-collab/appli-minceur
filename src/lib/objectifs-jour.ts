@@ -42,8 +42,6 @@ export interface ObjectifJour {
   detail: string;
 }
 
-/** Tant que la personne n'a pas choisi ses repas habituels : déjeuner et dîner. */
-export const REPAS_PAR_DEFAUT = 2;
 /** Une journée est réussie avec 3 objectifs sur 4 : un jour de repos ne la fait pas perdre. */
 export const POUR_REUSSIR = 3;
 

@@ -353,10 +353,20 @@ const tests = {
       const r = d.repas[0];
       d.repas = [{ ...r, proteinesG: 40 }, { ...r, id: 'h1', date: jour(1), moment: 'diner', proteinesG: 110 }];
       d.eauMl = { [jour(0)]: 2500 };
+      d.profil.repasHabituels = ['petit-dej', 'dejeuner', 'diner'];
       localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
       localStorage.setItem('appli-minceur/version-vue', '1.1');
     });
     await page.reload();
+    // L'objectif Repas suit les repas habituels du Profil ; rien choisi = déjeuner et dîner.
+    await page.getByRole('button', { name: 'Objectif Repas : 1/3' }).waitFor();
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      delete d.profil.repasHabituels;
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await page.getByRole('button', { name: 'Objectif Repas : 1/2' }).waitFor();
     // 1 sur 4 : un petit éclat, sans bloquer les appuis.
     await vu('ENCORE 3 POUR RÉUSSIR').waitFor();
     await page.getByRole('button', { name: /^Objectif Eau/ }).click();

@@ -5,8 +5,9 @@ import { OBJECTIF_PAS } from '@/components/activite';
 import { objectifEauMl } from '@/components/boissons';
 import { compteurVictoires, medaille } from '@/lib/defi';
 import type { JourDefi } from '@/lib/defi-groupe';
+import { repasHabituels } from '@/lib/moments';
 import { objectifMacros } from '@/lib/nutrition';
-import { nbFaits, objectifsJour, POUR_REUSSIR, REPAS_PAR_DEFAUT, scoreDuJour, suiviJours, type ObjectifJour } from '@/lib/objectifs-jour';
+import { nbFaits, objectifsJour, POUR_REUSSIR, scoreDuJour, suiviJours, type ObjectifJour } from '@/lib/objectifs-jour';
 import { objectifSelonPause } from '@/lib/progres';
 import { calculerSerie, tropheesRegularite, type Exploits, type Serie, type Trophee } from '@/lib/regularite';
 import { useStore } from '@/lib/store';
@@ -27,7 +28,7 @@ export function useRegularite(jour: string): Regularite | null {
   return useMemo(() => {
     if (!profil) return null;
     const cible = objectifMacros(profil);
-    const cibles = { repas: REPAS_PAR_DEFAUT, proteinesG: cible.proteinesG, eauMl: objectifEauMl(profil.poidsKg), pas: OBJECTIF_PAS };
+    const cibles = { repas: repasHabituels(profil).length, proteinesG: cible.proteinesG, eauMl: objectifEauMl(profil.poidsKg), pas: OBJECTIF_PAS };
     const suivi = suiviJours({ repas, eauMl, pas, journalSport, seancesFaites }, jour);
     const objectifs = (date: string) => objectifsJour(suivi, cibles, date);
     const score = (date: string) => scoreDuJour(suivi, objectifSelonPause(profil, date), date);
