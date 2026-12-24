@@ -35,7 +35,7 @@ type Limite = { jusqua: number; parJour: boolean };
 const platsDe = (m: Message) => (m.role === 'coach' && !m.erreur ? m.plats ?? platsDuTexte(m.texte) : []);
 
 export default function CoachScreen() {
-  const { profil, repas, pesees, ajouterRepas, supprimerRepas, seancesFaites, semaineSport, journalSport, historiqueCharges, charges, remplacements, coach, modifierCoach } = useStore();
+  const { profil, repas, pesees, ajouterRepas, supprimerRepas, seancesFaites, semaineSport, journalSport, historiqueCharges, charges, remplacements, genes, coach, modifierCoach } = useStore();
   const [planning, modifierPlanning] = usePlanning();
   const [messages, setMessages] = useState<Message[]>([]);
   const [charge, setCharge] = useState(false);
@@ -136,7 +136,7 @@ export default function CoachScreen() {
 
   const sport = () => {
     if (!profil) return undefined;
-    const programme = genererProgramme({ niveau: profil.niveauSport, lieu: profil.lieuSport, joursParSemaine: profil.joursSport, remplacements });
+    const programme = genererProgramme({ niveau: profil.niveauSport, lieu: profil.lieuSport, joursParSemaine: profil.joursSport, remplacements, genes });
     const n = semaineEnCours({ profil, seancesFaites, semaineSport }, programme);
     return sportPourCoach({
       niveau: profil.niveauSport,
@@ -146,6 +146,7 @@ export default function CoachScreen() {
       journal: journalSport,
       historique: historiqueCharges,
       charges,
+      genes,
       jour: aujourdhui(),
     });
   };

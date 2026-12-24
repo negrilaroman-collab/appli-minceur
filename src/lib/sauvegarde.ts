@@ -6,6 +6,7 @@ import { lireCoachPerso } from './coach-perso.ts';
 import type { CircuitPerso } from './circuits.ts';
 import { CATALOGUE } from './catalogue.ts';
 import type { PointCharge, SeanceNotee } from './journal-sport.ts';
+import { lireGenes } from './genes.ts';
 import { lireRappels } from './rappels.ts';
 import type { RepasFavori } from './repas-rapides.ts';
 import type { TourTaille } from './seance-guidee.ts';
@@ -97,6 +98,9 @@ function lireSport(d: Record<string, unknown>, donnees: Donnees): void {
   if (circuits.length) donnees.circuitsPerso = circuits;
   const semaine = d.semaineSport;
   if (estObjet(semaine) && typeof semaine.debut === 'string' && estNombre(semaine.numero)) donnees.semaineSport = { debut: semaine.debut, numero: semaine.numero };
+  const genes = lireGenes(d.genes);
+  if (genes.length) donnees.genes = genes;
+  if (d.reposSport === 'court' || d.reposSport === 'long') donnees.reposSport = d.reposSport;
   if (d.sansEchauffement === true) donnees.sansEchauffement = true;
 }
 
