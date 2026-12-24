@@ -339,6 +339,7 @@ const tests = {
     // Un message de groupe : Max, Léa (en retard) et mon propre code, qui est ignoré.
     await page.getByPlaceholder('…ou colle le message ici').fill(`Salut\nDEFI1|Max|${hier}|90,95,-,88,97,99,98\nDEFI1|Alex|${hier}|1,1,1,1,1,1,1\nDEFI1|Léa|${vieux}|95,95,96,97,95,96,99`);
     await vu('Comparer').click();
+    await vu(/Score reçu : Max, Léa\. Tu es 2e sur 3/).waitFor();
     await vu(/^CLASSEMENT/).waitFor();
     await vu(/^1er$/).waitFor();
     assert.deepEqual(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('appli-minceur/v1')).amisDefi)), ['Max', 'Léa']);

@@ -46,7 +46,8 @@ name: 07-defi
     timeout: 60000
 - tapOn: "Comparer"
 - waitForAnimationToEnd
-# Le duel s'ouvre dans le classement, au-dessus du bouton d'envoi.
+- assertVisible: ".*Score reçu : Max.*"
+# Le classement et le duel sont au-dessus de la zone où on colle.
 - scrollUntilVisible:
     element: "TOI CONTRE MAX.*"
     direction: UP
