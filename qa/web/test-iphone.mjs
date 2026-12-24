@@ -322,6 +322,42 @@ const tests = {
     assert.ok(large <= 0, `Accueil déborde de ${large} px`);
     return { ctx, erreurs };
   },
+  async 'Accueil : la fête attend qu’on revienne sur l’accueil'() {
+    const { ctx, page, photo, erreurs, onglet, dialogue } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const confettis = page.getByTestId('confettis');
+    await page.goto(URL_APPLI);
+    // Eau et protéines faites ; il manque des repas, ajoutés depuis l'onglet Repas.
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      const jour = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE');
+      d.repas = [{ ...d.repas[0], proteinesG: 150 }, { ...d.repas[0], id: 'h1', date: jour(1), moment: 'petit-dej' }, { ...d.repas[0], id: 'h2', date: jour(1), moment: 'diner' }];
+      d.eauMl = { [jour(0)]: 2750 };
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await vu('OBJECTIFS DU JOUR').waitFor();
+    await onglet('Repas');
+    await vu('Copier les repas d’hier').click();
+    await dialogue.getByRole('button', { name: /^Tout copier/ }).click();
+    await vu('✓ 2 repas copiés').waitFor();
+    // Plus long que l'animation : si elle partait ici, personne ne la verrait.
+    await page.waitForTimeout(2500);
+    await onglet("Aujourd'hui");
+    await confettis.waitFor();
+    await page.waitForTimeout(350);
+    await photo('38-fete-au-retour');
+    await vu(/JOURNÉE RÉUSSIE/).waitFor();
+    await confettis.waitFor({ state: 'detached' });
+    // Une seule fois par jour, mais on peut la revoir en touchant le titre.
+    await page.reload();
+    await vu(/JOURNÉE RÉUSSIE/).waitFor();
+    await page.waitForTimeout(1200);
+    assert.equal(await confettis.count(), 0);
+    await vu(/JOURNÉE RÉUSSIE/).click();
+    await confettis.waitFor();
+    return { ctx, erreurs };
+  },
   async 'Défi : classement, message de groupe, relance'() {
     const { ctx, page, photo, erreurs } = await iphone();
     const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();

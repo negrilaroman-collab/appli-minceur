@@ -1,6 +1,6 @@
 // Les 4 objectifs du jour sur une ligne (accueil), avec une petite fête quand la journée est réussie.
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 
@@ -12,36 +12,52 @@ const CLE_FETE = 'appli-minceur/fete-du-jour';
 const COULEURS: Record<CleObjectif, string> = { repas: C.accent, proteines: C.orange, eau: C.cyan, bouger: C.jaune };
 const PAGES: Partial<Record<CleObjectif, '/repas' | '/sport'>> = { repas: '/repas', proteines: '/repas', bouger: '/sport' };
 
-export function ObjectifsDuJour({ jour, objectifs, onEau }: { jour: string; objectifs: ObjectifJour[]; onEau: () => void }) {
+/** `cache` : une fenêtre est ouverte par-dessus l'accueil, la fête attend qu'elle se ferme. */
+export function ObjectifsDuJour({ jour, objectifs, onEau, cache }: { jour: string; objectifs: ObjectifJour[]; onEau: () => void; cache?: boolean }) {
   const faits = nbFaits(objectifs);
   const reussi = faits >= POUR_REUSSIR;
   const [fete, setFete] = useState(false);
 
-  // Une seule fête par jour, même si on ferme et rouvre l'appli.
+  const parfait = faits === objectifs.length;
+  const visible = useIsFocused() && !cache;
+  const reste = objectifs.find((o) => !o.fait);
+
+  // Une fête pour la journée réussie, une autre si elle devient parfaite. Le dernier objectif est souvent
+  // rempli depuis Repas ou Sport : on attend que l'accueil soit à l'écran, sinon personne ne la voit.
   useEffect(() => {
-    if (!reussi) return;
+    if (!reussi || !visible) return;
+    const niveau = `${jour}:${parfait ? 'parfaite' : 'reussie'}`;
     let actif = true;
-    AsyncStorage.getItem(CLE_FETE)
-      .then(async (vu) => {
-        if (vu === jour) return;
-        await AsyncStorage.setItem(CLE_FETE, jour);
-        if (!actif || (await AccessibilityInfo.isReduceMotionEnabled())) return;
-        setFete(true);
+    const attente = setTimeout(async () => {
+      try {
+        const vu = await AsyncStorage.getItem(CLE_FETE);
+        if (!actif || vu === niveau || vu === `${jour}:parfaite`) return;
+        await AsyncStorage.setItem(CLE_FETE, niveau);
         signaler('court');
-      })
-      .catch(() => {});
+        if (!(await AccessibilityInfo.isReduceMotionEnabled())) setFete(true);
+      } catch {
+        // Pas de fête, rien de grave.
+      }
+    }, 500);
     return () => {
       actif = false;
+      clearTimeout(attente);
     };
-  }, [reussi, jour]);
+  }, [reussi, parfait, visible, jour]);
 
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
         <Texte type="label">OBJECTIFS DU JOUR</Texte>
-        <Texte type="label" couleur={reussi ? C.accent : undefined}>
-          {faits === 4 ? '🌟 JOURNÉE PARFAITE' : reussi ? '⭐ JOURNÉE RÉUSSIE' : `${faits}/4 · RÉUSSIE À ${POUR_REUSSIR}`}
-        </Texte>
+        {reussi ? (
+          <Pressable accessibilityRole="button" accessibilityHint="Revoir les confettis" onPress={() => setFete(true)} hitSlop={10}>
+            <Texte type="label" couleur={C.accent}>
+              {parfait ? '🌟 JOURNÉE PARFAITE' : '⭐ JOURNÉE RÉUSSIE'}
+            </Texte>
+          </Pressable>
+        ) : (
+          <Texte type="label">ENCORE {POUR_REUSSIR - faits} POUR RÉUSSIR</Texte>
+        )}
       </View>
       <View style={{ flexDirection: 'row' }}>
         {objectifs.map((o) => {
@@ -73,6 +89,11 @@ export function ObjectifsDuJour({ jour, objectifs, onEau }: { jour: string; obje
           );
         })}
       </View>
+      {reussi && (
+        <Texte type="petit" couleur={C.text} style={{ textAlign: 'center' }}>
+          {parfait || !reste ? 'Les 4 objectifs sont remplis, bravo !' : `Bravo, ${faits} objectifs sur 4 ! Avec « ${reste.titre} », ta journée est parfaite.`}
+        </Texte>
+      )}
       {fete && <Confettis onFin={() => setFete(false)} />}
     </View>
   );
@@ -94,7 +115,7 @@ function Confettis({ onFin }: { onFin: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return (
-    <View style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
+    <View testID="confettis" style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
       {Array.from({ length: NB }, (_, i) => {
         // Départ au centre, éventail régulier avec un peu de désordre (fixe, pour rester simple).
         const angle = (-160 + (140 * i) / (NB - 1)) * (Math.PI / 180);

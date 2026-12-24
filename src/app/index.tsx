@@ -156,7 +156,7 @@ export default function AujourdhuiScreen() {
       {/* 3. Objectifs du jour, puis eau et pas : une ligne chacun */}
       {(montre('objectifs') || montre('eau')) && (
         <Carte>
-          {montre('objectifs') && <ObjectifsDuJour jour={jour} objectifs={regularite.objectifs(jour)} onEau={() => ajouterEau(jour, 250)} />}
+          {montre('objectifs') && <ObjectifsDuJour jour={jour} objectifs={regularite.objectifs(jour)} onEau={() => ajouterEau(jour, 250)} cache={resto || voirRegularite} />}
           {montre('eau') && (
             <>
               <CarteBoissons jour={jour} compact />
