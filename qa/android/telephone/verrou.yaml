@@ -29,7 +29,13 @@ name: verrou
     visible: "Ouvrir l’appli"
     timeout: 30000
 - takeScreenshot: 14-verrou-code
+# Un premier retour ferme le clavier, le second la demande de code.
 - back
+- runFlow:
+    when:
+      visible: "Ouvrir l’appli"
+    commands:
+      - back
 - extendedWaitUntil:
     visible: "Appli verrouillée"
     timeout: 15000

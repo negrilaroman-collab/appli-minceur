@@ -15,8 +15,13 @@ name: sante
 - tapOn: "Envoyer vers Health Connect"
 - waitForAnimationToEnd
 - takeScreenshot: 13-sante-autorisation
+- tapOn:
+    text: "Get started"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: 13-sante-choix
 - tapOn: "(?i)allow all"
-- tapOn: "(?i)allow"
+- tapOn: "Allow"
 - waitForAnimationToEnd
 - takeScreenshot: 13-sante-apres
 - assertVisible:
