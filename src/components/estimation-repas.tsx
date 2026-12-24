@@ -7,6 +7,7 @@ import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 import { RechercheAliments } from '@/components/recherche-aliments';
 import { Bouton, C, Carte, Champ, Segments, Texte } from '@/components/ui';
 import { versEstime } from '@/lib/aliments';
+import { disponible } from '@/lib/essai';
 import { demarrerAnalyse, ErreurAnalyse, repondreQuestions, type Session } from '@/lib/ia';
 import { choisirImage } from '@/lib/photo';
 import { ajusterPortion, changerGrammes, arrondirTotaux, doitPoserQuestions, totaux, type AnalysePhoto } from '@/lib/photo-logic';
@@ -213,17 +214,22 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
                   <View style={{ flex: 1 }}>
                     <Texte type="gras">{a.nom}</Texte>
                     <Texte type="petit">
+                      {disponible('photo') ? '' : `${a.grammes} g · `}
                       {Math.round((a.grammes * a.kcal100g) / 100)} kcal · {a.cuisson}
                     </Texte>
                   </View>
-                  <Champ
-                    accessibilityLabel={`Grammes de ${a.nom}`}
-                    keyboardType="number-pad"
-                    value={a.grammes ? String(a.grammes) : ''}
-                    onChangeText={(t) => majAliments(etape.analyse, etape.analyse.aliments.map((x, j) => (j === i ? changerGrammes(x, Number(t.replace(/\D/g, ''))) : x)))}
-                    style={{ width: 58, paddingHorizontal: 6, paddingVertical: 7, textAlign: 'center' }}
-                  />
-                  <Texte type="petit">g</Texte>
+                  {disponible('photo') && (
+                    <>
+                      <Champ
+                        accessibilityLabel={`Grammes de ${a.nom}`}
+                        keyboardType="number-pad"
+                        value={a.grammes ? String(a.grammes) : ''}
+                        onChangeText={(t) => majAliments(etape.analyse, etape.analyse.aliments.map((x, j) => (j === i ? changerGrammes(x, Number(t.replace(/\D/g, ''))) : x)))}
+                        style={{ width: 58, paddingHorizontal: 6, paddingVertical: 7, textAlign: 'center' }}
+                      />
+                      <Texte type="petit">g</Texte>
+                    </>
+                  )}
                   {(['−', '+'] as const).map((s) => (
                     <Pressable
                       key={s}
@@ -249,15 +255,19 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
                   />
                   <Bouton titre="Fermer la recherche" secondaire onPress={() => setOubli(false)} />
                 </View>
-              ) : (
+              ) : disponible('oubli') ? (
                 <Pressable accessibilityRole="button" onPress={() => setOubli(true)} hitSlop={8} style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
                   <Texte type="gras" couleur={C.accent} style={{ fontSize: 14 }}>
                     + Un aliment oublié (sauce, pain, huile…)
                   </Texte>
                 </Pressable>
+              ) : null}
+              {disponible('photo') && (
+                <>
+                  <Texte type="label">J’EN AI MANGÉ</Texte>
+                  <Segments valeur={part} onChange={setPart} options={PARTS} />
+                </>
               )}
-              <Texte type="label">J’EN AI MANGÉ</Texte>
-              <Segments valeur={part} onChange={setPart} options={PARTS} />
               {etape.analyse.remarque ? (
                 <Texte type="petit" couleur={C.orange}>
                   {etape.analyse.remarque}

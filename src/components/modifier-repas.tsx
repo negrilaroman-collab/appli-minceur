@@ -4,6 +4,7 @@ import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Vi
 
 import { QUANTITES } from '@/components/portion-repas';
 import { Bouton, C, Champ, Choix, Segments, Texte } from '@/components/ui';
+import { disponible } from '@/lib/essai';
 import { multiplierRepas } from '@/lib/repas-rapides';
 import { aujourdhui, type Repas } from '@/lib/store';
 import { decalerJour } from '@/lib/suivi';
@@ -43,6 +44,7 @@ function Formulaire({
   const [jour, setJour] = useState(repas.date);
   const [quantite, setQuantite] = useState('1');
 
+  const complet = disponible('modifier'); // sinon : nom, kcal, macros et moment seulement
   const auj = aujourdhui();
   const nomJour = (d: string) => (d === auj ? 'Aujourd’hui' : d === decalerJour(auj, -1) ? 'Hier' : new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }));
   const jours = [...new Set([auj, decalerJour(auj, -1), decalerJour(auj, -2), repas.date])].map((d) => ({ valeur: d, texte: nomJour(d) }));
@@ -81,8 +83,12 @@ function Formulaire({
         <View style={{ backgroundColor: C.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderColor: C.bordure, borderWidth: 1, maxHeight: '90%' }}>
           <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }} keyboardShouldPersistTaps="handled">
             <Texte type="gras">Modifier le repas</Texte>
-            <Texte type="label">J’EN AI MANGÉ (PAR RAPPORT À CE QUI EST NOTÉ)</Texte>
-            <Segments valeur={quantite} onChange={changerQuantite} options={QUANTITES} />
+            {complet && (
+              <>
+                <Texte type="label">J’EN AI MANGÉ (PAR RAPPORT À CE QUI EST NOTÉ)</Texte>
+                <Segments valeur={quantite} onChange={changerQuantite} options={QUANTITES} />
+              </>
+            )}
             <Champ libelle="ALIMENT OU PLAT" value={nom} onChangeText={setNom} />
             <Champ libelle="KCAL" keyboardType="number-pad" value={kcal} onChangeText={setKcal} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -97,9 +103,9 @@ function Formulaire({
               </View>
             </View>
             <Choix libelle="MOMENT" valeur={moment} onChange={setMoment} options={moments} />
-            <Choix libelle="JOUR" valeur={jour} onChange={setJour} options={jours} />
+            {complet && <Choix libelle="JOUR" valeur={jour} onChange={setJour} options={jours} />}
             <Bouton titre="Enregistrer" onPress={() => valider((r) => onEnregistrer(repas.id, r))} />
-            <Bouton titre="Ajouter une copie" secondaire onPress={() => valider(onDupliquer)} />
+            {complet && <Bouton titre="Ajouter une copie" secondaire onPress={() => valider(onDupliquer)} />}
             <Bouton titre="Annuler" secondaire onPress={onFermer} />
             <Pressable onPress={() => onSupprimer(repas.id)} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }}>
               <Texte type="gras" couleur={C.danger}>
