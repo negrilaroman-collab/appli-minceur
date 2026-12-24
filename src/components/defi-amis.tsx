@@ -32,6 +32,8 @@ export function CarteDefiAmis({ regularite }: { regularite: Regularite }) {
   const { profil, repas, amisDefi, ajouterCodeAmi, retirerAmi } = useStore();
   const [texte, setTexte] = useState('');
   const [aide, setAide] = useState(false);
+  // Amis dont le score vient d'être ajouté : le classement est plus haut, on confirme sous la zone de texte.
+  const [recus, setRecus] = useState<string[]>([]);
   // Duel ouvert sous le classement. `undefined` = pas encore choisi : avec un seul ami, on montre le sien.
   const [ouvert, setOuvert] = useState<string | null | undefined>(undefined);
   if (!profil) return null;
@@ -49,6 +51,8 @@ export function CarteDefiAmis({ regularite }: { regularite: Regularite }) {
   const amis = amisDefi ?? {};
   const noms = Object.keys(amis);
   const lignes = classement(semaine, amis, hier);
+  const maLigne = lignes.find((l) => l.moi);
+  const nbClasses = lignes.filter((l) => l.rang !== null).length;
   const duelOuvert = ouvert === undefined ? (noms.length === 1 ? noms[0] : null) : ouvert;
   const defi = defiSemaine(jour, regularite.jourDefi);
   const defiPasse = defiSemaine(decalerJour(jour, -7), regularite.jourDefi, jour);
@@ -86,6 +90,7 @@ export function CarteDefiAmis({ regularite }: { regularite: Regularite }) {
     }
     utiles.forEach(ajouterCodeAmi);
     setTexte('');
+    setRecus(utiles.map((c) => c.prenom));
     setOuvert(utiles.length === 1 ? utiles[0].prenom : null);
   };
 
@@ -212,6 +217,11 @@ export function CarteDefiAmis({ regularite }: { regularite: Regularite }) {
         <Bouton titre="Coller le score d'un ami" secondaire onPress={coller} />
         <Champ value={texte} onChangeText={setTexte} placeholder="…ou colle le message ici" multiline style={{ minHeight: 44 }} />
         {texte.trim().length > 0 && <Bouton titre="Comparer" onPress={() => ajouter(texte)} />}
+        {recus.length > 0 && texte.trim().length === 0 && (
+          <Texte type="gras" couleur={C.accent}>
+            ✓ Score reçu : {recus.join(', ')}.{maLigne?.rang && nbClasses > 1 ? ` Tu es ${place(maLigne.rang)} sur ${nbClasses}, le classement est juste au-dessus.` : ''}
+          </Texte>
+        )}
       </View>
     </Carte>
   );

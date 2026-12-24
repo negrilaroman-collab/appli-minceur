@@ -42,8 +42,10 @@ name: 07-defi
     direction: DOWN
 - tapOn: "Comparer"
 - waitForAnimationToEnd
+- assertVisible: ".*Score reçu : Max.*"
+# Le classement et le duel sont au-dessus de la zone où on colle.
 - scrollUntilVisible:
     element: "TOI CONTRE MAX.*"
-    direction: DOWN
+    direction: UP
 - scroll
 - takeScreenshot: 07-defi-duel
