@@ -3,14 +3,14 @@ import { View } from 'react-native';
 
 import { C, Carte, Texte } from '@/components/ui';
 import { viserKcal } from '@/lib/budget-repas';
-import { libelleMoment } from '@/lib/moments';
+import { libelleMoment, type MomentRepas } from '@/lib/moments';
 import type { Macros } from '@/lib/nutrition';
 import type { Repas } from '@/lib/store';
 
-export function BudgetRepas({ duJour, objectif, moment, estAujourdhui }: { duJour: Repas[]; objectif: Macros; moment: Repas['moment']; estAujourdhui: boolean }) {
+export function BudgetRepas({ duJour, objectif, moment, estAujourdhui, habituels }: { duJour: Repas[]; objectif: Macros; moment: Repas['moment']; estAujourdhui: boolean; habituels: MomentRepas[] }) {
   const somme = (cle: 'kcal' | 'proteinesG' | 'glucidesG' | 'lipidesG') => Math.round(duJour.reduce((s, r) => s + r[cle], 0));
   const reste = objectif.kcal - somme('kcal');
-  const vise = estAujourdhui ? viserKcal(duJour, moment, reste, objectif.kcal) : null;
+  const vise = estAujourdhui ? viserKcal(duJour, moment, reste, objectif.kcal, habituels) : null;
   const macros = [
     { nom: 'Prot.', valeur: somme('proteinesG'), cible: objectif.proteinesG, couleur: C.orange },
     { nom: 'Gluc.', valeur: somme('glucidesG'), cible: objectif.glucidesG, couleur: C.cyan },

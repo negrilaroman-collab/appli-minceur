@@ -1,8 +1,7 @@
 // Budget kcal de la page Repas : combien viser pour le repas choisi, semaine affichée, kcal d'une étiquette.
-import type { Repas } from './donnees.ts';
+import type { MomentRepas, Repas } from './donnees.ts';
 import { decalerJour, ecartJours } from './suivi.ts';
 
-type MomentRepas = Exclude<Repas['moment'], 'boisson'>;
 const JOURNEE: { moment: MomentRepas; part: number }[] = [
   { moment: 'petit-dej', part: 25 },
   { moment: 'dejeuner', part: 35 },
@@ -15,15 +14,18 @@ const MINIMUM_REPAS = 250;
 const PART_MAX = 0.45;
 
 /**
- * kcal à viser pour ce repas : le reste du jour partagé entre ce repas et ceux qui suivent.
+ * kcal à viser pour ce repas : le reste du jour partagé entre ce repas et les repas habituels qui suivent.
  * null si ce repas est déjà noté (ou une boisson) ; 'leger' s'il ne reste presque rien.
  */
-export function viserKcal(duJour: Pick<Repas, 'moment'>[], moment: Repas['moment'], reste: number, objectif: number): number | 'leger' | null {
+export function viserKcal(duJour: Pick<Repas, 'moment'>[], moment: Repas['moment'], reste: number, objectif: number, habituels: MomentRepas[] = JOURNEE.map((j) => j.moment)): number | 'leger' | null {
   const rang = JOURNEE.findIndex((j) => j.moment === moment);
   if (rang < 0 || duJour.some((r) => r.moment === moment)) return null;
-  const aVenir = JOURNEE.slice(rang).filter((j) => !duJour.some((r) => r.moment === j.moment));
+  const aVenir = JOURNEE.slice(rang).filter((j) => (j.moment === moment || habituels.includes(j.moment)) && !duJour.some((r) => r.moment === j.moment));
   const total = aVenir.reduce((s, j) => s + j.part, 0);
-  const vise = Math.round(Math.min((reste * JOURNEE[rang].part) / total, objectif * PART_MAX) / 10) * 10;
+  // Deux repas par jour : chacun peut dépasser 45 %. Sa part normale parmi les repas habituels est toujours permise.
+  const jour = JOURNEE.filter((j) => j.moment === moment || habituels.includes(j.moment)).reduce((s, j) => s + j.part, 0);
+  const partMax = Math.max(PART_MAX, JOURNEE[rang].part / jour);
+  const vise = Math.round(Math.min((reste * JOURNEE[rang].part) / total, objectif * partMax) / 10) * 10;
   if (moment === 'collation') return vise >= 50 ? vise : null;
   return vise >= MINIMUM_REPAS ? vise : 'leger';
 }

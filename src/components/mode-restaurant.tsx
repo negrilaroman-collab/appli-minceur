@@ -3,7 +3,7 @@
 // puis on ajoute le plat choisi au journal en un geste.
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import { Bouton, C, Champ, Choix, Segments, Texte } from '@/components/ui';
 import { regimeComplet } from '@/lib/coach-perso';
@@ -103,7 +103,7 @@ export function ModeRestaurant({ visible, onFermer }: { visible: boolean; onFerm
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onFermer}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' }}>
         <Pressable style={{ flex: 1, minHeight: 40 }} onPress={onFermer} accessibilityLabel="Fermer" />
         <View style={{ backgroundColor: C.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderColor: C.bordure, borderWidth: 1, maxHeight: '94%' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 16 }}>

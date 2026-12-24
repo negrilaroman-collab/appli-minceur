@@ -16,7 +16,7 @@ import { C, Carte, Choix, Ecran, Segments, Texte } from '@/components/ui';
 import type { Ingredient } from '@/lib/aliments';
 import { finSemaineAffichee } from '@/lib/budget-repas';
 import { copierRepas, estFavori, repasRecents, type RepasFavori } from '@/lib/repas-rapides';
-import { libelleMoment, MOMENTS, momentParDefaut } from '@/lib/moments';
+import { libelleMoment, MOMENTS, momentParDefaut, repasHabituels } from '@/lib/moments';
 import { objectifMacros } from '@/lib/nutrition';
 import { lirePartage, type PartageRecu } from '@/lib/partage-recu';
 import { aujourdhui, useStore, type Repas } from '@/lib/store';
@@ -36,7 +36,8 @@ export default function RepasScreen() {
   const { profil, repas, favoris = [], basculerFavori, ajouterRepas, supprimerRepas, remettreRepas, modifierRepas } = useStore();
   const [enEdition, setEnEdition] = useState<Repas | null>(null);
   const [resto, setResto] = useState(false);
-  const [moment, setMoment] = useState<Repas['moment']>(momentParDefaut());
+  const [momentChoisi, setMoment] = useState<Repas['moment'] | null>(null);
+  const moment = momentChoisi ?? momentParDefaut(undefined, profil?.repasHabituels);
   const [mode, setMode] = useState<Mode>('photo');
   const [etiquette, setEtiquette] = useState(false); // « Manuel » ouvert depuis un produit introuvable
   const [assiette, setAssiette] = useState<Ingredient[]>([]);
@@ -164,14 +165,13 @@ export default function RepasScreen() {
           </View>
         )}
       </View>
-      <BudgetRepas duJour={duJour} objectif={objectif} moment={moment} estAujourdhui={estAujourdhui} />
+      <BudgetRepas duJour={duJour} objectif={objectif} moment={moment} estAujourdhui={estAujourdhui} habituels={repasHabituels(profil)} />
       <Choix valeur={moment} onChange={setMoment} options={MOMENTS} />
       {moment === 'boisson' && <CarteBoissons jour={jour} onAjoute={annoncerAjout} />}
       <Segments
         valeur={mode}
         onChange={(m) => {
           setMode(m);
-          setRecu(null);
           setEtiquette(false);
         }}
         options={[...MODES]}
@@ -254,9 +254,16 @@ export default function RepasScreen() {
         <Assiette assiette={assiette} onChange={setAssiette} dejaNotes={[...favoris, ...repasRecents(repas, favoris, Infinity)]} onRefaire={setARefaire} onValider={ajouter} />
       ) : mode === 'manuel' ? (
         <SaisieManuelle key={String(etiquette)} etiquette={etiquette} onValider={ajouter} />
-      ) : (
-        <EstimationRepas key={`${mode}${recu?.cle ?? ''}`} mode={mode} partage={recu?.partage} onValider={ajouter} />
-      )}
+      ) : null}
+      {/* Gardés en place quand on change d'onglet : une analyse en cours ou une photo reçue n'est pas perdue. */}
+      {(['photo', 'texte'] as const).map((m) => {
+        const pourLui = recu && (recu.partage.type === 'texte' ? 'texte' : 'photo') === m ? recu : null;
+        return (
+          <View key={`${m}${pourLui?.cle ?? ''}`} style={{ display: mode === m ? 'flex' : 'none' }}>
+            <EstimationRepas mode={m} partage={pourLui?.partage} onValider={ajouter} />
+          </View>
+        );
+      })}
 
       {estAujourdhui && (
         <Pressable
@@ -287,7 +294,10 @@ export default function RepasScreen() {
                 key={r.id}
                 onPress={() => setEnEdition(r)}
                 onLongPress={() => supprimer(r)}>
-                <Texte>{r.nom}</Texte>
+                <View style={{ flexDirection: 'row', gap: 10 }}>
+                  <Texte style={{ flex: 1 }}>{r.nom}</Texte>
+                  <Texte couleur={C.textSecondary}>✎</Texte>
+                </View>
                 <Texte type="petit">
                   {r.kcal} kcal · P {r.proteinesG} g · G {r.glucidesG} g · L {r.lipidesG} g
                 </Texte>
