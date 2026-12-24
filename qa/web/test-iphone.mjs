@@ -337,6 +337,76 @@ const tests = {
     assert.ok(large <= 0, `Accueil déborde de ${large} px`);
     return { ctx, erreurs };
   },
+  async 'Accueil : une fête à chaque objectif, visible en revenant sur l’accueil'() {
+    const { ctx, page, photo, erreurs, onglet, dialogue } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const fete = page.getByTestId('fete');
+    const attendre = async (titre, nom, pause) => {
+      await fete.getByText(titre).waitFor();
+      await page.waitForTimeout(pause);
+      const nb = await fete.locator('> div').count();
+      await photo(nom);
+      await fete.waitFor({ state: 'detached' });
+      return nb;
+    };
+    await page.goto(URL_APPLI);
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      const jour = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE');
+      const r = d.repas[0];
+      d.repas = [{ ...r, proteinesG: 40 }, { ...r, id: 'h1', date: jour(1), moment: 'diner', proteinesG: 110 }];
+      d.eauMl = { [jour(0)]: 2500 };
+      d.profil.repasHabituels = ['petit-dej', 'dejeuner', 'diner'];
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+      localStorage.setItem('appli-minceur/version-vue', '1.1');
+    });
+    await page.reload();
+    // L'objectif Repas suit les repas habituels du Profil ; rien choisi = déjeuner et dîner.
+    await page.getByRole('button', { name: 'Objectif Repas : 1/3' }).waitFor();
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      delete d.profil.repasHabituels;
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await page.getByRole('button', { name: 'Objectif Repas : 1/2' }).waitFor();
+    // 1 sur 4 : un petit éclat, sans bloquer les appuis.
+    await vu('ENCORE 3 POUR RÉUSSIR').waitFor();
+    await page.getByRole('button', { name: /^Objectif Eau/ }).click();
+    if (!ESSAI) {
+      // Version de tout le monde : pas de fête tant que Roman ne l'a pas validée.
+      await vu('ENCORE 2 POUR RÉUSSIR').waitFor();
+      await page.waitForTimeout(1200);
+      assert.equal(await fete.count(), 0);
+      return { ctx, erreurs };
+    }
+    const nb1 = await attendre('Objectif Eau rempli !', '38-fete-1', 500);
+    // Repas (2 par jour suffisent) et protéines remplis depuis l'onglet Repas : 3 sur 4, fêtés au retour.
+    await onglet('Repas');
+    await vu('Copier les repas d’hier').click();
+    await dialogue.getByRole('button', { name: /^Tout copier/ }).click();
+    await vu('✓ 1 repas copié').waitFor();
+    await page.waitForTimeout(3500);
+    await onglet("Aujourd'hui");
+    const nb3 = await attendre('Journée réussie !', '39-fete-3', 1100);
+    // Une activité : 4 sur 4.
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      d.pas = { [new Date().toLocaleDateString('sv-SE')]: 9000 };
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    const nb4 = await attendre('Journée parfaite !', '40-fete-4', 2300);
+    assert.ok(nb1 < nb3 && nb3 < nb4, `${nb1}, ${nb3}, ${nb4} confettis`);
+    // Pas de deuxième fois après relance, sauf en touchant le titre.
+    await page.reload();
+    await vu(/JOURNÉE PARFAITE/).waitFor();
+    await page.waitForTimeout(1200);
+    assert.equal(await fete.count(), 0);
+    await vu(/JOURNÉE PARFAITE/).click();
+    await fete.waitFor();
+    return { ctx, erreurs };
+  },
   async 'Défi : classement, message de groupe, relance'() {
     const { ctx, page, photo, erreurs } = await iphone();
     const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();

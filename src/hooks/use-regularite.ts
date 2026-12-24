@@ -5,6 +5,7 @@ import { OBJECTIF_PAS } from '@/components/activite';
 import { objectifEauMl } from '@/lib/eau';
 import { compteurVictoires, medaille } from '@/lib/defi';
 import type { JourDefi } from '@/lib/defi-groupe';
+import { repasHabituels } from '@/lib/moments';
 import { objectifMacros } from '@/lib/nutrition';
 import { nbFaits, objectifsJour, POUR_REUSSIR, scoreDuJour, suiviJours, type ObjectifJour } from '@/lib/objectifs-jour';
 import { objectifSelonPause } from '@/lib/progres';
@@ -27,7 +28,7 @@ export function useRegularite(jour: string): Regularite | null {
   return useMemo(() => {
     if (!profil) return null;
     const cible = objectifMacros(profil);
-    const cibles = { proteinesG: cible.proteinesG, eauMl: objectifEauMl(profil.poidsKg), pas: OBJECTIF_PAS };
+    const cibles = { repas: repasHabituels(profil).length, proteinesG: cible.proteinesG, eauMl: objectifEauMl(profil.poidsKg), pas: OBJECTIF_PAS };
     const suivi = suiviJours({ repas, eauMl, pas, journalSport, seancesFaites }, jour);
     const objectifs = (date: string) => objectifsJour(suivi, cibles, date);
     const score = (date: string) => scoreDuJour(suivi, objectifSelonPause(profil, date), date);
