@@ -5,7 +5,7 @@ import { AppState, Pressable, View } from 'react-native';
 
 import { CarteSauvegarde } from '@/components/sauvegarde';
 import { Bouton, C, Carte, Champ, Choix, Ecran, Texte } from '@/components/ui';
-import { disponible, ESSAI } from '@/lib/essai';
+import { ESSAI } from '@/lib/essai';
 import { lireCleApi } from '@/lib/ia-commun';
 import { MOMENTS, repasHabituels, type MomentRepas } from '@/lib/moments';
 import { RAPPELS_POSSIBLES } from '@/lib/notifications';
@@ -18,10 +18,9 @@ const nombre = (s: string) => Number(s.replace(',', '.'));
 const fr = (n: number) => String(n).replace('.', ',');
 const TITRES = ['Toi', 'Ton objectif', 'Ton quotidien', 'Ton plan'];
 
-/** Avec `onFermer` : simple aperçu depuis l'appli d'essai, rien n'est enregistré. */
-export function PremierLancement({ onFermer }: { onFermer?: () => void } = {}) {
+export function PremierLancement() {
   const { enregistrerProfil, ajouterPesee } = useStore();
-  const [etape, setEtape] = useState(onFermer ? 1 : 0);
+  const [etape, setEtape] = useState(0);
   const [restaurer, setRestaurer] = useState(false);
   // Vrai après un appui sur « Continuer » avec une réponse à corriger : le message suit la saisie.
   const [verifier, setVerifier] = useState(false);
@@ -55,7 +54,7 @@ export function PremierLancement({ onFermer }: { onFermer?: () => void } = {}) {
           <Texte type="petit">
             Quelques questions, 1 minute. Je calcule tes besoins en kcal et je prépare ton programme de sport sur 12 semaines.
           </Texte>
-          <Bouton titre="Créer mon profil" onPress={() => (disponible('demarrage-2') ? setEtape(1) : router.navigate('/profil'))} />
+          <Bouton titre="Créer mon profil" onPress={() => setEtape(1)} />
         </Carte>
         {restaurer ? (
           <CarteSauvegarde />
@@ -106,12 +105,10 @@ export function PremierLancement({ onFermer }: { onFermer?: () => void } = {}) {
     if (!bloque) setEtape(etape + 1);
   };
   const terminer = () => {
-    if (onFermer) return onFermer();
     enregistrerProfil(profil);
     ajouterPesee({ date: aujourdhui(), poidsKg: profil.poidsKg });
   };
   const retour = () => {
-    if (onFermer && etape === 1) return onFermer();
     setVerifier(false);
     setEtape(etape - 1);
   };
@@ -243,8 +240,8 @@ export function PremierLancement({ onFermer }: { onFermer?: () => void } = {}) {
           {erreur}
         </Texte>
       )}
-      <Bouton titre={etape === TITRES.length ? (onFermer ? 'Fin de l’essai' : 'C’est parti') : 'Continuer'} onPress={etape === TITRES.length ? terminer : suivant} />
-      <Bouton titre={onFermer && etape === 1 ? 'Quitter l’essai' : 'Retour'} secondaire onPress={retour} />
+      <Bouton titre={etape === TITRES.length ? 'C’est parti' : 'Continuer'} onPress={etape === TITRES.length ? terminer : suivant} />
+      <Bouton titre="Retour" secondaire onPress={retour} />
     </Ecran>
   );
 }
@@ -253,7 +250,7 @@ export function PremierLancement({ onFermer }: { onFermer?: () => void } = {}) {
 export function BienDemarrer() {
   const { demarrage, repas, rappels, finirDemarrage } = useStore();
   const [cle, setCle] = useState<boolean | null>(null);
-  const affichee = !!demarrage && disponible('demarrage-2');
+  const affichee = !!demarrage;
 
   useEffect(() => {
     if (!affichee) return;

@@ -5,7 +5,6 @@ import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Pressable, Scrol
 import { QUANTITES } from '@/components/portion-repas';
 import { Bouton, C, Champ, Choix, Segments, Texte } from '@/components/ui';
 import { faireSuivre, memeNom, recalculerSansIA, type Valeur } from '@/lib/corriger-repas';
-import { disponible } from '@/lib/essai';
 import { demarrerAnalyse, ErreurAnalyse } from '@/lib/ia';
 import { arrondirTotaux, totaux } from '@/lib/photo-logic';
 import { multiplierRepas, type RepasFavori } from '@/lib/repas-rapides';
@@ -47,7 +46,6 @@ function Formulaire({
   const [jour, setJour] = useState(repas.date);
   const [quantite, setQuantite] = useState('1');
 
-  const complet = disponible('modifier-2'); // sinon : nom, kcal, macros et moment seulement, sans rien recalculer
   const auj = aujourdhui();
   const nomJour = (d: string) => (d === auj ? 'Aujourd’hui' : d === decalerJour(auj, -1) ? 'Hier' : new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }));
   const jours = [...new Set([auj, decalerJour(auj, -1), decalerJour(auj, -2), repas.date])].map((d) => ({ valeur: d, texte: nomJour(d) }));
@@ -66,14 +64,14 @@ function Formulaire({
   const q = Number(quantite);
   const total = (cle: Valeur) => Math.round(base[cle] * q);
   const kcalAvant = Math.round(repas.kcal * q);
-  const nomChange = complet && !!nomSeul && !memeNom(nomSeul, depart.nom);
-  const aChange = complet && (fixees.length > 0 || depart !== repas);
+  const nomChange = !!nomSeul && !memeNom(nomSeul, depart.nom);
+  const aChange = fixees.length > 0 || depart !== repas;
 
   const corriger = (cle: Valeur, texte: string) => {
     setTextes((t) => ({ ...t, [cle]: texte }));
     setValeurs((v) => ({
       depart: v.depart,
-      base: complet ? faireSuivre(v.base, cle, n(texte) / q, v.depart, v.fixees) : { ...v.base, [cle]: n(texte) },
+      base: faireSuivre(v.base, cle, n(texte) / q, v.depart, v.fixees),
       fixees: v.fixees.includes(cle) ? v.fixees : [...v.fixees, cle],
     }));
   };
@@ -162,12 +160,8 @@ function Formulaire({
           </View>
           <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: 20, paddingTop: 12, gap: 12 }} keyboardShouldPersistTaps="handled">
             <Champ libelle="ALIMENT OU PLAT" accessibilityLabel="ALIMENT OU PLAT" value={nom} onChangeText={changerNom} onBlur={recalculer} />
-            {complet && (
-              <>
-                <Texte type="label">QUANTITÉ</Texte>
-                <Segments valeur={quantite} onChange={changerQuantite} options={QUANTITES} />
-              </>
-            )}
+            <Texte type="label">QUANTITÉ</Texte>
+            <Segments valeur={quantite} onChange={changerQuantite} options={QUANTITES} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               {(
                 [
@@ -207,17 +201,15 @@ function Formulaire({
               </Pressable>
             ) : null}
             <Choix libelle="MOMENT" valeur={moment} onChange={setMoment} options={moments} />
-            {complet && <Choix libelle="JOUR" valeur={jour} onChange={setJour} options={jours} />}
+            <Choix libelle="JOUR" valeur={jour} onChange={setJour} options={jours} />
           </ScrollView>
           {/* Toujours visible, sans avoir à défiler. */}
           <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 24, gap: 12, borderTopWidth: 1, borderTopColor: C.bordure }}>
             <Bouton titre={enCalcul && prevenu ? 'Enregistrer sans attendre' : 'Enregistrer'} onPress={() => valider((r) => onEnregistrer(repas.id, r))} />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              {complet && (
-                <Pressable accessibilityRole="button" onPress={() => valider(onDupliquer)} hitSlop={8} style={{ paddingVertical: 8 }}>
-                  <Texte type="gras">Ajouter une copie</Texte>
-                </Pressable>
-              )}
+              <Pressable accessibilityRole="button" onPress={() => valider(onDupliquer)} hitSlop={8} style={{ paddingVertical: 8 }}>
+                <Texte type="gras">Ajouter une copie</Texte>
+              </Pressable>
               <Pressable accessibilityRole="button" onPress={() => onSupprimer(repas.id)} hitSlop={8} style={{ paddingVertical: 8 }}>
                 <Texte type="gras" couleur={C.danger}>
                   Supprimer ce repas

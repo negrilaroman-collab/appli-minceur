@@ -10,7 +10,6 @@ import { Bouton, C, Carte, Champ, Choix, Segments, Texte } from '@/components/ui
 import type { ModifierPlanning } from '@/hooks/use-planning';
 import { basculerRecette, estPreferee, regimeComplet, type PreferencesMenus } from '@/lib/coach-perso';
 import { echanger, estMange, persoRestants } from '@/lib/courses';
-import { disponible } from '@/lib/essai';
 import { ErreurAnalyse, lireCleApi } from '@/lib/ia-commun';
 import { objectifMacros } from '@/lib/nutrition';
 import {
@@ -243,21 +242,19 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
                   <CoursesSemaine planning={planning} modifier={modifier} />
                 ) : (
                   <>
-                    {disponible('menus-reglages-2') && (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel="Modifier les réglages des menus"
-                        onPress={() => setRefaire(true)}
-                        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.backgroundElement, borderColor: C.bordure, borderWidth: 1, borderRadius: 14, padding: 12, opacity: pressed ? 0.7 : 1 })}>
-                        <Texte>⚙️</Texte>
-                        <Texte type="petit" couleur={C.text} style={{ flex: 1 }}>
-                          {resumeReglages(planning.reglages ?? REGLAGES_DEFAUT, MOMENTS_PLANNING.filter((m) => planning.jours.some((j) => j.repas.some((r) => r.moment === m))))}
-                        </Texte>
-                        <Texte type="petit" couleur={C.accent}>
-                          Modifier
-                        </Texte>
-                      </Pressable>
-                    )}
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Modifier les réglages des menus"
+                      onPress={() => setRefaire(true)}
+                      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: C.backgroundElement, borderColor: C.bordure, borderWidth: 1, borderRadius: 14, padding: 12, opacity: pressed ? 0.7 : 1 })}>
+                      <Texte>⚙️</Texte>
+                      <Texte type="petit" couleur={C.text} style={{ flex: 1 }}>
+                        {resumeReglages(planning.reglages ?? REGLAGES_DEFAUT, MOMENTS_PLANNING.filter((m) => planning.jours.some((j) => j.repas.some((r) => r.moment === m))))}
+                      </Texte>
+                      <Texte type="petit" couleur={C.accent}>
+                        Modifier
+                      </Texte>
+                    </Pressable>
 
                     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
                       {planning.jours.map((j) => {
@@ -401,42 +398,28 @@ function Preparation(props: {
           ? 'Tes réglages sont gardés. Tes menus actuels ne changent que si tu en prépares de nouveaux.'
           : 'Règle ta semaine : le coach prépare 7 jours de repas, les recettes et la liste de courses.'}
       </Texte>
-      {disponible('menus-reglages-2') ? (
-        <>
-          <ChoixRepas moments={props.moments} onChange={props.onMoments} />
-          <Champ libelle="Déjà dans ton frigo (facultatif)" value={props.frigo} onChangeText={(frigo) => props.onRegler({ frigo })} placeholder="Ex. 4 œufs, une courgette, du riz" />
-          <Champ libelle="Tes envies (facultatif)" value={props.envies} onChangeText={(envies) => props.onRegler({ envies })} placeholder="Ex. j’adore le poulet" />
-          <Choix
-            libelle="Pour combien de personnes ?"
-            options={['1', '2', '3', '4', '5', '6'].map((n) => ({ valeur: n, texte: n }))}
-            valeur={String(reglages.personnes)}
-            onChange={(n) => regler({ personnes: Number(n) })}
-          />
-          <View style={{ gap: 6 }}>
-            <Choix libelle="Ta façon de cuisiner" options={CUISINES} valeur={reglages.cuisine} onChange={(cuisine) => regler({ cuisine })} />
-            <Texte type="petit">{CUISINES.find((c) => c.valeur === reglages.cuisine)?.detail}</Texte>
-          </View>
-          <Choix
-            libelle="Budget"
-            options={[
-              { valeur: 'normal', texte: 'Normal' },
-              { valeur: 'petit', texte: 'Petit budget' },
-            ]}
-            valeur={reglages.petitBudget ? 'petit' : 'normal'}
-            onChange={(b) => regler({ petitBudget: b === 'petit' })}
-          />
-        </>
-      ) : (
-        <Choix
-          libelle="Une collation l’après-midi ?"
-          options={[
-            { valeur: 'oui', texte: 'Oui' },
-            { valeur: 'non', texte: 'Non, 3 repas' },
-          ]}
-          valeur={props.moments.includes('collation') ? 'oui' : 'non'}
-          onChange={(v) => props.onMoments(MOMENTS_PLANNING.filter((m) => (m === 'collation' ? v === 'oui' : props.moments.includes(m))))}
-        />
-      )}
+      <ChoixRepas moments={props.moments} onChange={props.onMoments} />
+      <Champ libelle="Déjà dans ton frigo (facultatif)" value={props.frigo} onChangeText={(frigo) => props.onRegler({ frigo })} placeholder="Ex. 4 œufs, une courgette, du riz" />
+      <Champ libelle="Tes envies (facultatif)" value={props.envies} onChangeText={(envies) => props.onRegler({ envies })} placeholder="Ex. j’adore le poulet" />
+      <Choix
+        libelle="Pour combien de personnes ?"
+        options={['1', '2', '3', '4', '5', '6'].map((n) => ({ valeur: n, texte: n }))}
+        valeur={String(reglages.personnes)}
+        onChange={(n) => regler({ personnes: Number(n) })}
+      />
+      <View style={{ gap: 6 }}>
+        <Choix libelle="Ta façon de cuisiner" options={CUISINES} valeur={reglages.cuisine} onChange={(cuisine) => regler({ cuisine })} />
+        <Texte type="petit">{CUISINES.find((c) => c.valeur === reglages.cuisine)?.detail}</Texte>
+      </View>
+      <Choix
+        libelle="Budget"
+        options={[
+          { valeur: 'normal', texte: 'Normal' },
+          { valeur: 'petit', texte: 'Petit budget' },
+        ]}
+        valeur={reglages.petitBudget ? 'petit' : 'normal'}
+        onChange={(b) => regler({ petitBudget: b === 'petit' })}
+      />
       <Texte type="petit" couleur={props.obj ? undefined : C.orange}>
         {props.obj ? `🎯 ${fmt(props.obj.kcal)} kcal par personne et par jour, dont ${props.obj.proteinesG} g de protéines` : 'Remplis ton profil pour avoir un objectif kcal sur mesure (sinon : 2 000 kcal).'}
         {`\n🚫 ${props.regime ?? 'Aucun régime ni allergie indiqué (à remplir dans le Profil si besoin)'}`}

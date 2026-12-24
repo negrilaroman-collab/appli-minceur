@@ -23,7 +23,7 @@ import { ModeRestaurant } from '@/components/mode-restaurant';
 import { Anneau, Bouton, C, Carte, Champ, Ecran, MiniBarre, Raccourci, Repli, Segments, Texte } from '@/components/ui';
 import { useRegularite } from '@/hooks/use-regularite';
 import type { BlocAccueil } from '@/lib/accueil';
-import { disponible, ESSAI } from '@/lib/essai';
+import { ESSAI } from '@/lib/essai';
 import { regimeComplet } from '@/lib/coach-perso';
 import { medaille } from '@/lib/defi';
 import { classement, place } from '@/lib/defi-groupe';
@@ -49,7 +49,7 @@ export default function AujourdhuiScreen() {
   const [voirRegularite, setVoirRegularite] = useState(false);
 
   const objectifs = regularite?.objectifs(jour) ?? [];
-  const fete = useFeteObjectifs({ jour, objectifs, actif: disponible('reussie-2') && !accueilMasque?.includes('objectifs'), cache: resto || voirRegularite });
+  const fete = useFeteObjectifs({ jour, objectifs, actif: !accueilMasque?.includes('objectifs'), cache: resto || voirRegularite });
 
   if (!pret) return <Ecran titre="Aujourd'hui">{null}</Ecran>;
 
@@ -162,7 +162,7 @@ export default function AujourdhuiScreen() {
       {/* 3. Objectifs du jour, puis eau et pas : une ligne chacun */}
       {(montre('objectifs') || montre('eau')) && (
         <Carte>
-          {montre('objectifs') && <ObjectifsDuJour objectifs={objectifs} onEau={() => ajouterEau(jour, 250)} onRevoir={disponible('reussie-2') ? fete.revoir : undefined} />}
+          {montre('objectifs') && <ObjectifsDuJour objectifs={objectifs} onEau={() => ajouterEau(jour, 250)} onRevoir={fete.revoir} />}
           {montre('eau') && (
             <>
               <CarteBoissons jour={jour} compact />

@@ -7,7 +7,6 @@ import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 import { RechercheAliments } from '@/components/recherche-aliments';
 import { Bouton, C, Carte, Champ, Segments, Texte } from '@/components/ui';
 import { versEstime } from '@/lib/aliments';
-import { disponible } from '@/lib/essai';
 import { demarrerAnalyse, ErreurAnalyse, repondreQuestions, type Session } from '@/lib/ia';
 import { choisirImage } from '@/lib/photo';
 import type { PartageRecu } from '@/lib/partage-recu';
@@ -255,22 +254,19 @@ export function EstimationRepas({ mode, onValider, partage }: { mode: 'photo' | 
                   <View style={{ flex: 1 }}>
                     <Texte type="gras">{a.nom}</Texte>
                     <Texte type="petit">
-                      {disponible('photo-2') ? '' : `${a.grammes} g · `}
                       {Math.round((a.grammes * a.kcal100g) / 100)} kcal · {a.cuisson}
                     </Texte>
                   </View>
-                  {disponible('photo-2') && (
-                    <>
-                      <Champ
-                        accessibilityLabel={`Grammes de ${a.nom}`}
-                        keyboardType="number-pad"
-                        value={a.grammes ? String(a.grammes) : ''}
-                        onChangeText={(t) => majAliments(etape.analyse, etape.analyse.aliments.map((x, j) => (j === i ? changerGrammes(x, Number(t.replace(/\D/g, ''))) : x)))}
-                        style={{ width: 58, paddingHorizontal: 6, paddingVertical: 7, textAlign: 'center' }}
-                      />
-                      <Texte type="petit">g</Texte>
-                    </>
-                  )}
+                  <>
+                    <Champ
+                      accessibilityLabel={`Grammes de ${a.nom}`}
+                      keyboardType="number-pad"
+                      value={a.grammes ? String(a.grammes) : ''}
+                      onChangeText={(t) => majAliments(etape.analyse, etape.analyse.aliments.map((x, j) => (j === i ? changerGrammes(x, Number(t.replace(/\D/g, ''))) : x)))}
+                      style={{ width: 58, paddingHorizontal: 6, paddingVertical: 7, textAlign: 'center' }}
+                    />
+                    <Texte type="petit">g</Texte>
+                  </>
                   {(['−', '+'] as const).map((s) => (
                     <Pressable
                       key={s}
@@ -301,17 +297,15 @@ export function EstimationRepas({ mode, onValider, partage }: { mode: 'photo' | 
               {ajoutIA.message ? <Texte couleur={C.danger}>{ajoutIA.message}</Texte> : null}
               <Bouton titre="Fermer la recherche" secondaire onPress={() => setOubli(false)} />
             </View>
-          ) : disponible('oubli-2') ? (
+          ) : (
             <Bouton titre="+ Ajouter un aliment oublié" secondaire onPress={() => setOubli(true)} />
-          ) : null}
+          )}
           {etape.analyse.aliments.length > 0 && (
             <>
-              {disponible('photo-2') && (
-                <>
-                  <Texte type="label">J’AI MANGÉ</Texte>
-                  <Segments valeur={part} onChange={setPart} options={PARTS} />
-                </>
-              )}
+              <>
+                <Texte type="label">J’AI MANGÉ</Texte>
+                <Segments valeur={part} onChange={setPart} options={PARTS} />
+              </>
               {etape.analyse.remarque ? (
                 <Texte type="petit" couleur={C.orange}>
                   {etape.analyse.remarque}
