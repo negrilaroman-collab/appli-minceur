@@ -1,0 +1,9 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+
+Waiting for flows to complete...
+[Passed] 01-premier-lancement (46s)
+[Passed] 02-onglets (11s)
+[Failed] 03-sauvegarde (24s) (No visible element found: "Restaurer une sauvegarde")
+[Passed] 04-restauration (32s)
+[Passed] 05-apres-restauration (12s)
