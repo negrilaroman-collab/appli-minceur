@@ -47,8 +47,17 @@ export function PlatDuCoach({ plat, ajoute, onAjouter, onAnnuler }: { plat: Plat
   );
 }
 
-/** Boutons discrets sous une réponse : Copier, Partager. */
-export function CopierPartager({ texte }: { texte: string }) {
+type ActionsReponse = {
+  texte: string;
+  /** Réponse déjà gardée dans « Mon coach » ? */
+  gardee?: boolean;
+  onGarder?: () => void;
+  /** Redemander une réponse différente (dernière réponse seulement). */
+  onAutre?: () => void;
+};
+
+/** Boutons discrets sous une réponse : Copier, Partager, Garder, Autre réponse. */
+export function CopierPartager({ texte, gardee, onGarder, onAutre }: ActionsReponse) {
   const [copie, setCopie] = useState(false);
   useEffect(() => {
     if (!copie) return;
@@ -64,7 +73,7 @@ export function CopierPartager({ texte }: { texte: string }) {
   const partager = () => Share.share({ message: texte }).catch(() => {});
 
   return (
-    <View style={{ flexDirection: 'row', gap: 18, paddingHorizontal: 6 }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 8, paddingHorizontal: 6 }}>
       <Pressable accessibilityRole="button" onPress={copier} hitSlop={10}>
         <Texte type="petit" couleur={copie ? C.accent : C.textSecondary}>
           {copie ? '✓ Copié' : '📋 Copier'}
@@ -73,6 +82,18 @@ export function CopierPartager({ texte }: { texte: string }) {
       <Pressable accessibilityRole="button" onPress={partager} hitSlop={10}>
         <Texte type="petit">↗ Partager</Texte>
       </Pressable>
+      {onGarder && (
+        <Pressable accessibilityRole="button" onPress={onGarder} hitSlop={10}>
+          <Texte type="petit" couleur={gardee ? C.accent : C.textSecondary}>
+            {gardee ? '✓ Gardée' : '📌 Garder'}
+          </Texte>
+        </Pressable>
+      )}
+      {onAutre && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Autre réponse" onPress={onAutre} hitSlop={10}>
+          <Texte type="petit">🔄 Autre</Texte>
+        </Pressable>
+      )}
     </View>
   );
 }

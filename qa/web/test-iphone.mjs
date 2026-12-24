@@ -66,6 +66,23 @@ Tu as des œufs chez toi ?
 [[SUITE|Oui, donne-moi la recette]]
 [[SUITE|Une idée sans œufs ?]]`;
 
+// Menus de la semaine tels que Gemini les renvoie (JSON).
+const repasMenu = (moment, nom, kcal, ingredients) => ({ moment, nom, kcal, proteinesG: 32, lipidesG: 12, glucidesG: 45, tempsMin: 20, ingredients, etapes: ['Coupe les légumes en petits dés.', 'Fais cuire 10 à 12 min à feu doux.', 'Sers bien chaud.'] });
+function menusSemaine(demande) {
+  const dates = [...demande.matchAll(/\d{4}-\d{2}-\d{2}/g)].map((m) => m[0]);
+  const plats = ['Chili sin carne', 'Curry de pois chiches', 'Omelette aux légumes', 'Saumon et brocolis', 'Pâtes au thon', 'Wok de poulet', 'Soupe et tartines'];
+  return {
+    jours: dates.map((date, i) => ({ date, repas: [
+      repasMenu('petit-dej', 'Skyr, avoine et banane', 380, ['300 g de skyr', '80 g d’avoine']),
+      repasMenu('dejeuner', `Poulet, riz et légumes n°${i + 1}`, 650, ['240 g de poulet', '160 g de riz']),
+      repasMenu('collation', 'Pomme et amandes', 180, ['2 pommes', '40 g d’amandes']),
+      repasMenu('diner', plats[i], 620, ['240 g de haricots rouges', '2 tomates']),
+    ] })),
+    courses: [{ rayon: 'Fruits et légumes', articles: ['14 pommes', '8 tomates', '4 courgettes'] }, { rayon: 'Frais', articles: ['Skyr 2 kg', 'Poulet 1,2 kg'] }, { rayon: 'Épicerie', articles: ['Riz 1 kg', 'Avoine 500 g'] }],
+    conseil: 'Fais cuire le riz pour 3 jours dès dimanche.',
+  };
+}
+
 async function iphone({ installee = true, donnees = true, sw = 'block' } = {}) {
   const ctx = await navigateur.newContext({ ...devices['iPhone 15'], locale: 'fr-FR', timezoneId: 'Europe/Paris', permissions: ['camera', 'clipboard-read', 'clipboard-write'], serviceWorkers: sw });
   await ctx.addInitScript(({ installee, donnees }) => {
@@ -90,7 +107,17 @@ async function iphone({ installee = true, donnees = true, sw = 'block' } = {}) {
     const q = route.request();
     const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
-    const rep = JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: reponseCoach }] }, finishReason: 'STOP' }] });
+    const demande = q.postDataJSON().contents.at(-1).parts.at(-1).text ?? '';
+    const texte = demande.startsWith('Prépare mes menus')
+      ? JSON.stringify(menusSemaine(demande))
+      : /^Propose une? autre/.test(demande)
+        ? JSON.stringify(repasMenu('diner', 'Salade de lentilles et feta', 540, ['200 g de lentilles', '80 g de feta']))
+        : demande.startsWith('Donne une autre réponse')
+          ? 'Autre idée : une soupe de légumes avec deux œufs durs.\n[[SUITE|Merci]]'
+          : /airfryer/.test(demande)
+            ? 'Super, on va s’en servir !\n[[RETENIR|A un airfryer]]\n[[RETENIR|N’aime pas le poisson]]'
+            : reponseCoach;
+    const rep = JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: texte }] }, finishReason: 'STOP' }] });
     const flux = q.url().includes('streamGenerateContent');
     return route.fulfill({ status: 200, headers: cors, contentType: flux ? 'text/event-stream' : 'application/json', body: flux ? `data: ${rep}\n\n` : rep });
   });
@@ -273,7 +300,7 @@ const tests = {
     await page.goto(URL_APPLI);
     await page.getByText('Salut Alex').waitFor();
     await photo('03-accueil');
-    for (const [nom, repere] of [['Repas', 'Poulet riz'], ['Coach', 'Menus de la semaine'], ['Sport', 'Semaine'], ['Profil', 'Prénom (facultatif)']]) {
+    for (const [nom, repere] of [['Repas', 'Poulet riz'], ['Coach', 'Mon coach'], ['Sport', 'Semaine'], ['Profil', 'Prénom (facultatif)']]) {
       await onglet(nom);
       await page.getByText(repere).filter({ visible: true }).first().waitFor();
       const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -522,6 +549,148 @@ const tests = {
     assert.match(envoi.at(-2).parts[0].text, /\[\[REPAS\|Omelette aux légumes\|diner\|400/);
     await page.getByText('📋 Copier').nth(1).waitFor();
     assert.equal(await page.getByPlaceholder('Écris au coach…').inputValue(), 'brouillon');
+    return { ctx, erreurs };
+  },
+  async 'Coach : ton, mémoire, autre réponse, réponses gardées'() {
+    const { ctx, page, erreurs, photo, onglet } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const coach = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).coach);
+    await page.goto(`${URL_APPLI}profil`);
+    await page.getByPlaceholder('AIza...').fill('AIzaFAUSSE-CLE-DE-TEST');
+    await page.getByText('3. Tester et enregistrer', { exact: true }).click();
+    await page.getByText('Clé valide et enregistrée').waitFor();
+    await onglet('Coach');
+    await page.getByRole('button', { name: 'Mon coach' }).click();
+    await vu('🎯 Direct').click();
+    await page.getByPlaceholder('Ex. j’ai un airfryer').fill('Dîne vers 21 h');
+    await page.getByRole('button', { name: 'Retenir', exact: true }).click();
+    await vu('• Dîne vers 21 h').waitFor();
+    await page.getByRole('button', { name: 'Fermer Mon coach' }).click();
+    await page.getByRole('button', { name: 'Fermer Mon coach' }).waitFor({ state: 'detached' });
+
+    // Ce que dit la personne est retenu, montré, et peut être oublié.
+    await page.getByPlaceholder('Écris au coach…').fill('J’ai un airfryer et je n’aime pas le poisson');
+    const [q1] = await Promise.all([page.waitForRequest((r) => /googleapis/.test(r.url()) && r.method() === 'POST'), page.getByText('➤').click()]);
+    assert.match(JSON.stringify(q1.postDataJSON()), /Ton : direct.*Dîne vers 21 h/s);
+    await vu('🧠 Retenu : A un airfryer').waitFor();
+    assert.equal(await page.getByText(/RETENIR/).count(), 0);
+    await photo('30-coach-memoire');
+    await page.getByRole('button', { name: 'Oublier A un airfryer' }).click();
+    assert.deepEqual((await coach()).souvenirs, ['Dîne vers 21 h', 'N’aime pas le poisson']);
+
+    // Une nouvelle question connaît le refus ; « Autre réponse » remplace la dernière.
+    await page.getByPlaceholder('Écris au coach…').fill('Je mange quoi ?');
+    const [q2] = await Promise.all([page.waitForRequest((r) => /googleapis/.test(r.url()) && r.method() === 'POST'), page.getByText('➤').click()]);
+    assert.match(q2.postDataJSON().system_instruction.parts[0].text, /Régime \/ allergies : N’aime pas le poisson/);
+    await vu(/omelette aux légumes, environ/).waitFor();
+    await page.getByRole('button', { name: 'Autre réponse' }).click();
+    await vu(/^Autre idée : une soupe/).waitFor();
+    assert.equal(await page.getByText(/omelette aux légumes, environ/).count(), 0);
+    await page.getByText('📌 Garder').last().click();
+    await vu('✓ Gardée').waitFor();
+    await page.waitForTimeout(500);
+    await photo('31-coach-autre-reponse');
+    await page.reload();
+    await page.getByRole('button', { name: 'Mon coach' }).click();
+    await page.getByText(/^Autre idée : une soupe/).last().waitFor();
+    await page.waitForTimeout(500);
+    await photo('32-mon-coach');
+    return { ctx, erreurs };
+  },
+  async 'Menus : réglages, changer, échanger, cuisiner, préférées, noter'() {
+    const { ctx, page, erreurs, photo, onglet } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const lire = (cle) => page.evaluate((c) => JSON.parse(localStorage.getItem(c)), cle);
+    const appel = (action) => Promise.all([page.waitForRequest((r) => /googleapis/.test(r.url()) && r.method() === 'POST'), action()]).then(([q]) => q.postDataJSON());
+    await page.goto(`${URL_APPLI}profil`);
+    await page.getByPlaceholder('AIza...').fill('AIzaFAUSSE-CLE-DE-TEST');
+    await page.getByText('3. Tester et enregistrer', { exact: true }).click();
+    await page.getByText('Clé valide et enregistrée').waitFor();
+    await onglet('Coach');
+    await page.getByRole('button', { name: 'Menus de la semaine' }).click();
+    await page.getByPlaceholder(/4 œufs/).fill('6 œufs');
+    await vu('2', { exact: true }).click();
+    await vu('2 fois par semaine').click();
+    await vu('Petit budget').click();
+    await page.waitForTimeout(500);
+    await photo('33-menus-reglages');
+    const consigne = (await appel(() => vu('Préparer ma semaine').click())).system_instruction.parts[0].text;
+    for (const m of [/pour 2 personnes/, /2 fois dans la semaine/, /petit budget/, /Déjà à la maison : 6 œufs/]) assert.match(consigne, m);
+
+    // Préférée, puis changer avec une raison.
+    await vu('Chili sin carne').waitFor();
+    await page.getByRole('button', { name: 'Mettre Chili sin carne dans les préférées' }).click();
+    await page.getByText('🔄 Changer').last().click();
+    await page.getByText('⚡ Plus rapide').scrollIntoViewIfNeeded();
+    await photo('34-menus-changer');
+    const change = await appel(() => page.getByText('⚡ Plus rapide').click());
+    assert.match(change.contents[0].parts[0].text, /10 minutes maximum/);
+    await vu('Salade de lentilles et feta').waitFor();
+    // Échanger le dîner avec un autre jour.
+    await page.getByText('🔄 Changer').last().click();
+    await page.getByText(/^⇄ /).first().click();
+    await vu('Curry de pois chiches').waitFor();
+    // Remettre la recette préférée à la place.
+    await page.getByText('🔄 Changer').last().click();
+    await page.getByText(/^♥ Chili sin carne/).click();
+    await vu('Chili sin carne').waitFor();
+
+    // Mode cuisine avec minuteur.
+    // (la recette est restée ouverte depuis le premier changement)
+    await vu('INGRÉDIENTS (2 PERSONNES)').waitFor();
+    await vu('🍳 Cuisiner pas à pas').click();
+    await page.clock.install();
+    await vu('Commencer').click();
+    await vu('Étape suivante').click();
+    await vu('⏱ Lancer 10:00').click();
+    await page.clock.runFor(2000);
+    await photo('35-mode-cuisine');
+    await vu('Étape suivante').click();
+    await page.clock.fastForward(600_000);
+    await page.clock.runFor(500);
+    await vu('⏱ C’est prêt !').waitFor();
+    await vu('Terminé, bon appétit !').click();
+    await page.clock.runFor(1000);
+
+    // Noté dans le journal, puis annulé.
+    await page.getByText('Je mange ça').last().click();
+    await vu('✓ Noté dans Repas').waitFor();
+    assert.deepEqual((await lire('appli-minceur/v1')).repas.at(-1).nom, 'Chili sin carne');
+    await page.getByText('Annuler', { exact: true }).last().click();
+    await page.getByText('✓ Noté dans Repas').waitFor({ state: 'detached' });
+    assert.equal((await lire('appli-minceur/v1')).repas.length, 1);
+    await vu('Préférées', { exact: true }).click();
+    await page.clock.runFor(500);
+    await photo('36-recettes-preferees');
+    const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(large <= 0, `Menus déborde de ${large} px`);
+
+    // Courses : ingrédients du plat changé, cases, article perso, partage du reste ; gardé après relance.
+    await vu('Courses', { exact: true }).click();
+    await vu('PLATS CHANGÉS').waitFor();
+    await page.getByPlaceholder(/café, éponges/).fill('Café, éponges');
+    await page.getByRole('button', { name: 'Ajouter à la liste' }).click();
+    await page.getByRole('checkbox', { name: '14 pommes' }).click();
+    await page.getByRole('checkbox', { name: 'Café' }).click();
+    await page.clock.runFor(500);
+    await photo('37-courses');
+    await vu('Partager ce qui reste').click();
+    const partage = await page.evaluate(() => window.__partages.at(-1).texte);
+    assert.match(partage, /8 tomates[\s\S]*éponges/);
+    assert.doesNotMatch(partage, /pommes|Café/);
+    await page.reload();
+    await page.getByRole('button', { name: 'Liste de courses' }).waitFor();
+    await page.clock.runFor(500);
+    await photo('38-coach-accueil');
+    await page.getByRole('button', { name: 'Liste de courses' }).click();
+    await page.getByRole('checkbox', { name: '14 pommes', checked: true }).waitFor();
+    // Le coach connaît les menus du jour.
+    await page.clock.runFor(1000);
+    await page.getByText('✕').filter({ visible: true }).first().click();
+    await page.clock.runFor(1000);
+    await page.getByPlaceholder('Écris au coach…').fill('Et ce soir ?');
+    const q = await appel(() => page.getByText('➤').click());
+    assert.match(q.system_instruction.parts[0].text, /dîner : Chili sin carne \(620 kcal\)/);
     return { ctx, erreurs };
   },
   async 'Scanner : code-barres lu par la caméra, sans serveur tiers'() {

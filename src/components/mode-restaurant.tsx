@@ -6,6 +6,7 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import { Bouton, C, Champ, Choix, Segments, Texte } from '@/components/ui';
+import { regimeComplet } from '@/lib/coach-perso';
 import { ErreurAnalyse, lireCleApi } from '@/lib/ia-commun';
 import { objectifMacros } from '@/lib/nutrition';
 import { choisirImage } from '@/lib/photo';
@@ -47,7 +48,8 @@ const momentRepas = (): Moment => {
 type Etape = { nom: 'saisie' } | { nom: 'attente' } | { nom: 'erreur'; message: string } | { nom: 'resultat'; conseil: ConseilRestaurant };
 
 export function ModeRestaurant({ visible, onFermer }: { visible: boolean; onFermer: () => void }) {
-  const { profil, repas, ajouterRepas } = useStore();
+  const { profil, repas, ajouterRepas, coach } = useStore();
+  const regime = regimeComplet(profil?.regime, coach?.souvenirs);
   const [etape, setEtape] = useState<Etape>({ nom: 'saisie' });
   const [lieu, setLieu] = useState('');
   const [carte, setCarte] = useState('');
@@ -63,7 +65,7 @@ export function ModeRestaurant({ visible, onFermer }: { visible: boolean; onFerm
     kcalMangees: duJour.reduce((s, r) => s + r.kcal, 0),
     proteinesG: obj.proteinesG,
     proteinesMangees: duJour.reduce((s, r) => s + r.proteinesG, 0),
-    regime: profil?.regime,
+    regime,
   };
   const reste = kcalRestantes(contexte);
   const demande = { lieu, carte, photos: photos.map((p) => p.base64) };
@@ -112,7 +114,7 @@ export function ModeRestaurant({ visible, onFermer }: { visible: boolean; onFerm
             </Pressable>
           </View>
           <ScrollView ref={scroll} contentContainerStyle={{ padding: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
-            <Budget reste={reste} regime={profil?.regime} />
+            <Budget reste={reste} regime={regime} />
 
             {etape.nom === 'saisie' && (
               <>

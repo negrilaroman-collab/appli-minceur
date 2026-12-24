@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import { fusionnerCode, type CodeDefi } from './defi';
 import { DONNEES_VIDES, type BilanEnregistre, type ChargeExo, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
+import type { CoachPerso } from './coach-perso';
 import type { CircuitPerso } from './circuits';
 import { ajouterPointCharge, type SeanceNotee } from './journal-sport';
 import { rappelsParDefaut, type CleRappel, type Rappel } from './rappels';
@@ -44,6 +45,8 @@ interface Store extends Donnees {
   /** Ajoute un repas aux favoris, ou l'en retire. */
   basculerFavori: (r: RepasFavori) => void;
   definirRappel: (cle: CleRappel, r: Rappel) => void;
+  /** Change ce que le coach garde (ton, souvenirs, réponses et recettes gardées). */
+  modifierCoach: (f: (c: CoachPerso) => Partial<CoachPerso>) => void;
   ajouterEau: (date: string, ml: number) => void;
   enregistrerPas: (pas: Record<string, number>) => void;
   definirSanteConnectee: (v: boolean) => void;
@@ -194,6 +197,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       supprimerCircuit: (id) => setDonnees((d) => ({ ...d, circuitsPerso: (d.circuitsPerso ?? []).filter((c) => c.id !== id) })),
       definirEchauffement: (actif) => setDonnees((d) => ({ ...d, sansEchauffement: !actif })),
       basculerFavori: (r) => setDonnees((d) => ({ ...d, favoris: basculerFavori(d.favoris ?? [], r) })),
+      modifierCoach: (f) => setDonnees((d) => ({ ...d, coach: { ...d.coach, ...f(d.coach ?? {}) } })),
       definirRappel: (cle, r) => setDonnees((d) => ({ ...d, rappels: { ...(d.rappels ?? rappelsParDefaut(d.profil?.joursSport)), [cle]: r } })),
     }),
     [donnees, pret],
