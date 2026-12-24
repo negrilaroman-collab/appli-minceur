@@ -5,6 +5,7 @@ import { DONNEES_VIDES, type ChargeExo, type Donnees } from './donnees.ts';
 import type { CircuitPerso } from './circuits.ts';
 import { CATALOGUE } from './catalogue.ts';
 import type { PointCharge, SeanceNotee } from './journal-sport.ts';
+import { lireMensurations } from './progres.ts';
 import { lireRappels } from './rappels.ts';
 import type { RepasFavori } from './repas-rapides.ts';
 import type { TourTaille } from './seance-guidee.ts';
@@ -157,6 +158,8 @@ export function lireSauvegarde(texte: string): Lecture {
   if (favoris.length) donnees.favoris = favoris;
   const rappels = lireRappels(d.rappels);
   if (rappels) donnees.rappels = rappels;
+  const mensurations = lireMensurations(d.mensurations);
+  if (mensurations) donnees.mensurations = mensurations;
   if (!donnees.profil && !donnees.repas.length && !donnees.pesees.length) {
     return { ok: false, erreur: 'Cette sauvegarde est vide : il n’y a rien à restaurer.' };
   }

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
+import { CourbeMesures } from '@/components/courbe-mesures';
 import { Bouton, C, Carte, Champ, Texte } from '@/components/ui';
 import { dateFr } from '@/lib/sauvegarde';
 import { bilanTourTaille, kgTexte, tourTailleValide } from '@/lib/seance-guidee';
@@ -57,6 +58,7 @@ export function CarteTourTaille({ jour }: { jour: string }) {
       ) : (
         <Texte type="petit">Mesure ton tour de taille une fois par semaine : même quand la balance ne bouge pas, il baisse souvent. C’est le signe que tu perds du gras.</Texte>
       )}
+      <CourbeMesures liste={liste} />
       {bilan && liste.length > 1 && bilan.ecartCm < 0 && (
         <Texte type="petit" couleur={C.accent}>
           Bravo : ton ventre fond, c’est du gras en moins ! 🎯

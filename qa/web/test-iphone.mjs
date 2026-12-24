@@ -268,6 +268,152 @@ const tests = {
     assert.ok(large <= 0, `Repas déborde de ${large} px`);
     return { ctx, erreurs };
   },
+  async 'Mon suivi : courbe, pesées, semaines, mensurations, partage'() {
+    const { ctx, page, photo, erreurs, dialogue } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const donnees = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
+    await page.goto(URL_APPLI);
+    // 8 semaines de suivi : le poids descend, plus de kcal le samedi.
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      const jour = (n) => { const x = new Date(); x.setDate(x.getDate() - n); return x; };
+      const iso = (x) => x.toLocaleDateString('sv-SE');
+      d.profil.debutProgramme = iso(jour(56));
+      d.profil.poidsKg = 85.8;
+      d.pesees = Array.from({ length: 29 }, (_, i) => ({ date: iso(jour(56 - i * 2)), poidsKg: Math.round((90 - i * 0.15 + (i % 3) * 0.2) * 10) / 10 }));
+      d.repas = Array.from({ length: 56 }, (_, i) => jour(56 - i)).flatMap((x, i) => [
+        { id: `d${i}`, date: iso(x), moment: 'dejeuner', nom: 'Poulet riz', kcal: 900 + (i % 4) * 60, proteinesG: 60, lipidesG: 20, glucidesG: 90 },
+        { id: `s${i}`, date: iso(x), moment: 'diner', nom: x.getDay() === 6 ? 'Pizza' : 'Soupe et omelette', kcal: x.getDay() === 6 ? 2000 : 1100, proteinesG: 40, lipidesG: 20, glucidesG: 90 },
+      ]);
+      d.tourTaille = [0, 1, 2, 3].map((i) => ({ date: iso(jour(56 - i * 16)), cm: 102 - i * 1.5 }));
+      d.bilans = [{ date: iso(jour(1)), kcalAvant: 2070, kcalApres: 2070, perteKg: 0.5 }];
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await vu('Voir tout mon suivi').click();
+    await vu('CHEMIN PARCOURU').waitFor();
+    // Toucher la courbe donne la pesée la plus proche.
+    const courbe = await page.getByTestId('courbe-poids').last().boundingBox();
+    await page.mouse.click(courbe.x + courbe.width * 0.6, courbe.y + 60);
+    await vu(/depuis la pesée d’avant/).waitFor();
+    await page.waitForTimeout(400);
+    await photo('30-suivi-poids');
+    // Pesée oubliée il y a 5 jours, puis corrigée, puis effacée.
+    const [fr, iso] = await page.evaluate(() => { const x = new Date(); x.setDate(x.getDate() - 5); const i = x.toLocaleDateString('sv-SE'); return [i.split('-').reverse().join('/'), i]; });
+    const poidsDu = async () => (await donnees()).pesees.find((p) => p.date === iso)?.poidsKg;
+    await page.getByPlaceholder('21/12/2026').fill(fr);
+    await page.getByPlaceholder('Ex. 88,5').fill('86,4');
+    await vu('Ajouter la pesée').click();
+    await page.getByRole('button', { name: `Corriger la pesée du ${fr}` }).click();
+    assert.equal(await poidsDu(), 86.4);
+    await page.getByPlaceholder('Ex. 88,5').fill('86,1');
+    await vu('Enregistrer la correction').click();
+    await page.getByRole('button', { name: `Corriger la pesée du ${fr}` }).click();
+    assert.equal(await poidsDu(), 86.1);
+    await photo('31-suivi-pesees');
+    await vu('Effacer', { exact: true }).click();
+    await dialogue.getByRole('button', { name: 'Effacer' }).click();
+    await vu('TOUTES MES PESÉES').waitFor();
+    assert.equal(await poidsDu(), undefined);
+    // Semaines : la dernière complète, détail du samedi, jour le plus dur.
+    await vu('Semaines', { exact: true }).click();
+    if (await page.getByText('Cette semaine', { exact: true }).filter({ visible: true }).count()) await page.getByRole('button', { name: 'Semaine d’avant' }).click();
+    await vu('Semaine dernière').waitFor();
+    await page.getByRole('button', { name: /^samedi/ }).click();
+    await vu('Pizza').waitFor();
+    await photo('32-suivi-semaines');
+    await vu('Le samedi').waitFor();
+    // Corps : une mensuration.
+    await vu('Corps', { exact: true }).click();
+    await page.getByPlaceholder('Hanches (cm)').fill('104,5');
+    await vu('Noter', { exact: true }).click();
+    await vu('104,5 cm').waitFor();
+    assert.equal((await donnees()).mensurations.hanches[0].cm, 104.5);
+    await photo('33-suivi-corps');
+    // Trophées, partage sans le poids par défaut.
+    await vu('Trophées', { exact: true }).click();
+    await vu(/^TROPHÉES \d/).waitFor();
+    await photo('34-suivi-trophees');
+    await vu('Partager', { exact: true }).click();
+    await page.waitForFunction(() => window.__partages.length === 1);
+    assert.doesNotMatch(await page.evaluate(() => window.__partages[0].texte), /→/);
+    const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(large <= 0, `Mon suivi déborde de ${large} px`);
+    await page.getByRole('button', { name: 'Fermer mon suivi' }).click();
+    // Bilan enrichi (dernier bilan il y a 8 jours).
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      d.bilans[0].date = new Date(Date.now() - 8 * 864e5).toLocaleDateString('sv-SE');
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await vu('Ton bilan de la semaine est prêt').click();
+    await vu('Par rapport à la semaine d’avant').waitFor();
+    await photo('35-bilan');
+    return { ctx, erreurs };
+  },
+  async 'Profil : résumé, changements non enregistrés, pause fêtes'() {
+    const { ctx, page, photo, erreurs, dialogue, onglet } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const pause = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).profil.pause);
+    await page.goto(`${URL_APPLI}profil`);
+    await vu(/^OÙ TU EN ES/).waitFor();
+    await photo('36-profil-resume');
+    assert.equal(await page.getByText(/pas encore enregistrés/).count(), 0);
+    await vu('Doux', { exact: true }).click();
+    await vu(/^Avec tes changements : \d+ → \d+ kcal/).waitFor();
+    // La pause ne doit pas effacer un changement en cours.
+    await vu('7 jours', { exact: true }).click();
+    await dialogue.getByText('Changements en cours').waitFor();
+    await photo('37-profil-changements');
+    await dialogue.getByRole('button', { name: 'OK' }).click();
+    await vu('Normal', { exact: true }).click();
+    await page.getByText(/pas encore enregistrés/).waitFor({ state: 'detached' });
+    await vu('7 jours', { exact: true }).click();
+    await dialogue.getByRole('button', { name: 'Mettre en pause' }).click();
+    await vu('Reprendre maintenant').waitFor();
+    await photo('38-profil-pause');
+    assert.ok((await pause()).fin > (await pause()).debut);
+    await onglet("Aujourd'hui");
+    await vu(/Pause : encore 7 jours/).waitFor();
+    await photo('39-accueil-pause');
+    await onglet('Profil');
+    await vu('Reprendre maintenant').click();
+    await vu('14 jours', { exact: true }).waitFor();
+    assert.equal(await pause(), undefined);
+    return { ctx, erreurs };
+  },
+  async 'Photos : comparer en glissant'() {
+    const { ctx, page, photo, erreurs } = await iphone();
+    await page.goto(URL_APPLI);
+    // Album de deux photos, écrit directement dans le stockage.
+    await page.evaluate(async () => {
+      const image = (couleur) => { const c = document.createElement('canvas'); [c.width, c.height] = [300, 400]; const x = c.getContext('2d'); x.fillStyle = couleur; x.fillRect(0, 0, 300, 400); return c.toDataURL('image/jpeg'); };
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      d.tourTaille = [{ date: '2026-10-01', cm: 102 }, { date: '2026-12-01', cm: 97 }];
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+      const album = { cadence: 7, photos: [{ id: 'a', date: '2026-10-01', angle: 'face', uri: image('#a33'), poidsKg: 92 }, { id: 'b', date: '2026-12-01', angle: 'face', uri: image('#3a3'), poidsKg: 88 }] };
+      await new Promise((ok) => {
+        const o = indexedDB.open('appli-minceur', 1);
+        o.onsuccess = () => { const t = o.result.transaction('album', 'readwrite'); t.objectStore('album').put(JSON.stringify(album), 'appli-minceur/photos-progression/v1'); t.oncomplete = () => { o.result.close(); ok(); }; };
+      });
+    });
+    await page.reload();
+    await page.getByText(/^Photos/).first().click();
+    await page.getByText('Comparer', { exact: true }).click();
+    await page.getByText('Glisser', { exact: true }).click();
+    await page.getByText(/102,0 → 97,0 cm/).waitFor();
+    const r = await page.getByTestId('rideau').boundingBox();
+    const limite = () => page.getByTestId('rideau').evaluate((e) => e.firstElementChild.children[1].getBoundingClientRect().width);
+    await page.mouse.move(r.x + r.width / 2, r.y + 100);
+    await page.mouse.down();
+    await page.mouse.move(r.x + r.width * 0.3, r.y + 100, { steps: 4 });
+    await page.mouse.up();
+    assert.ok(Math.abs((await limite()) - r.width * 0.3) < 4);
+    await page.waitForTimeout(400);
+    await photo('40-photos-glisser');
+    return { ctx, erreurs };
+  },
   async 'Écrans : les 5 onglets, rechargement direct d’une page'() {
     const { ctx, page, photo, erreurs, onglet } = await iphone();
     await page.goto(URL_APPLI);

@@ -4,6 +4,7 @@ import type { AmiDefi } from './defi.ts';
 import type { Lieu, Niveau } from './training.ts';
 import type { TourTaille } from './seance-guidee.ts';
 import type { CircuitPerso } from './circuits.ts';
+import type { Mensurations } from './progres.ts';
 import type { Rappels } from './rappels.ts';
 import type { RepasFavori } from './repas-rapides.ts';
 import type { PointCharge, SeanceNotee } from './journal-sport.ts';
@@ -50,6 +51,7 @@ export interface Donnees {
   derniereSauvegarde?: string; // YYYY-MM-DD du dernier export
   amisDefi?: Record<string, AmiDefi>; // scores reçus des amis (défi), par prénom
   tourTaille?: TourTaille[]; // mesures du tour de taille, triées par date
+  mensurations?: Mensurations; // poitrine, hanches, cuisse, bras
   charges?: Record<string, ChargeExo>; // dernière charge notée par exercice (séance guidée)
   historiqueCharges?: Record<string, PointCharge[]>; // toutes les charges notées, par exercice
   journalSport?: SeanceNotee[]; // séances et activités faites, avec durée et kcal
@@ -75,9 +77,9 @@ export interface ChargeExo {
 
 /** Garde seulement les données (sans les fonctions du store) : c'est ce qui part dans la sauvegarde. */
 export function extraireDonnees(d: Donnees): Donnees {
-  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, demarrage } = d;
+  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, demarrage, mensurations } = d;
   // `Required` : si on ajoute une donnée plus haut sans la mettre ici, TypeScript le signale.
-  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, demarrage };
+  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, demarrage, mensurations };
   return toutes;
 }
 

@@ -6,6 +6,7 @@ import { fusionnerCode, type CodeDefi } from './defi';
 import { DONNEES_VIDES, type BilanEnregistre, type ChargeExo, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
 import type { CircuitPerso } from './circuits';
 import { ajouterPointCharge, type SeanceNotee } from './journal-sport';
+import type { Zone } from './progres';
 import { rappelsParDefaut, type CleRappel, type Rappel } from './rappels';
 import { basculerFavori, type RepasFavori } from './repas-rapides';
 import { semaineRythme, type Semaine } from './training';
@@ -26,6 +27,8 @@ interface Store extends Donnees {
   supprimerPesee: (date: string) => void;
   ajouterTourTaille: (m: TourTaille) => void;
   supprimerTourTaille: (date: string) => void;
+  ajouterMensuration: (zone: Zone, m: TourTaille) => void;
+  supprimerMensuration: (zone: Zone, date: string) => void;
   noterCharge: (exercice: string, c: ChargeExo) => void;
   enregistrerBilan: (b: BilanEnregistre) => void;
   /** Coche (et note dans le journal) ou décoche une séance du programme. */
@@ -124,6 +127,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }),
       ajouterTourTaille: (m) => setDonnees((d) => ({ ...d, tourTaille: ajouterMesure(d.tourTaille ?? [], m) })),
       supprimerTourTaille: (date) => setDonnees((d) => ({ ...d, tourTaille: (d.tourTaille ?? []).filter((m) => m.date !== date) })),
+      ajouterMensuration: (zone, m) =>
+        setDonnees((d) => ({ ...d, mensurations: { ...d.mensurations, [zone]: ajouterMesure(d.mensurations?.[zone] ?? [], m) } })),
+      supprimerMensuration: (zone, date) =>
+        setDonnees((d) => ({ ...d, mensurations: { ...d.mensurations, [zone]: (d.mensurations?.[zone] ?? []).filter((m) => m.date !== date) } })),
       noterCharge: (exercice, c) =>
         setDonnees((d) => {
           // L'historique commence avec la charge déjà connue, notée avant qu'il existe.
