@@ -42,11 +42,12 @@ export interface ObjectifJour {
   detail: string;
 }
 
-export const REPAS_PAR_JOUR = 3;
 /** Une journée est réussie avec 3 objectifs sur 4 : un jour de repos ne la fait pas perdre. */
 export const POUR_REUSSIR = 3;
 
 export interface Cibles {
+  /** Nombre de repas habituels de la personne : l'appli n'en impose pas. Le moment choisi ne compte pas. */
+  repas: number;
   proteinesG: number;
   eauMl: number;
   pas: number;
@@ -82,12 +83,24 @@ export function objectifsJour(s: SuiviJours, cibles: Cibles, date: string): Obje
     return { cle, icone, titre, avance, fait: avance >= 1, detail };
   };
   return [
-    objectif('repas', '🍽️', 'Repas', m.moments / REPAS_PAR_JOUR, `${Math.min(m.moments, REPAS_PAR_JOUR)}/${REPAS_PAR_JOUR}`),
+    objectif('repas', '🍽️', 'Repas', m.moments / cibles.repas, `${Math.min(m.moments, cibles.repas)}/${cibles.repas}`),
     // 90 % suffit : les grammes de protéines sont des estimations.
     objectif('proteines', '🥩', 'Protéines', cibles.proteinesG > 0 ? m.proteinesG / (cibles.proteinesG * 0.9) : 0, `${Math.round(m.proteinesG)} g`),
     objectif('eau', '💧', 'Eau', cibles.eauMl > 0 ? eau / cibles.eauMl : 0, `${litres(eau)} L`),
     objectif('bouger', '👟', 'Bouger', sport ? 1 : pas / cibles.pas, sport ? 'sport' : pas ? `${Math.floor(pas / 100) / 10}k`.replace('.', ',') : 'à faire'),
   ];
+}
+
+/** Mots de la fête : `niveau` = objectifs remplis aujourd'hui, `nouveaux` = ceux qui viennent de l'être. */
+export function texteFete(niveau: number, nouveaux: Pick<ObjectifJour, 'icone' | 'titre'>[]): { emoji: string; titre: string; detail: string } {
+  if (niveau >= 4) return { emoji: '🏆', titre: 'Journée parfaite !', detail: 'Les 4 objectifs sont remplis. Chapeau !' };
+  if (niveau === POUR_REUSSIR) return { emoji: '⭐', titre: 'Journée réussie !', detail: '3 objectifs sur 4. Encore un pour la journée parfaite.' };
+  const noms = nouveaux.map((o) => o.titre).join(' et ');
+  return {
+    emoji: nouveaux.map((o) => o.icone).join(' ') || '🎯',
+    titre: nouveaux.length > 1 ? `${noms} : c’est fait !` : `Objectif ${noms} rempli !`,
+    detail: niveau === 1 ? 'Premier objectif de la journée, continue !' : '2 sur 4. Encore un et ta journée est réussie.',
+  };
 }
 
 export const nbFaits = (o: ObjectifJour[]) => o.filter((x) => x.fait).length;

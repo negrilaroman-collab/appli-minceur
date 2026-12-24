@@ -1,0 +1,39 @@
+appId: com.appliminceur.app
+name: 10-modifier-repas
+---
+# Corriger un repas noté, clavier ouvert : le champ touché doit rester visible.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "RESTANTES"
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn:
+    point: "30%,96%"
+# Un appui trop tôt après le démarrage peut se perdre : on recommence si l'accueil est encore là.
+- runFlow:
+    when:
+      visible: "RESTANTES"
+    commands:
+      - tapOn:
+          point: "30%,96%"
+- scrollUntilVisible:
+    element: "620 kcal · P.*"
+    direction: DOWN
+    timeout: 60000
+    centerElement: true
+- tapOn: "620 kcal · P.*"
+- waitForAnimationToEnd
+- takeScreenshot: 10-modifier
+- tapOn: "620"
+- waitForAnimationToEnd
+- takeScreenshot: 10-modifier-clavier
+- eraseText
+- inputText: "700"
+- takeScreenshot: 10-modifier-clavier-saisie
+# Bouton toujours visible, clavier ouvert, et un seul appui suffit.
+- assertVisible: "700"
+- tapOn: "Enregistrer"
+- waitForAnimationToEnd
+- takeScreenshot: 10-modifier-enregistre
+- assertVisible: "700 kcal · P.*"

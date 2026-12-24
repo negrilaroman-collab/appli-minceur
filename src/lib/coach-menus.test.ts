@@ -7,8 +7,9 @@ import { avecBalises, lireReponseCoach } from './coach-plats.ts';
 import { ajouterArticles, avancement, cocher, dureeEtape, echanger, estMange, listeCourses, menusPourCoach, persoRestants, prochainPrevu, retirerArticle, texteCourses } from './courses.ts';
 import { DONNEES_VIDES } from './donnees.ts';
 import { systemeCoach } from './ia-texte.ts';
-import { alertesRepas, famillesInterdites, septJours, systemePlanning, type Planning, type RepasPlanifie } from './planning.ts';
-import { remplacerRepas } from './planning-ia.ts';
+import { alertesRepas, famillesInterdites, kcalParRepas, momentsVoulus, resumeReglages, septJours, systemePlanning, type Planning, type RepasPlanifie } from './planning.ts';
+import { genererPlanning, remplacerRepas } from './planning-ia.ts';
+import { ajusterA, ajusterArticle, ajusterJour, ajusterQuantite } from './portions.ts';
 import { creerSauvegarde, lireSauvegarde } from './sauvegarde.ts';
 
 const dates = septJours('2026-12-21');
@@ -48,7 +49,7 @@ test('consignes : ton, mémoire et menus du jour', () => {
 });
 
 test('menus : réglages dans la consigne', () => {
-  const base = { objectifKcal: 1800, proteinesG: 130, avecCollation: true, dates };
+  const base = { objectifKcal: 1800, proteinesG: 130, moments: momentsVoulus(), dates };
   const s = systemePlanning({ ...base, frigo: '3 œufs', preferees: ['Chili'], reglages: { personnes: 3, cuisine: 'avance', petitBudget: true } });
   for (const m of [/pour 3 personnes \(ex\. « 360 g/, /une seule portion/, /2 fois dans la semaine/, /petit budget/, /Déjà à la maison : 3 œufs/, /préférées : Chili/]) assert.match(s, m);
   const simple = systemePlanning(base);
@@ -57,13 +58,21 @@ test('menus : réglages dans la consigne', () => {
   assert.doesNotMatch(simple, /Déjà à la maison|petit budget/);
 });
 
+test('menus : résumé des réglages, et réglages relus depuis une sauvegarde', () => {
+  assert.equal(resumeReglages({ personnes: 1, cuisine: 'normal', petitBudget: false }), 'tous les repas · 1 personne · 30 min par repas');
+  const reglages = { personnes: 3, cuisine: 'avance' as const, petitBudget: true };
+  assert.equal(resumeReglages(reglages, ['dejeuner', 'diner']), 'déjeuner et dîner · 3 personnes · cuisine 2 fois par semaine · petit budget');
+  assert.deepEqual(lireCoachPerso({ menus: { reglages, envies: 'poulet' } }), { menus: { reglages, envies: 'poulet' } });
+  assert.equal(lireCoachPerso({ menus: { reglages: { personnes: 40, cuisine: 'normal' }, frigo: 3 } }), undefined);
+});
+
 test('menus : changer un repas transmet la demande et marque la recette', async () => {
   let demande = '';
   const fetchFn = (async (_u: string, init: any) => {
     demande = JSON.parse(init.body).contents[0].parts[0].text;
     return new Response(JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(repas('diner', 'Soupe')) }] } }] }), { status: 200 });
   }) as unknown as typeof fetch;
-  const c = { objectifKcal: 1800, proteinesG: 130, avecCollation: true, dates, reglages: { personnes: 2, cuisine: 'normal' as const, petitBudget: false } };
+  const c = { objectifKcal: 1800, proteinesG: 130, moments: momentsVoulus(), dates, reglages: { personnes: 2, cuisine: 'normal' as const, petitBudget: false } };
   const r = await remplacerRepas('cle', c, planning.jours[0], planning.jours[0].repas[1], fetchFn, undefined, 'Je veux un plat plus rapide.');
   assert.match(demande, /Je veux un plat plus rapide\./);
   assert.deepEqual([r.personnes, r.remplace], [2, true]);
@@ -125,4 +134,59 @@ test('recettes préférées et sauvegarde : tout revient après restauration', (
   assert.ok(lu.ok);
   assert.deepEqual(JSON.parse(JSON.stringify(lu.donnees.coach)), JSON.parse(JSON.stringify(coach)));
   assert.equal(lireCoachPerso({ ton: 'méchant', souvenirs: [3], gardees: [null], recettes: [{}] }), undefined);
+});
+
+test('repas habituels : seuls les repas pris, et leur somme fait l’objectif', () => {
+  assert.deepEqual(momentsVoulus(['diner', 'dejeuner', 'boisson']), ['dejeuner', 'diner']);
+  assert.equal(momentsVoulus(undefined).length, 4);
+  assert.equal(momentsVoulus([]).length, 4);
+  for (const m of [['diner'], ['dejeuner', 'diner'], undefined]) assert.equal(Object.values(kcalParRepas(2075, momentsVoulus(m))).reduce((a, b) => a + b), 2075);
+  const s = systemePlanning({ objectifKcal: 2000, proteinesG: 130, moments: ['dejeuner', 'diner'], dates });
+  assert.match(s, /dans cet ordre : déjeuner \(environ 1080 kcal\), dîner \(environ 920 kcal\)\./);
+  assert.doesNotMatch(s, /petit-déj|collation/);
+});
+
+test('portions : quantités ajustées, sans toucher au reste du texte', () => {
+  assert.equal(ajusterQuantite('120 g de poulet', 1.25), '150 g de poulet');
+  assert.equal(ajusterQuantite('2 œufs', 1.25), '2,5 œufs');
+  assert.equal(ajusterQuantite('1,5 cuillère d’huile', 1.4), '2 cuillère d’huile');
+  assert.equal(ajusterQuantite('Sel, poivre', 1.3), 'Sel, poivre');
+  assert.equal(ajusterQuantite('100 g de fromage blanc 0 %', 1.2), '120 g de fromage blanc 0 %');
+  assert.equal(ajusterQuantite('1/2 citron', 1.4), '1/2 citron');
+  assert.equal(ajusterArticle('Poulet 1,2 kg', 1.1), 'Poulet 1,3 kg');
+  assert.equal(ajusterArticle('Steak haché 5 % 500 g', 1.1), 'Steak haché 5 % 550 g');
+  assert.equal(ajusterArticle('6 œufs', 1.1), '6 œufs');
+});
+
+test('portions : le jour atteint l’objectif sans toucher à ce qui est mangé', () => {
+  const jour = { date: dates[0], repas: [repas('dejeuner', 'a', { kcal: 700 }), repas('diner', 'b', { kcal: 800 })] };
+  const j = ajusterJour(jour, 1800, (r) => r.moment === 'dejeuner');
+  assert.deepEqual(j.repas.map((r) => r.kcal), [700, 1100]);
+  assert.equal(ajusterJour(jour, 1520), jour); // déjà assez proche
+  assert.equal(ajusterJour(jour, 9000).repas[0].kcal, 1050); // jamais de portion absurde
+  assert.equal(ajusterA(repas('diner', 'c', { kcal: 500 }), 650).kcal, 650);
+});
+
+test('menus : les derniers jours bâclés sont redemandés, puis tout arrive à l’objectif', async () => {
+  const demandes: string[] = [];
+  const fetchFn = (async (_u: string, init: any) => {
+    const demande: string = JSON.parse(init.body).contents[0].parts[0].text;
+    demandes.push(demande);
+    const jours = [...demande.matchAll(/\d{4}-\d{2}-\d{2}/g)].map(([date], i) => ({
+      date,
+      // Première réponse : un petit-déj non voulu partout, un seul repas le 6e jour et presque rien le 7e.
+      repas: demandes.length === 1 && i === 5 ? [repas('diner', 'x')] : demandes.length === 1 && i === 6 ? [repas('dejeuner', 'y', { kcal: 200 }), repas('diner', 'z', { kcal: 200 })]
+        : [repas('petit-dej', 'intrus'), repas('dejeuner', 'p', { kcal: 800 }), repas('diner', 'q', { kcal: 700 })],
+    }));
+    return new Response(JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify({ jours, courses: [{ rayon: 'Frais', articles: ['Poulet 500 g'] }], conseil: '' }) }] } }] }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const p = await genererPlanning('cle', { objectifKcal: 1800, proteinesG: 130, moments: ['dejeuner', 'diner'], dates }, dates[0], fetchFn, async () => {});
+  assert.equal(demandes.length, 2);
+  assert.match(demandes[1], new RegExp(`ces 2 jours : .*${dates[5]}.*${dates[6]}`));
+  for (const j of p.jours) {
+    assert.deepEqual(j.repas.map((r) => r.moment), ['dejeuner', 'diner']);
+    assert.ok(Math.abs(j.repas.reduce((s, r) => s + r.kcal, 0) - 1800) <= 54, j.date);
+  }
+  assert.equal(p.courses[0].articles[0], 'Poulet 600 g');
+  assert.equal(p.jours[6].repas[0].remplace, true);
 });

@@ -1,6 +1,6 @@
 // Ce que le coach garde sur la personne : ton choisi, choses à retenir, réponses et recettes gardées.
 // Pas de React ici pour pouvoir tester avec `npm test`.
-import { nettoyerRepas, type RepasPlanifie } from './planning.ts';
+import { nettoyerRepas, type ReglagesMenus, type RepasPlanifie } from './planning.ts';
 
 export type TonCoach = 'doux' | 'direct' | 'drole';
 
@@ -16,6 +16,14 @@ export interface CoachPerso {
   souvenirs?: string[];
   gardees?: ReponseGardee[];
   recettes?: RepasPlanifie[];
+  /** Réglages des menus, gardés dès qu'on y touche. */
+  menus?: PreferencesMenus;
+}
+
+export interface PreferencesMenus {
+  reglages?: ReglagesMenus;
+  envies?: string;
+  frigo?: string;
 }
 
 export const TONS: { valeur: TonCoach; texte: string; detail: string }[] = [
@@ -68,6 +76,19 @@ export function basculerRecette(liste: RepasPlanifie[], r: RepasPlanifie): Repas
   return [{ ...r, alertes: undefined, remplace: undefined }, ...liste].slice(0, MAX_RECETTES);
 }
 
+function lirePreferences(v: unknown): PreferencesMenus | undefined {
+  if (typeof v !== 'object' || v === null) return undefined;
+  const { reglages, envies, frigo } = v as { reglages?: Partial<ReglagesMenus>; envies?: unknown; frigo?: unknown };
+  const res: PreferencesMenus = {};
+  const personnes = Number(reglages?.personnes);
+  if (reglages && personnes >= 1 && personnes <= 6 && ['normal', 'rapide', 'avance'].includes(reglages.cuisine as string)) {
+    res.reglages = { personnes: Math.round(personnes), cuisine: reglages.cuisine!, petitBudget: reglages.petitBudget === true };
+  }
+  if (typeof envies === 'string' && envies) res.envies = envies;
+  if (typeof frigo === 'string' && frigo) res.frigo = frigo;
+  return Object.keys(res).length ? res : undefined;
+}
+
 /** Relit ces données depuis une sauvegarde, en écartant tout ce qui est abîmé. */
 export function lireCoachPerso(v: unknown): CoachPerso | undefined {
   if (typeof v !== 'object' || v === null || Array.isArray(v)) return undefined;
@@ -82,5 +103,7 @@ export function lireCoachPerso(v: unknown): CoachPerso | undefined {
   if (gardees.length) res.gardees = gardees.slice(0, MAX_GARDEES);
   const recettes = (Array.isArray(d.recettes) ? d.recettes : []).map((r) => nettoyerRepas(r)).filter((r): r is RepasPlanifie => !!r && r.kcal > 0);
   if (recettes.length) res.recettes = recettes.slice(0, MAX_RECETTES);
+  const menus = lirePreferences(d.menus);
+  if (menus) res.menus = menus;
   return Object.keys(res).length ? res : undefined;
 }

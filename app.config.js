@@ -15,7 +15,7 @@
 // vraie et reçoit les nouveautés avant tout le monde (canal « essai », release « apk-essai »).
 
 // Même numéro que dans src/lib/versions.ts.
-const VERSION = '1.1';
+const VERSION = '1.2';
 
 module.exports = ({ config }) => {
   const essai = process.env.APPLI_ESSAI === '1';

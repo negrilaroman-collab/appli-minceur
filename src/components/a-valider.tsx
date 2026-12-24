@@ -14,7 +14,7 @@ const CLE = 'appli-minceur/avis-essai';
 export function CarteAValider() {
   const [avis, setAvis] = useState<Avis>({});
   const [copie, setCopie] = useState(false);
-  const [theme, setTheme] = useState(THEMES[0].cle);
+  const [theme, setTheme] = useState(THEMES[0]?.cle);
 
   useEffect(() => {
     if (!ESSAI) return;
@@ -23,7 +23,7 @@ export function CarteAValider() {
       .catch(() => {});
   }, []);
 
-  if (!ESSAI) return null;
+  if (!ESSAI || THEMES.length === 0) return null;
   const donner = (id: string, v: 'oui' | 'non') => {
     const suite = { ...avis };
     if (suite[id] === v) delete suite[id];
@@ -43,6 +43,7 @@ export function CarteAValider() {
           valeur={theme}
           onChange={setTheme}
         />
+        {THEMES.find((t) => t.cle === theme)!.sorti && <Texte type="petit">Déjà chez tes amis avec la v1.1, comme demandé. Dis-moi si tout marche sur ton téléphone.</Texte>}
         {THEMES.find((t) => t.cle === theme)!.essais.map((e) => (
           <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: C.bordure, paddingTop: 10 }}>
             <View style={{ flex: 1 }}>

@@ -1,6 +1,6 @@
 // Fenêtre « Mon coach » : son ton, ce qu'il a retenu, et les réponses gardées.
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CopierPartager } from '@/components/coach-actions';
@@ -34,7 +34,7 @@ export function MonCoach({ visible, onFermer }: { visible: boolean; onFermer: ()
               <Texte type="gras">✕</Texte>
             </Pressable>
           </View>
-          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+          <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
             <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 4, gap: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
               <Carte>
                 <Choix libelle="SA FAÇON DE TE PARLER" options={TONS} valeur={ton} onChange={(v) => modifierCoach(() => ({ ton: v }))} />

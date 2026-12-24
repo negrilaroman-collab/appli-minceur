@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { lireMasques } from './accueil.ts';
 import { creerCode, type CodeDefi } from './defi.ts';
 import { classement, codesUtiles, DEFIS_SEMAINE, defiSemaine, lireCodes, messageGroupe, type JourDefi } from './defi-groupe.ts';
-import { conseilDuMoment, nbFaits, objectifsJour, scoreDuJour, suiviJours } from './objectifs-jour.ts';
+import { conseilDuMoment, nbFaits, objectifsJour, scoreDuJour, suiviJours, texteFete } from './objectifs-jour.ts';
 import { calculerSerie, decalerMois, grilleMois, prochainPalier, tropheesRegularite } from './regularite.ts';
 import { decalerJour } from './suivi.ts';
 
@@ -37,16 +37,24 @@ test('calendrier : semaines du lundi au dimanche', () => {
   assert.deepEqual([decalerMois('2026-12', 1), decalerMois('2026-01', -1)], ['2027-01', '2025-12']);
 });
 
-test('objectifs du jour : 3 repas, protéines à 90 %, eau, bouger', () => {
+test('objectifs du jour : repas habituels, protéines à 90 %, eau, bouger', () => {
   const r = (moment: string, kcal: number, proteinesG: number) => ({ date: '2026-12-24', moment, kcal, proteinesG });
-  const cibles = { proteinesG: 100, eauMl: 2000, pas: 8000 };
+  const cibles = { repas: 3, proteinesG: 100, eauMl: 2000, pas: 8000 };
   const s = suiviJours({ repas: [r('dejeuner', 800, 50), r('dejeuner', 200, 20), r('diner', 700, 20), r('boisson', 100, 0)], eauMl: { '2026-12-24': 1000 }, pas: {}, seancesFaites: [], journalSport: [{ id: '1', date: '2026-12-24', titre: 'x', type: 'muscu', dureeMin: 20, kcal: 100 }] }, '2026-12-24');
   const o = objectifsJour(s, cibles, '2026-12-24');
   assert.deepEqual(o.map((x) => [x.cle, x.fait, x.detail]), [['repas', false, '2/3'], ['proteines', true, '90 g'], ['eau', false, '1 L'], ['bouger', true, 'sport']]);
   assert.equal(nbFaits(o), 2);
+  // Deux repas par jour suffisent à qui en prend deux, et un repas de plus ne pénalise pas.
+  assert.deepEqual([2, 1].map((repas) => objectifsJour(s, { ...cibles, repas }, '2026-12-24')[0].detail), ['2/2', '1/1']);
   assert.equal(scoreDuJour(s, 2000, '2026-12-24'), 90);
   assert.equal(scoreDuJour(s, 2000, '2026-12-23'), null);
   assert.equal(nbFaits(objectifsJour(s, cibles, '2026-12-23')), 0);
+});
+
+test('fête : le message grandit avec le nombre d’objectifs', () => {
+  const eau = { icone: '💧', titre: 'Eau' };
+  assert.deepEqual([1, 2, 3, 4].map((n) => texteFete(n, [eau]).titre), ['Objectif Eau rempli !', 'Objectif Eau rempli !', 'Journée réussie !', 'Journée parfaite !']);
+  assert.equal(texteFete(2, [eau, { icone: '👟', titre: 'Bouger' }]).titre, 'Eau et Bouger : c’est fait !');
 });
 
 test('conseil : ce qui manque maintenant, en respectant le régime', () => {

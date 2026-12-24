@@ -7,7 +7,6 @@ import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 import { RechercheAliments } from '@/components/recherche-aliments';
 import { Bouton, C, Carte, Champ, Segments, Texte } from '@/components/ui';
 import { versEstime } from '@/lib/aliments';
-import { disponible } from '@/lib/essai';
 import { demarrerAnalyse, ErreurAnalyse, repondreQuestions, type Session } from '@/lib/ia';
 import { choisirImage } from '@/lib/photo';
 import type { PartageRecu } from '@/lib/partage-recu';
@@ -48,6 +47,7 @@ export function EstimationRepas({ mode, onValider, partage }: { mode: 'photo' | 
   // Part mangée de l'assiette, et recherche d'un aliment que l'IA n'a pas vu.
   const [part, setPart] = useState('1');
   const [oubli, setOubli] = useState(false);
+  const [ajoutIA, setAjoutIA] = useState<{ enCours: boolean; message?: string }>({ enCours: false });
 
   // Dernier appel lancé, pour pouvoir réessayer sans reprendre la photo.
   const dernier = useRef<(() => Promise<void>) | null>(null);
@@ -61,6 +61,7 @@ export function EstimationRepas({ mode, onValider, partage }: { mode: 'photo' | 
       setReponses({});
       setPart('1');
       setOubli(false);
+      setAjoutIA({ enCours: false });
       setEtape(doitPoserQuestions(analyse, toursFaits) ? { nom: 'questions', analyse } : { nom: 'resultat', analyse });
     } catch (e) {
       setEtape({ nom: 'erreur', message: e instanceof ErreurAnalyse ? e.message : 'Erreur inattendue, réessaie.' });
@@ -102,11 +103,26 @@ export function EstimationRepas({ mode, onValider, partage }: { mode: 'photo' | 
     setTexte('');
     setSession(null);
     setTours(0);
+    setAjoutIA({ enCours: false });
     dernier.current = null;
   };
 
   const majAliments = (analyse: AnalysePhoto, aliments: AnalysePhoto['aliments']) =>
     setEtape({ nom: 'resultat', analyse: { ...analyse, aliments } });
+
+  // Aliment absent de la liste : l'IA l'estime seul, sans toucher aux grammes déjà corrigés.
+  const demanderAliment = async (nom: string) => {
+    setAjoutIA({ enCours: true });
+    try {
+      const { analyse } = await demarrerAnalyse(null, nom);
+      if (!analyse.aliments.length) return setAjoutIA({ enCours: false, message: analyse.remarque || `Je ne connais pas « ${nom} ».` });
+      setEtape((e) => (e.nom === 'resultat' ? { ...e, analyse: { ...e.analyse, aliments: [...e.analyse.aliments, ...analyse.aliments] } } : e));
+      setOubli(false);
+      setAjoutIA({ enCours: false });
+    } catch (e) {
+      setAjoutIA({ enCours: false, message: e instanceof ErreurAnalyse ? e.message : 'Erreur inattendue, réessaie.' });
+    }
+  };
 
   const totauxPart = (aliments: AnalysePhoto['aliments']) => arrondirTotaux(totaux(aliments, etape.nom === 'resultat' ? Number(part) : 1));
 
@@ -117,6 +133,11 @@ export function EstimationRepas({ mode, onValider, partage }: { mode: 'photo' | 
         <Texte type="grosChiffre" couleur={C.accent}>
           {t.kcal}
         </Texte>
+        {etape.nom === 'resultat' && part !== '1' && (
+          <Texte type="petit">
+            {PARTS.find((x) => x.valeur === part)?.texte} de {arrondirTotaux(totaux(analyse.aliments)).kcal} kcal
+          </Texte>
+        )}
         <Texte type="label">{t.kcalMax > t.kcalMin ? `KCAL · ENTRE ${t.kcalMin} ET ${t.kcalMax}` : 'KCAL'}</Texte>
         <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>
           <Texte type="petit" couleur={C.orange}>P {t.proteinesG} g</Texte>
@@ -129,7 +150,7 @@ export function EstimationRepas({ mode, onValider, partage }: { mode: 'photo' | 
 
   return (
     <Carte>
-      {image && <Image source={{ uri: image }} style={{ width: '100%', height: 200, borderRadius: 16 }} resizeMode="cover" />}
+      {image && <Image source={{ uri: image }} style={{ width: '100%', height: etape.nom === 'resultat' ? 120 : 200, borderRadius: 16 }} resizeMode="cover" />}
 
       {etape.nom === 'repos' && mode === 'photo' && recue && (
         <>
@@ -223,31 +244,29 @@ export function EstimationRepas({ mode, onValider, partage }: { mode: 'photo' | 
       {etape.nom === 'resultat' && (
         <>
           {etape.analyse.aliments.length === 0 ? (
-            <Texte>{etape.analyse.remarque || 'Aucun aliment reconnu.'}</Texte>
+            <Texte>{etape.analyse.remarque || 'Aucun aliment reconnu. Ajoute-les toi-même :'}</Texte>
           ) : (
             <>
               <Total analyse={etape.analyse} />
+              <Texte type="petit">Une quantité est fausse ? Touche les grammes pour les corriger.</Texte>
               {etape.analyse.aliments.map((a, i) => (
                 <View key={`${a.nom}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
                   <View style={{ flex: 1 }}>
                     <Texte type="gras">{a.nom}</Texte>
                     <Texte type="petit">
-                      {disponible('photo') ? '' : `${a.grammes} g · `}
                       {Math.round((a.grammes * a.kcal100g) / 100)} kcal · {a.cuisson}
                     </Texte>
                   </View>
-                  {disponible('photo') && (
-                    <>
-                      <Champ
-                        accessibilityLabel={`Grammes de ${a.nom}`}
-                        keyboardType="number-pad"
-                        value={a.grammes ? String(a.grammes) : ''}
-                        onChangeText={(t) => majAliments(etape.analyse, etape.analyse.aliments.map((x, j) => (j === i ? changerGrammes(x, Number(t.replace(/\D/g, ''))) : x)))}
-                        style={{ width: 58, paddingHorizontal: 6, paddingVertical: 7, textAlign: 'center' }}
-                      />
-                      <Texte type="petit">g</Texte>
-                    </>
-                  )}
+                  <>
+                    <Champ
+                      accessibilityLabel={`Grammes de ${a.nom}`}
+                      keyboardType="number-pad"
+                      value={a.grammes ? String(a.grammes) : ''}
+                      onChangeText={(t) => majAliments(etape.analyse, etape.analyse.aliments.map((x, j) => (j === i ? changerGrammes(x, Number(t.replace(/\D/g, ''))) : x)))}
+                      style={{ width: 58, paddingHorizontal: 6, paddingVertical: 7, textAlign: 'center' }}
+                    />
+                    <Texte type="petit">g</Texte>
+                  </>
                   {(['−', '+'] as const).map((s) => (
                     <Pressable
                       key={s}
@@ -263,36 +282,37 @@ export function EstimationRepas({ mode, onValider, partage }: { mode: 'photo' | 
                   </Pressable>
                 </View>
               ))}
-              {oubli ? (
-                <View style={{ gap: 8 }}>
-                  <RechercheAliments
-                    onChoisir={(a) => {
-                      majAliments(etape.analyse, [...etape.analyse.aliments, versEstime(a)]);
-                      setOubli(false);
-                    }}
-                  />
-                  <Bouton titre="Fermer la recherche" secondaire onPress={() => setOubli(false)} />
-                </View>
-              ) : disponible('oubli') ? (
-                <Pressable accessibilityRole="button" onPress={() => setOubli(true)} hitSlop={8} style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
-                  <Texte type="gras" couleur={C.accent} style={{ fontSize: 14 }}>
-                    + Un aliment oublié (sauce, pain, huile…)
-                  </Texte>
-                </Pressable>
-              ) : null}
-              {disponible('photo') && (
-                <>
-                  <Texte type="label">J’EN AI MANGÉ</Texte>
-                  <Segments valeur={part} onChange={setPart} options={PARTS} />
-                </>
-              )}
+            </>
+          )}
+          {oubli ? (
+            <View style={{ gap: 8 }}>
+              <RechercheAliments
+                onChoisir={(a) => {
+                  majAliments(etape.analyse, [...etape.analyse.aliments, versEstime(a)]);
+                  setOubli(false);
+                }}
+                onAutre={ajoutIA.enCours ? undefined : demanderAliment}
+              />
+              {ajoutIA.enCours && <ActivityIndicator color={C.accent} />}
+              {ajoutIA.message ? <Texte couleur={C.danger}>{ajoutIA.message}</Texte> : null}
+              <Bouton titre="Fermer la recherche" secondaire onPress={() => setOubli(false)} />
+            </View>
+          ) : (
+            <Bouton titre="+ Ajouter un aliment oublié" secondaire onPress={() => setOubli(true)} />
+          )}
+          {etape.analyse.aliments.length > 0 && (
+            <>
+              <>
+                <Texte type="label">J’AI MANGÉ</Texte>
+                <Segments valeur={part} onChange={setPart} options={PARTS} />
+              </>
               {etape.analyse.remarque ? (
                 <Texte type="petit" couleur={C.orange}>
                   {etape.analyse.remarque}
                 </Texte>
               ) : null}
               <Bouton
-                titre="Ajouter au journal"
+                titre={`Ajouter ${totauxPart(etape.analyse.aliments).kcal} kcal`}
                 desactive={totauxPart(etape.analyse.aliments).kcal === 0}
                 onPress={() => {
                   const t = totauxPart(etape.analyse.aliments);

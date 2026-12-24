@@ -15,8 +15,6 @@ const racine = path.resolve(import.meta.dirname, '../..');
 const site = path.resolve(racine, process.env.SITE ?? 'dist/app');
 const captures = path.resolve(process.argv[2] ?? path.join(racine, 'qa-sortie/iphone'));
 mkdirSync(captures, { recursive: true });
-// APPLI_ESSAI=1 (comme à la construction) : teste aussi les modifications encore à revoir, cachées à tout le monde.
-const ESSAI = process.env.APPLI_ESSAI === '1';
 
 // Petit serveur qui se comporte comme GitHub Pages (/repas → repas.html, sinon 404).
 let swSuffixe = '';
@@ -70,7 +68,10 @@ Tu as des œufs chez toi ?
 
 // Menus de la semaine tels que Gemini les renvoie (JSON).
 const repasMenu = (moment, nom, kcal, ingredients) => ({ moment, nom, kcal, proteinesG: 32, lipidesG: 12, glucidesG: 45, tempsMin: 20, ingredients, etapes: ['Coupe les légumes en petits dés.', 'Fais cuire 10 à 12 min à feu doux.', 'Sers bien chaud.'] });
-function menusSemaine(demande) {
+function menusSemaine(demande, consigne) {
+  // Comme l'IA : seulement les repas demandés, avec un dernier jour trop léger que l'appli doit rattraper.
+  const voulus = [['petit-dej', 'petit-déj'], ['dejeuner', 'déjeuner'], ['collation', 'collation'], ['diner', 'dîner']].filter(([, nom]) => consigne.includes(`${nom} (environ`)).map(([m]) => m);
+  const plus = voulus.length === 2 ? 1.5 : 1;
   const dates = [...demande.matchAll(/\d{4}-\d{2}-\d{2}/g)].map((m) => m[0]);
   const plats = ['Chili sin carne', 'Curry de pois chiches', 'Omelette aux légumes', 'Saumon et brocolis', 'Pâtes au thon', 'Wok de poulet', 'Soupe et tartines'];
   return {
@@ -79,7 +80,7 @@ function menusSemaine(demande) {
       repasMenu('dejeuner', `Poulet, riz et légumes n°${i + 1}`, 650, ['240 g de poulet', '160 g de riz']),
       repasMenu('collation', 'Pomme et amandes', 180, ['2 pommes', '40 g d’amandes']),
       repasMenu('diner', plats[i], 620, ['240 g de haricots rouges', '2 tomates']),
-    ] })),
+    ].filter((x) => voulus.includes(x.moment)).map((x) => ({ ...x, kcal: Math.round(x.kcal * plus * (i === 6 ? 0.8 : 1)) })) })),
     courses: [{ rayon: 'Fruits et légumes', articles: ['14 pommes', '8 tomates', '4 courgettes'] }, { rayon: 'Frais', articles: ['Skyr 2 kg', 'Poulet 1,2 kg'] }, { rayon: 'Épicerie', articles: ['Riz 1 kg', 'Avoine 500 g'] }],
     conseil: 'Fais cuire le riz pour 3 jours dès dimanche.',
   };
@@ -111,7 +112,7 @@ async function iphone({ installee = true, donnees = true, sw = 'block' } = {}) {
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
     const demande = q.postDataJSON().contents.at(-1).parts.at(-1).text ?? '';
     const texte = demande.startsWith('Prépare mes menus')
-      ? JSON.stringify(menusSemaine(demande))
+      ? JSON.stringify(menusSemaine(demande, q.postDataJSON().system_instruction.parts[0].text))
       : /^Propose une? autre/.test(demande)
         ? JSON.stringify(repasMenu('diner', 'Salade de lentilles et feta', 540, ['200 g de lentilles', '80 g de feta']))
         : demande.startsWith('Donne une autre réponse')
@@ -172,16 +173,6 @@ const tests = {
     assert.equal(await page.getByText('Installe Appli Minceur').count(), 0);
     await photo('02-bienvenue');
     await vu('Créer mon profil').click();
-    if (!ESSAI) {
-      // Version de tout le monde : le profil se remplit sur sa page, comme avant.
-      await page.waitForURL(`${URL_APPLI}profil`);
-      for (const [i, v] of [['30', '34'], ['180', '178'], ['90', '88'], ['80', '80']]) await page.getByPlaceholder(i, { exact: true }).fill(v);
-      await vu('Enregistrer', { exact: true }).click();
-      await page.waitForURL(URL_APPLI);
-      await vu('OBJECTIFS DU JOUR').waitFor();
-      assert.equal(await page.getByText(/^POUR BIEN DÉMARRER/).count(), 0);
-      return { ctx, erreurs };
-    }
     await vu('Continuer', { exact: true }).click();
     await vu(/^Choisis homme ou femme/).waitFor();
     await vu('Femme', { exact: true }).click();
@@ -197,6 +188,11 @@ const tests = {
     await photo('02-etape-2');
     await vu('Continuer', { exact: true }).click();
     await vu('4', { exact: true }).click();
+    // Repas habituels : déjeuner et dîner proposés, au moins un obligatoire.
+    for (const r of ['Déjeuner', 'Dîner']) await vu(`✓ ${r}`, { exact: true }).click();
+    await vu('Continuer', { exact: true }).click();
+    await vu('Choisis au moins un repas.').waitFor();
+    for (const r of ['Dîner', 'Collation']) await vu(r, { exact: true }).click();
     await photo('02-etape-3');
     // Revenir en arrière garde les réponses.
     await vu('Retour', { exact: true }).click();
@@ -212,6 +208,7 @@ const tests = {
     await page.reload();
     const d = await page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
     assert.deepEqual([d.profil.sexe, d.profil.poidsKg, d.profil.joursSport, d.pesees.length], ['femme', 92, 4, 1]);
+    assert.deepEqual(d.profil.repasHabituels, ['collation', 'diner']);
     // La clé IA s'ouvre en premier dans Profil, puis la tâche se coche.
     await vu('Activer l’IA (gratuit, 5 min)').click();
     await page.getByPlaceholder('AIza...').fill('AIzaFAUSSE-CLE-DE-TEST');
@@ -284,7 +281,7 @@ const tests = {
       d.eauMl = { [jour(0)]: 2500, [jour(2)]: 2750 };
       d.derniereSauvegarde = jour(0);
       localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
-      localStorage.setItem('appli-minceur/version-vue', '1.1');
+      localStorage.setItem('appli-minceur/version-vue', '1.2');
     });
     await page.reload();
     await vu('OBJECTIFS DU JOUR').waitFor();
@@ -332,6 +329,69 @@ const tests = {
     assert.equal(await page.getByText('Photos de progression', { exact: true }).count(), 0);
     const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(large <= 0, `Accueil déborde de ${large} px`);
+    return { ctx, erreurs };
+  },
+  async 'Accueil : une fête à chaque objectif, visible en revenant sur l’accueil'() {
+    const { ctx, page, photo, erreurs, onglet, dialogue } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const fete = page.getByTestId('fete');
+    const attendre = async (titre, nom, pause) => {
+      await fete.getByText(titre).waitFor();
+      await page.waitForTimeout(pause);
+      const nb = await fete.locator('> div').count();
+      await photo(nom);
+      await fete.waitFor({ state: 'detached' });
+      return nb;
+    };
+    await page.goto(URL_APPLI);
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      const jour = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE');
+      const r = d.repas[0];
+      d.repas = [{ ...r, proteinesG: 40 }, { ...r, id: 'h1', date: jour(1), moment: 'diner', proteinesG: 110 }];
+      d.eauMl = { [jour(0)]: 2500 };
+      d.profil.repasHabituels = ['petit-dej', 'dejeuner', 'diner'];
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+      localStorage.setItem('appli-minceur/version-vue', '1.2');
+    });
+    await page.reload();
+    // L'objectif Repas suit les repas habituels du Profil ; rien choisi = déjeuner et dîner.
+    await page.getByRole('button', { name: 'Objectif Repas : 1/3' }).waitFor();
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      delete d.profil.repasHabituels;
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await page.getByRole('button', { name: 'Objectif Repas : 1/2' }).waitFor();
+    // 1 sur 4 : un petit éclat, sans bloquer les appuis.
+    await vu('ENCORE 3 POUR RÉUSSIR').waitFor();
+    await page.getByRole('button', { name: /^Objectif Eau/ }).click();
+    const nb1 = await attendre('Objectif Eau rempli !', '38-fete-1', 500);
+    // Repas (2 par jour suffisent) et protéines remplis depuis l'onglet Repas : 3 sur 4, fêtés au retour.
+    await onglet('Repas');
+    await vu('Copier les repas d’hier').click();
+    await dialogue.getByRole('button', { name: /^Tout copier/ }).click();
+    await vu('✓ 1 repas copié').waitFor();
+    await page.waitForTimeout(3500);
+    await onglet("Aujourd'hui");
+    const nb3 = await attendre('Journée réussie !', '39-fete-3', 1100);
+    // Une activité : 4 sur 4.
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      d.pas = { [new Date().toLocaleDateString('sv-SE')]: 9000 };
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    const nb4 = await attendre('Journée parfaite !', '40-fete-4', 2300);
+    assert.ok(nb1 < nb3 && nb3 < nb4, `${nb1}, ${nb3}, ${nb4} confettis`);
+    // Pas de deuxième fois après relance, sauf en touchant le titre.
+    await page.reload();
+    await vu(/JOURNÉE PARFAITE/).waitFor();
+    await page.waitForTimeout(1200);
+    assert.equal(await fete.count(), 0);
+    await vu(/JOURNÉE PARFAITE/).click();
+    await fete.waitFor();
     return { ctx, erreurs };
   },
   async 'Défi : classement, message de groupe, relance'() {
@@ -828,11 +888,19 @@ const tests = {
     await page.getByText('Poulet riz (×0,5)', { exact: true }).last().click();
     await page.waitForTimeout(400);
     await photo('repas-04-modifier');
-    if (ESSAI) await vu('Ajouter une copie').click();
-    else {
-      assert.equal(await page.getByText('Ajouter une copie').count(), 0);
-      await vu('Enregistrer', { exact: true }).click();
-    }
+    assert.ok(await vu('Enregistrer', { exact: true }).boundingBox().then((b) => b.y + b.height < 740), 'Enregistrer doit être visible sans défiler');
+    // Une correction tapée survit au choix de la quantité.
+    const kcal = page.getByLabel('KCAL', { exact: true });
+    await kcal.fill('400');
+    // Les autres valeurs suivent toutes seules.
+    assert.equal(await page.getByLabel('PROT. (G)', { exact: true }).inputValue(), '30');
+    await vu(/Les autres valeurs ont suivi : 310 → 400 kcal/).waitFor();
+    await vu('2', { exact: true }).last().click();
+    assert.equal(await kcal.inputValue(), '800');
+    await vu('1', { exact: true }).last().click();
+    assert.equal(await kcal.inputValue(), '400');
+    await kcal.fill('310');
+    await vu('Ajouter une copie').click();
     // Étiquette pour 100 g, kcal calculées avec les macros.
     await vu('Manuel', { exact: true }).click();
     await vu('Étiquette (100 g)').click();
@@ -855,7 +923,8 @@ const tests = {
     await pasDeDebordement('Boissons');
     assert.deepEqual(await repas(), [
       ['Riz blanc cuit 200 g, Œuf (dur ou au plat) 110 g', 'diner', 435],
-      ...Array(ESSAI ? 2 : 1).fill(['Poulet riz (×0,5)', 'diner', 310]),
+      ['Poulet riz (×0,5)', 'diner', 310],
+      ['Poulet riz (×0,5)', 'diner', 310],
       ['Granola · 50 g', 'diner', 230],
       ['Bière (demi 25 cl) (×2)', 'boisson', 210],
     ]);
@@ -883,25 +952,41 @@ const tests = {
         : route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: texte }] }, finishReason: 'STOP' }] }) }));
     await page.goto(`${URL_APPLI}repas`);
     await choisirPhoto(page, () => vu('Galerie', { exact: true }).click(), await grandePhoto(page));
-    const attendu = ESSAI ? 226 : 280;
-    if (ESSAI) {
-      await page.getByLabel('Grammes de Pâtes').fill('');
-      await page.getByLabel('Grammes de Pâtes').fill('300');
-      await vu(/Un aliment oublié/).click();
-      await page.getByLabel('Chercher un aliment').fill('parmesan');
-      await page.getByLabel('Ajouter Parmesan').click();
-      await vu('Moitié', { exact: true }).click();
-    } else {
-      assert.equal(await page.getByText(/Un aliment oublié|J’EN AI MANGÉ/).count(), 0);
-      await vu('200 g · 280 kcal · cuites').waitFor();
-    }
-    await vu(String(attendu), { exact: true }).waitFor(); // essai : (300 × 1,4 + 8 × 4) / 2
+    const attendu = 376;
+    await page.getByLabel('Grammes de Pâtes').fill('');
+    await page.getByLabel('Grammes de Pâtes').fill('300');
+    // Aller voir un autre onglet ne perd pas l'analyse.
+    await vu('Aliments', { exact: true }).click();
+    await vu('Compose ton assiette').waitFor();
+    await vu('Photo', { exact: true }).click();
+    assert.equal(await page.getByLabel('Grammes de Pâtes').inputValue(), '300');
+    await vu('+ Ajouter un aliment oublié').click();
+    await page.getByLabel('Chercher un aliment').fill('parmesan');
+    await page.getByLabel('Ajouter Parmesan').click();
+    // Absent de la liste : l'IA l'estime, les grammes corrigés ne bougent pas.
+    texte = JSON.stringify({ aliments: [{ ...plat, nom: 'Tiramisu', grammes: 100, grammesMin: 90, grammesMax: 110, kcal100g: 300 }], questions: [], remarque: '' });
+    await vu('+ Ajouter un aliment oublié').click();
+    await page.getByLabel('Chercher un aliment').fill('tiramisu');
+    await vu('Demander à l’IA : tiramisu').click();
+    await vu('Tiramisu', { exact: true }).waitFor();
+    assert.equal(await page.getByLabel('Grammes de Pâtes').inputValue(), '300');
+    await vu('Moitié', { exact: true }).click();
+    await vu('Moitié de 752 kcal').waitFor(); // 300 × 1,4 + 8 × 4 + 300
     const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     assert.ok(large <= 0, `Estimation déborde de ${large} px`);
-    await vu('Ajouter au journal').scrollIntoViewIfNeeded();
+    await vu(`Ajouter ${attendu} kcal`).scrollIntoViewIfNeeded();
     await photo('repas-07-photo-part');
-    await vu('Ajouter au journal').click();
+    await vu(`Ajouter ${attendu} kcal`).click();
     await page.waitForFunction((k) => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.at(-1).kcal === k, attendu);
+    // Rien de reconnu : on peut quand même ajouter un aliment.
+    texte = JSON.stringify({ aliments: [], questions: [], remarque: 'Je ne vois pas de nourriture.' });
+    await choisirPhoto(page, () => vu('Galerie', { exact: true }).click(), await grandePhoto(page));
+    await vu('Je ne vois pas de nourriture.').waitFor();
+    await vu('+ Ajouter un aliment oublié').click();
+    await page.getByLabel('Chercher un aliment').fill('banane');
+    await page.getByLabel('Ajouter Banane').click();
+    await vu('Ajouter 108 kcal').waitFor();
+    await vu('Annuler', { exact: true }).click();
     // Restaurant : le nom tapé est proposé la fois suivante.
     texte = JSON.stringify({ resume: 'Prends la salade.', plats: [{ nom: 'Salade', categorie: 'conseille', kcal: 400, kcalMin: 350, kcalMax: 450, proteinesG: 30, glucidesG: 10, lipidesG: 20, pourquoi: '', astuce: '' }] });
     await vu(/^Au restaurant/).click();
@@ -914,6 +999,69 @@ const tests = {
     assert.equal(await page.getByPlaceholder(/Chez Paulette/).inputValue(), 'Chez Mario');
     await page.waitForTimeout(400);
     await photo('repas-08-restaurants');
+    return { ctx, erreurs };
+  },
+  async 'Modifier un repas : le nouveau nom recalcule les valeurs ; repas habituels du Profil'() {
+    const { ctx, page, erreurs, photo } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    const case_ = (nom) => page.getByLabel(nom, { exact: true });
+    await page.goto(`${URL_APPLI}profil`);
+    await page.getByPlaceholder('AIza...').fill('AIzaFAUSSE-CLE-DE-TEST');
+    await page.getByText('3. Tester et enregistrer', { exact: true }).click();
+    await page.getByText('Clé valide et enregistrée').waitFor();
+    // Repas habituels : rien d'imposé, on choisit déjeuner et dîner.
+    await vu(/Rien de choisi : l’appli compte sur un déjeuner et un dîner/).waitFor();
+    await page.getByLabel('Déjeuner : repas habituel', { exact: true }).click();
+    await page.getByLabel('Dîner : repas habituel').click();
+    await page.getByLabel('Dîner : repas habituel').scrollIntoViewIfNeeded();
+    await photo('repas-10-habituels');
+    page.on('dialog', (d) => d.accept());
+    await vu('Enregistrer', { exact: true }).click();
+    await page.waitForFunction(() => String(JSON.parse(localStorage.getItem('appli-minceur/v1')).profil.repasHabituels) === 'dejeuner,diner');
+
+    let reponse = { aliments: [{ nom: 'Lasagnes', grammes: 400, grammesMin: 380, grammesMax: 420, cuisson: '', kcal100g: 150, proteines100g: 8, lipides100g: 7, glucides100g: 14, confiance: 0.9 }], questions: [], remarque: '' };
+    let echec = false;
+    let appels = 0;
+    await ctx.route(/generativelanguage\.googleapis\.com/, async (route) => {
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
+      appels++;
+      if (echec) return route.fulfill({ status: 400, headers: cors, contentType: 'application/json', body: JSON.stringify({ error: { code: 400, message: 'non' } }) });
+      await new Promise((r) => setTimeout(r, 600));
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(reponse) }] }, finishReason: 'STOP' }] }) });
+    });
+    const repas = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas.map((r) => [r.nom, r.kcal, r.proteinesG]));
+    await page.goto(`${URL_APPLI}repas`);
+    await page.getByText('Poulet riz', { exact: true }).last().click();
+    const nom = case_('ALIMENT OU PLAT');
+    await nom.fill('Lasagnes');
+    // Un seul appui sur Enregistrer montre d'abord les nouvelles valeurs, sans rien noter.
+    await vu('Enregistrer', { exact: true }).click();
+    await vu(/Je recalcule les valeurs/).waitFor();
+    await vu(/Les autres valeurs ont suivi : 620 → 600 kcal/).waitFor();
+    assert.equal(await case_('PROT. (G)').inputValue(), '32');
+    assert.deepEqual(await repas(), [['Poulet riz', 620, 45]]);
+    // Une case tapée à la main reste, même si le nom change encore.
+    await case_('PROT. (G)').fill('40');
+    assert.equal(await case_('KCAL').inputValue(), '632');
+    await page.waitForTimeout(300);
+    await photo('repas-09-valeurs-suivent');
+    await nom.fill('Riz blanc cuit 200 g');
+    await case_('LIP. (G)').focus();
+    assert.equal(await case_('PROT. (G)').inputValue(), '40');
+    assert.equal(appels, 1, 'un aliment connu ne demande pas l’IA');
+    // Tout remettre.
+    await vu('Remettre comme avant').click();
+    assert.equal(await nom.inputValue(), 'Poulet riz');
+    assert.equal(await case_('KCAL').inputValue(), '620');
+    // IA en panne : on peut quand même enregistrer.
+    echec = true;
+    await nom.fill('Plat inconnu');
+    await vu('Enregistrer', { exact: true }).click();
+    await vu(/Les valeurs n’ont pas changé/).waitFor({ timeout: 20000 });
+    await vu('Enregistrer', { exact: true }).click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).repas[0].nom === 'Plat inconnu');
+    assert.deepEqual(await repas(), [['Plat inconnu', 620, 45]]);
     return { ctx, erreurs };
   },
   async 'Scanner : allergies du profil, produit gardé, utilisable sans réseau'() {
@@ -1089,16 +1237,43 @@ const tests = {
     await page.getByText('Clé valide et enregistrée').waitFor();
     await onglet('Coach');
     await page.getByRole('button', { name: 'Menus de la semaine' }).click();
-    if (ESSAI) {
-      await page.getByPlaceholder(/4 œufs/).fill('6 œufs');
-      await vu('2', { exact: true }).click();
-      await vu('2 fois par semaine').click();
-      await vu('Petit budget').click();
-      await page.waitForTimeout(500);
-      await photo('33-menus-reglages');
-    } else assert.equal(await page.getByText('Pour combien de personnes ?').count(), 0);
+    await page.getByPlaceholder(/4 œufs/).fill('6 œufs');
+    // Comme Roman : ni petit-déj ni collation.
+    await page.getByRole('checkbox', { name: 'Petit-déj' }).click();
+    await page.getByRole('checkbox', { name: 'Collation' }).click();
+    await vu('2', { exact: true }).click();
+    await vu('En avance', { exact: true }).click();
+    await vu('Petit budget').click();
+    // Gardés même sans préparer la semaine.
+    await page.reload();
+    await page.getByRole('button', { name: 'Menus de la semaine' }).click();
+    assert.equal(await page.getByPlaceholder(/4 œufs/).inputValue(), '6 œufs');
+    await vu(/^Tu cuisines 2 fois/).waitFor();
+    assert.deepEqual((await lire('appli-minceur/v1')).profil.repasHabituels, ['dejeuner', 'diner']);
+    await page.waitForTimeout(500);
+    await photo('33-menus-reglages');
     const consigne = (await appel(() => vu('Préparer ma semaine').click())).system_instruction.parts[0].text;
-    if (ESSAI) for (const m of [/pour 2 personnes/, /2 fois dans la semaine/, /petit budget/, /Déjà à la maison : 6 œufs/]) assert.match(consigne, m);
+    for (const m of [/pour 2 personnes/, /2 fois dans la semaine/, /petit budget/, /Déjà à la maison : 6 œufs/, /dans cet ordre : déjeuner \(environ \d+ kcal\), dîner \(environ \d+ kcal\)\./]) assert.match(consigne, m);
+    // Les réglages se retrouvent en haut des menus ; y passer ne perd rien.
+    await vu('déjeuner et dîner · 2 personnes · cuisine 2 fois par semaine · petit budget').waitFor();
+    await page.getByRole('button', { name: 'Modifier les réglages des menus' }).click();
+    await vu('Remplacer mes menus').waitFor();
+    await page.waitForTimeout(500);
+    await photo('40-menus-modifier-reglages');
+    await vu('Garder mes menus actuels').click();
+    assert.equal(await page.getByText('PETIT-DÉJ', { exact: true }).count(), 0);
+    // Chaque jour atteint l'objectif, le dernier compris.
+    await vu('Chili sin carne').waitFor();
+    await page.waitForFunction(() => !!localStorage.getItem('appli-minceur/planning-v1'));
+    const semaine = await lire('appli-minceur/planning-v1');
+    for (const j of semaine.jours) {
+      const total = j.repas.reduce((s, x) => s + x.kcal, 0);
+      assert.ok(Math.abs(total - semaine.objectifKcal) <= semaine.objectifKcal * 0.03 + 4, `${j.date} : ${total} kcal pour ${semaine.objectifKcal}`);
+    }
+    await page.getByText(String(Number(semaine.jours[6].date.slice(8))), { exact: true }).last().click();
+    await vu('✓ dans ton objectif').waitFor();
+    await photo('39-menus-dernier-jour');
+    await vu('Auj.').click();
 
     // Préférée, puis changer avec une raison.
     await vu('Chili sin carne').waitFor();
@@ -1120,7 +1295,7 @@ const tests = {
 
     // Mode cuisine avec minuteur.
     // (la recette est restée ouverte depuis le premier changement)
-    await vu(ESSAI ? 'INGRÉDIENTS (2 PERSONNES)' : 'INGRÉDIENTS (1 PERSONNE)').waitFor();
+    await vu('INGRÉDIENTS (2 PERSONNES)').waitFor();
     await vu('🍳 Cuisiner pas à pas').click();
     await page.clock.install();
     await vu('Commencer').click();
@@ -1173,7 +1348,7 @@ const tests = {
     await page.clock.runFor(1000);
     await page.getByPlaceholder('Écris au coach…').fill('Et ce soir ?');
     const q = await appel(() => page.getByText('➤').click());
-    assert.match(q.system_instruction.parts[0].text, /dîner : Chili sin carne \(620 kcal\)/);
+    assert.match(q.system_instruction.parts[0].text, /dîner : Chili sin carne \(\d+ kcal\)/);
     return { ctx, erreurs };
   },
   async 'Scanner : code-barres lu par la caméra, sans serveur tiers'() {

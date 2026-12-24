@@ -6,6 +6,7 @@ import {
   alertesRepas,
   ecartJour,
   famillesInterdites,
+  momentsVoulus,
   nettoyerPlanning,
   nomJour,
   septJours,
@@ -17,7 +18,7 @@ import { texteCourses } from './courses.ts';
 import { genererPlanning, remplacerRepas } from './planning-ia.ts';
 
 const dates = septJours('2026-12-21');
-const ctx: ContextePlanning = { objectifKcal: 1800, proteinesG: 130, regime: 'pas de porc, allergie aux noix', avecCollation: true, dates };
+const ctx: ContextePlanning = { objectifKcal: 1800, proteinesG: 130, regime: 'pas de porc, allergie aux noix', moments: momentsVoulus(), dates };
 
 const repas = (moment: string, nom: string, kcal: number, ingredients: string[] = ['100 g de riz']) => ({
   moment, nom, kcal, proteinesG: 30, lipidesG: 10, glucidesG: 40, tempsMin: 15, ingredients, etapes: ['Cuire.'],
@@ -38,7 +39,7 @@ test('planning : la consigne contient l’objectif kcal, les protéines et le r�
   assert.ok(s.includes('130 g de protéines'));
   assert.ok(s.includes('pas de porc, allergie aux noix'));
   assert.ok(s.includes('collation'));
-  assert.ok(!systemePlanning({ ...ctx, avecCollation: false, regime: undefined }).includes('collation'));
+  assert.ok(!systemePlanning({ ...ctx, moments: momentsVoulus(['dejeuner', 'diner']), regime: undefined }).includes('collation'));
   assert.ok(!systemePlanning({ ...ctx, regime: undefined }).includes('Régime'));
 });
 

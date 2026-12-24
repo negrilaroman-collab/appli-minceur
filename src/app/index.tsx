@@ -10,6 +10,7 @@ import { objectifEauMl } from '@/lib/eau';
 import { CourbePoids } from '@/components/courbe-poids';
 import { CarteDefiAmis } from '@/components/defi-amis';
 import { CartePhotosProgression } from '@/components/photos-progression';
+import { FeteObjectifs, useFeteObjectifs } from '@/components/fete-objectifs';
 import { ObjectifsDuJour } from '@/components/objectifs-du-jour';
 import { PersonnaliserAccueil } from '@/components/personnaliser-accueil';
 import { BandeauTrophee, BoutonSerie, EcranRegularite } from '@/components/regularite';
@@ -46,6 +47,9 @@ export default function AujourdhuiScreen() {
   const [saisiePoids, setSaisiePoids] = useState(false);
   const [resto, setResto] = useState(false);
   const [voirRegularite, setVoirRegularite] = useState(false);
+
+  const objectifs = regularite?.objectifs(jour) ?? [];
+  const fete = useFeteObjectifs({ jour, objectifs, actif: !accueilMasque?.includes('objectifs'), cache: resto || voirRegularite });
 
   if (!pret) return <Ecran titre="Aujourd'hui">{null}</Ecran>;
 
@@ -113,7 +117,8 @@ export default function AujourdhuiScreen() {
     <Ecran
       titre={profil.prenom?.trim() ? `Salut ${profil.prenom.trim()} 👋` : "Aujourd'hui"}
       sousTitre={ESSAI ? `Essai · ${dateLongue()}` : dateLongue()}
-      droite={<BoutonSerie jours={regularite.serie.jours} onPress={() => setVoirRegularite(true)} />}>
+      droite={<BoutonSerie jours={regularite.serie.jours} onPress={() => setVoirRegularite(true)} />}
+      dessus={fete.fete && <FeteObjectifs fete={fete.fete} onFin={fete.finir} />}>
       <BandeauMiseAJour />
       <BandeauNouveautes />
       <CarteAValider />
@@ -157,7 +162,7 @@ export default function AujourdhuiScreen() {
       {/* 3. Objectifs du jour, puis eau et pas : une ligne chacun */}
       {(montre('objectifs') || montre('eau')) && (
         <Carte>
-          {montre('objectifs') && <ObjectifsDuJour jour={jour} objectifs={regularite.objectifs(jour)} onEau={() => ajouterEau(jour, 250)} />}
+          {montre('objectifs') && <ObjectifsDuJour objectifs={objectifs} onEau={() => ajouterEau(jour, 250)} onRevoir={fete.revoir} />}
           {montre('eau') && (
             <>
               <CarteBoissons jour={jour} compact />

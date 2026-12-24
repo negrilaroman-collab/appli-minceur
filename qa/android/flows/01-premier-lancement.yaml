@@ -8,22 +8,45 @@ name: 01-premier-lancement
     timeout: 90000
 - takeScreenshot: 01-bienvenue
 - tapOn: "Créer mon profil"
+# Étape 1 : toi
+- tapOn: "Homme"
 - tapOn: "30"
 - inputText: "34"
 - tapOn: "180"
 - inputText: "178"
+- hideKeyboard
+- takeScreenshot: 01-etape-1
+- tapOn: "Continuer"
+# Étape 2 : ton objectif
 - tapOn: "90"
 - inputText: "88"
 - tapOn: "80"
 - inputText: "80"
 - hideKeyboard
-- takeScreenshot: 01-profil-rempli
+- tapOn: "Continuer"
+# Étape 3 : ton quotidien, avec les repas pris d'habitude
 - scrollUntilVisible:
-    element: "Enregistrer"
+    element: "Quels repas prends-tu d’habitude ?"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: 01-etape-3
+- scrollUntilVisible:
+    element: "Continuer"
     direction: DOWN
     timeout: 60000
-- tapOn: "Enregistrer"
+- tapOn: "Continuer"
+# Étape 4 : ton plan
 - extendedWaitUntil:
-    notVisible: "Créer mon profil"
+    visible: "CHAQUE JOUR"
+    timeout: 10000
+- takeScreenshot: 01-etape-4
+- scrollUntilVisible:
+    element: "C’est parti"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "C’est parti"
+- extendedWaitUntil:
+    visible: "POUR BIEN DÉMARRER.*"
     timeout: 10000
 - takeScreenshot: 01-accueil

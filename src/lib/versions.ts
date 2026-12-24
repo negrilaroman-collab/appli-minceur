@@ -7,6 +7,18 @@ export interface VersionAppli {
 
 export const VERSIONS: VersionAppli[] = [
   {
+    numero: '1.2',
+    nouveautes: [
+      '🍽️ Tes repas à toi : choisis ceux que tu prends, tes kcal et tes menus s’adaptent',
+      '✏️ Modifier un repas : change une valeur, les autres suivent',
+      '📷 Photo : grammes et part mangée à régler, aliment oublié ajouté par l’IA',
+      '📅 Menus : chaque jour atteint ton objectif, jusqu’à la fin de la semaine',
+      '🎉 Une fête à chaque objectif rempli, de plus en plus belle',
+      '👋 Premier lancement en 4 petites étapes',
+      '⌨️ Le clavier ne cache plus les cases à remplir',
+    ],
+  },
+  {
     numero: '1.1',
     nouveautes: [
       '🔔 Rappels pour noter tes repas, faire ta séance et te peser (Android, dans Profil)',

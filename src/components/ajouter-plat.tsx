@@ -1,6 +1,6 @@
 // Fenêtre « Ajouter au journal » : un plat estimé par le coach, déjà rempli, à ajuster si besoin puis valider.
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 
 import { Bouton, C, Champ, Choix, Segments, Texte } from '@/components/ui';
 import { platPourJournal, type PlatCoach } from '@/lib/coach-plats';
@@ -62,7 +62,7 @@ function Formulaire({ plat, reste, onFermer, onAjouter }: Props & { plat: PlatCo
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onFermer}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.6)' }}>
         <Pressable style={{ flex: 1 }} onPress={onFermer} accessibilityLabel="Fermer" />
         <View style={{ backgroundColor: C.background, borderTopLeftRadius: 24, borderTopRightRadius: 24, borderColor: C.bordure, borderWidth: 1, maxHeight: '90%' }}>
           <ScrollView contentContainerStyle={{ padding: 20, gap: 12 }} keyboardShouldPersistTaps="handled">
