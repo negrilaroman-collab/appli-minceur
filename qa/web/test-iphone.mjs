@@ -184,7 +184,7 @@ const tests = {
       const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
       const debut = new Date(Date.now() - 21 * 864e5).toLocaleDateString('sv-SE');
       Object.assign(d.profil, { lieuSport: 'halteres', joursSport: 4, debutProgramme: debut });
-      d.seancesFaites = [1, 2, 3].flatMap((n) => [0, 1, 2].map((i) => `${debut}:${n}:${i}`));
+      d.seancesFaites = [1, 2, 3].flatMap((n) => [0, 1, 2, 3].map((i) => `${debut}:${n}:${i}`));
       d.charges = { 'Goblet squat': { kg: 10, prochaineKg: 11, date: debut } };
       localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
     });
@@ -243,7 +243,7 @@ const tests = {
     await vu('Bien joué !').waitFor();
     await vu('Fermer', { exact: true }).click();
     let d = await donnees();
-    assert.equal(d.seancesFaites.length, 10);
+    assert.equal(d.seancesFaites.length, 13);
     assert.deepEqual(d.journalSport.map((s) => [s.titre, s.type, s.dureeMin]), [['Corps entier', 'muscu', 4], ['Étirements', 'souplesse', 5]]);
     assert.deepEqual(d.historiqueCharges['Goblet squat'].map((p) => p.kg), [10, 12]);
 
@@ -275,12 +275,44 @@ const tests = {
     await page.getByRole('alertdialog').getByRole('button', { name: 'Retirer' }).click();
     await page.clock.runFor(500);
     d = await donnees();
-    assert.deepEqual([d.seancesFaites.length, d.journalSport.map((s) => s.titre)], [9, ['Étirements', 'Vélo', 'Express du matin']]);
+    assert.deepEqual([d.seancesFaites.length, d.journalSport.map((s) => s.titre)], [12, ['Étirements', 'Vélo', 'Express du matin']]);
     for (const nom of ['Programme', 'Bonus', 'Progrès']) {
       await vu(nom, { exact: true }).click();
       const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       assert.ok(large <= 0, `${nom} déborde de ${large} px`);
     }
+    return { ctx, erreurs };
+  },
+  async 'Sport : semaines au rythme des séances'() {
+    const { ctx, page, photo, erreurs, onglet, dialogue } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    await page.goto(URL_APPLI);
+    // Profil créé il y a 5 semaines, aucune séance faite : on reste en semaine 1, ici et sur l'accueil.
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      d.profil.debutProgramme = new Date(Date.now() - 35 * 864e5).toLocaleDateString('sv-SE');
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await vu('SPORT · SEMAINE 1/12').waitFor();
+    await onglet('Sport');
+    await vu('Semaine 1 · Fondations').waitFor();
+    // Passer à la main, puis revenir.
+    await vu('Passer à la semaine 2 ›').click();
+    await dialogue.getByRole('button', { name: 'Passer à la semaine 2' }).click();
+    await vu('Semaine 2 · Fondations').waitFor();
+    await page.getByRole('button', { name: 'Semaine précédente' }).click();
+    await vu('‹ Revenir à la semaine 1').click();
+    await vu('en cours, à ton rythme').waitFor();
+    await vu('Semaine 1 · Fondations').waitFor();
+    // Les 3 séances cochées : la semaine 2 s'ouvre et reste après relance.
+    for (let i = 0; i < 3; i++) await vu('J’ai fait cette séance').click();
+    await vu('Semaine 1 terminée 💪 Voici la semaine 2.').waitFor();
+    await photo('19-sport-rythme');
+    await page.reload();
+    await vu('Semaine 2 · Fondations').waitFor();
+    await onglet("Aujourd'hui");
+    await vu('SPORT · SEMAINE 2/12').waitFor();
     return { ctx, erreurs };
   },
   async 'Repas : suppression avec confirmation'() {

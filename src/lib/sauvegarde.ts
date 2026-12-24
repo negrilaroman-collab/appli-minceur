@@ -92,6 +92,8 @@ function lireSport(d: Record<string, unknown>, donnees: Donnees): void {
       c.exercices.every((e) => typeof e === 'string' && e in CATALOGUE) && estNombre(c.effortS) && estNombre(c.reposS) && estNombre(c.tours),
   );
   if (circuits.length) donnees.circuitsPerso = circuits;
+  const semaine = d.semaineSport;
+  if (estObjet(semaine) && typeof semaine.debut === 'string' && estNombre(semaine.numero)) donnees.semaineSport = { debut: semaine.debut, numero: semaine.numero };
   if (d.sansEchauffement === true) donnees.sansEchauffement = true;
 }
 

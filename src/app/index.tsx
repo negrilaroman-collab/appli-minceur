@@ -15,8 +15,8 @@ import { Anneau, Bouton, C, Carte, Champ, Ecran, MiniBarre, Raccourci, Repli, Se
 import { medaille, scoresJours } from '@/lib/defi';
 import { bilanTourTaille } from '@/lib/seance-guidee';
 import { moyenne7Jours, objectifMacros } from '@/lib/nutrition';
-import { aujourdhui, cleSeance, useStore } from '@/lib/store';
-import { dateArrivee, decalerJour, libelleDateArrivee, semaineProgramme, semainesJusquaCible, serieJours, vitesseHebdo } from '@/lib/suivi';
+import { aujourdhui, cleSeance, semaineEnCours, useStore } from '@/lib/store';
+import { dateArrivee, decalerJour, libelleDateArrivee, semainesJusquaCible, serieJours, vitesseHebdo } from '@/lib/suivi';
 import { genererProgramme } from '@/lib/training';
 
 const CONSEILS = [
@@ -34,7 +34,7 @@ function dateLongue(): string {
 }
 
 export default function AujourdhuiScreen() {
-  const { pret, profil, repas, pesees, ajouterPesee, seancesFaites, tourTaille } = useStore();
+  const { pret, profil, repas, pesees, ajouterPesee, seancesFaites, semaineSport, tourTaille } = useStore();
   const [poids, setPoids] = useState('');
   const [joursAvant, setJoursAvant] = useState<'0' | '1' | '2'>('0');
   const [saisiePoids, setSaisiePoids] = useState(false);
@@ -75,8 +75,9 @@ export default function AujourdhuiScreen() {
   const semainesRestantes = semainesJusquaCible(moyenne ?? profil.poidsKg, profil.poidsCibleKg, vitesse);
   const conseil = CONSEILS[new Date().getDate() % CONSEILS.length];
 
-  const semaineNum = semaineProgramme(profil.debutProgramme, jour);
-  const semaine = genererProgramme({ niveau: profil.niveauSport, lieu: profil.lieuSport, joursParSemaine: profil.joursSport })[semaineNum - 1];
+  const programme = genererProgramme({ niveau: profil.niveauSport, lieu: profil.lieuSport, joursParSemaine: profil.joursSport });
+  const semaineNum = semaineEnCours({ profil, seancesFaites, semaineSport }, programme);
+  const semaine = programme[semaineNum - 1];
 
   const serie = serieJours(repas, jour);
   const faites = semaine.seances.filter((_, i) => seancesFaites.includes(cleSeance(profil.debutProgramme, semaineNum, i))).length;

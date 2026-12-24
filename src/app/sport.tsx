@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { LigneExercice } from '@/components/fiche-exercice';
 import { LecteurCircuit } from '@/components/lecteur-circuit';
@@ -11,8 +11,7 @@ import { Bouton, C, Carte, Choix, Ecran, Repli, Segments, Texte } from '@/compon
 import { alternatives, CATALOGUE } from '@/lib/catalogue';
 import { ECHAUFFEMENT, ETIREMENTS, minutesCircuit, segmentsCardio, segmentsCircuit, type Circuit } from '@/lib/circuits';
 import { datesSeances, kcalEffort, MET_CARDIO, MET_CIRCUIT, MET_MUSCU, serieSemaines } from '@/lib/journal-sport';
-import { aujourdhui, cleSeance, useStore } from '@/lib/store';
-import { decalerJour, ecartJours, semaineProgramme } from '@/lib/suivi';
+import { aujourdhui, cleSeance, semaineEnCours, useStore } from '@/lib/store';
 import { dureeEstimee, genererProgramme, versionExpress, type Lieu, type Seance } from '@/lib/training';
 
 /** Séance du programme lancée : figée au départ, pour ne pas changer quand elle se coche. */
@@ -26,7 +25,7 @@ const LIEUX: { valeur: Lieu; texte: string }[] = [
 ];
 
 export default function SportScreen() {
-  const { profil, enregistrerProfil, seancesFaites, basculerSeance, journalSport, noterSeance, remplacements, remplacerExercice, sansEchauffement, definirEchauffement } = useStore();
+  const { profil, enregistrerProfil, seancesFaites, semaineSport, choisirSemaine, basculerSeance, journalSport, noterSeance, remplacements, remplacerExercice, sansEchauffement, definirEchauffement } = useStore();
   const [onglet, setOnglet] = useState<'programme' | 'bonus' | 'progres'>('programme');
   const [choisie, setChoisie] = useState<number | null>(null); // semaine affichée
   const [seanceVue, setSeanceVue] = useState<number | null>(null); // séance affichée dans la semaine
@@ -54,11 +53,14 @@ export default function SportScreen() {
   }
 
   const jour = aujourdhui();
-  const actuelle = semaineProgramme(profil.debutProgramme, jour);
-  const fini = ecartJours(profil.debutProgramme.slice(0, 10), jour) >= 12 * 7;
+  const actuelle = semaineEnCours({ profil, seancesFaites, semaineSport }, programme);
+  const seanceFaite = (n: number, i: number) => seancesFaites.includes(cleSeance(profil.debutProgramme, n, i));
+  const semaineFinie = (n: number) => programme[n - 1].seances.every((_, i) => seanceFaite(n, i));
+  const commencee = (n: number) => programme[n - 1].seances.some((_, i) => seanceFaite(n, i));
+  const fini = semaineFinie(12);
   const num = choisie ?? actuelle;
   const semaine = programme[num - 1];
-  const estFaite = (i: number) => seancesFaites.includes(cleSeance(profil.debutProgramme, num, i));
+  const estFaite = (i: number) => seanceFaite(num, i);
   const prochaine = semaine.seances.findIndex((_, i) => !estFaite(i));
   const vue = Math.min(seanceVue ?? Math.max(0, prochaine), semaine.seances.length - 1);
   const complete = semaine.seances[vue];
@@ -75,6 +77,21 @@ export default function SportScreen() {
     setChoisie(Math.min(12, Math.max(1, n)));
     setSeanceVue(null);
   };
+  // Changer de semaine à la main : avancer, ou revenir si on est passé trop vite (rien de coché après).
+  const semaineProposee = num === actuelle ? num + 1 : num;
+  const peutChanger = semaineProposee > actuelle ? semaineProposee <= 12 : !semaineFinie(num) && !programme.slice(num).some((s) => commencee(s.numero));
+  const changerSemaine = () => {
+    const appliquer = () => {
+      choisirSemaine(semaineProposee);
+      setChoisie(null);
+      setSeanceVue(null);
+    };
+    if (semaineProposee < actuelle) return appliquer();
+    Alert.alert(`Passer à la semaine ${semaineProposee} ?`, 'Il reste des séances non cochées avant. Elles restent visibles avec la flèche ‹ et tu pourras revenir en arrière.', [
+      { text: 'Annuler', style: 'cancel' },
+      { text: `Passer à la semaine ${semaineProposee}`, onPress: appliquer },
+    ]);
+  };
   const lancer = (lancee: Lancee) => setEnCours({ ecran: lancee.seance.planCardio ? 'cardio' : sansEchauffement ? 'guidee' : 'echauffement', lancee });
   const noter = ({ seance: s, cle: c }: Lancee, dureeMin: number) => {
     const notee = { date: aujourdhui(), titre: s.titre, type: s.planCardio ? ('cardio' as const) : ('muscu' as const), dureeMin, kcal: kcal(metSeance(s), dureeMin) };
@@ -83,10 +100,8 @@ export default function SportScreen() {
     else basculerSeance(c, notee);
   };
   const cocher = () => {
-    // Séance d'une semaine passée cochée après coup : on la date dans sa semaine.
-    const prevue = decalerJour(profil.debutProgramme.slice(0, 10), (num - 1) * 7 + vue);
     basculerSeance(cle, {
-      date: num < actuelle && prevue < jour ? prevue : jour,
+      date: jour,
       titre: seance.titre,
       type: seance.planCardio ? 'cardio' : 'muscu',
       dureeMin: minutes,
@@ -140,7 +155,7 @@ export default function SportScreen() {
                 <Texte type="gras">
                   Semaine {num} · {semaine.bloc}
                 </Texte>
-                <Texte type="petit">{num === actuelle ? 'en cours' : 'touche pour revenir à cette semaine'}</Texte>
+                <Texte type="petit">{num === actuelle ? 'en cours, à ton rythme' : `touche pour revenir à la semaine ${actuelle}`}</Texte>
               </Pressable>
               <Fleche sens="›" libelle="Semaine suivante" inactif={num === 12} onPress={() => allerSemaine(num + 1)} />
             </View>
@@ -189,6 +204,11 @@ export default function SportScreen() {
               </Pressable>
             ))}
           </View>
+          {num === actuelle && num > 1 && semaineFinie(num - 1) && !commencee(num) && (
+            <Texte type="gras" couleur={C.accent}>
+              Semaine {num - 1} terminée 💪 Voici la semaine {num}.
+            </Texte>
+          )}
           {prochaine < 0 && num === actuelle && (
             <Texte type="gras" couleur={C.accent}>
               Toutes les séances de la semaine sont faites 💪
@@ -257,10 +277,18 @@ export default function SportScreen() {
             <Bouton titre={faite ? '✓ Séance faite' : 'J’ai fait cette séance'} secondaire={!faite} onPress={cocher} />
           </Carte>
 
+          {peutChanger && (
+            <Pressable onPress={changerSemaine} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center', paddingVertical: 8 }}>
+              <Texte type="gras" couleur={C.cyan}>
+                {semaineProposee > actuelle ? `Passer à la semaine ${semaineProposee} ›` : `‹ Revenir à la semaine ${semaineProposee}`}
+              </Texte>
+            </Pressable>
+          )}
+
           <Repli icone="📈" titre="Comment progresser">
             <Carte>
               <Texte type="petit">
-                Avec la séance guidée, note ta charge et ton ressenti : l’appli te dit quoi mettre la fois suivante. Quand tu fais le haut de la fourchette de reps sur toutes les séries sans être à fond (difficulté 8/10 ou moins), augmente la charge ou passe à une variante plus dure à la séance suivante.
+                Le programme avance à ton rythme : la semaine suivante s’ouvre quand toutes les séances sont cochées. Avec la séance guidée, note ta charge et ton ressenti : l’appli te dit quoi mettre la fois suivante. Quand tu fais le haut de la fourchette de reps sur toutes les séries sans être à fond (difficulté 8/10 ou moins), augmente la charge ou passe à une variante plus dure à la séance suivante.
               </Texte>
             </Carte>
           </Repli>

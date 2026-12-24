@@ -4,12 +4,12 @@ import { Pressable, View } from 'react-native';
 
 import { Bouton, C, Carte, Texte } from '@/components/ui';
 import { ajusterObjectif, objectifKcal } from '@/lib/nutrition';
-import { cleSeance, useStore } from '@/lib/store';
+import { useStore } from '@/lib/store';
+import { datesSeances } from '@/lib/journal-sport';
 import { bilanSemaine, decalerJour, ecartJours } from '@/lib/suivi';
-import { genererProgramme } from '@/lib/training';
 
 export function BilanSemaine({ jour }: { jour: string }) {
-  const { profil, pesees, repas, bilans, seancesFaites, enregistrerBilan } = useStore();
+  const { profil, pesees, repas, bilans, seancesFaites, journalSport, enregistrerBilan } = useStore();
   const [ouvert, setOuvert] = useState(false);
   if (!profil) return null;
 
@@ -28,11 +28,9 @@ export function BilanSemaine({ jour }: { jour: string }) {
       : ajusterObjectif(profil, kcal, pertes));
   // Objectif réellement obtenu après ajustement (arrondi à 10 kcal, plancher), pour afficher le bon chiffre.
   const kcalPropose = objectifKcal({ ...profil, ajustementKcal: (profil.ajustementKcal ?? 0) + b.kcalPropose - kcal });
-  // Semaine du programme qui contient la veille : le bilan tombe souvent le 1er jour d'une nouvelle semaine,
-  // la « semaine en cours » afficherait alors toujours 0 séance.
-  const semaineNum = Math.min(12, Math.max(1, Math.floor(ecartJours(profil.debutProgramme, decalerJour(jour, -1)) / 7) + 1));
-  const prevues = genererProgramme({ niveau: profil.niveauSport, lieu: profil.lieuSport, joursParSemaine: profil.joursSport })[semaineNum - 1]?.seances.length ?? 0;
-  const faites = Array.from({ length: prevues }, (_, i) => cleSeance(profil.debutProgramme, semaineNum, i)).filter((c) => seancesFaites.includes(c)).length;
+  // Séances des 7 derniers jours : le programme avance au rythme de chacun, pas avec le calendrier.
+  const depuis = decalerJour(jour, -7);
+  const faites = datesSeances(journalSport ?? [], seancesFaites, jour).filter((d) => d >= depuis && d < jour).length;
 
   const terminer = (kcalApres: number) => enregistrerBilan({ date: jour, kcalAvant: kcal, kcalApres, perteKg: b.perteKg });
 
@@ -80,7 +78,7 @@ export function BilanSemaine({ jour }: { jour: string }) {
       {ligne('Évolution du poids', b.perteKg === null ? '—' : Math.abs(b.perteKg) < 0.05 ? '0 kg' : `${b.perteKg > 0 ? '−' : '+'}${Math.abs(b.perteKg).toFixed(1).replace('.', ',')} kg`)}
       {ligne('Moyenne mangée', b.moyenneKcal === null ? '—' : `${b.moyenneKcal} kcal / jour`)}
       {ligne('Jours notés', `${b.joursNotes} / 7`)}
-      {ligne(`Séances faites (semaine ${semaineNum} du programme)`, `${faites} / ${prevues}`)}
+      {ligne('Séances faites (7 derniers jours)', `${faites} / ${profil.joursSport}`)}
       <Texte>{b.message}</Texte>
       {kcalPropose !== kcal ? (
         <>

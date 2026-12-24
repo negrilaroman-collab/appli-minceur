@@ -6,6 +6,7 @@ import { fusionnerCode, type CodeDefi } from './defi';
 import { DONNEES_VIDES, type BilanEnregistre, type ChargeExo, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
 import type { CircuitPerso } from './circuits';
 import { ajouterPointCharge, type SeanceNotee } from './journal-sport';
+import { semaineRythme, type Semaine } from './training';
 import { ajouterMesure, type TourTaille } from './seance-guidee';
 
 export type { BilanEnregistre, ChargeExo, Donnees, Pesee, ProfilComplet, Repas } from './donnees';
@@ -31,6 +32,8 @@ interface Store extends Donnees {
   supprimerSeanceNotee: (id: string) => void;
   /** Remplace un exercice du programme ; `null` remet celui d'origine. */
   remplacerExercice: (prevu: string, choisi: string | null) => void;
+  /** Place l'utilisateur à une semaine du programme en cours. */
+  choisirSemaine: (numero: number) => void;
   enregistrerCircuit: (c: Omit<CircuitPerso, 'id'>) => void;
   supprimerCircuit: (id: string) => void;
   definirEchauffement: (actif: boolean) => void;
@@ -52,6 +55,13 @@ export const cleSeance = (debutProgramme: string, semaine: number, seance: numbe
 
 const CLE = 'appli-minceur/v1';
 const Ctx = createContext<Store | null>(null);
+
+/** Semaine de sport en cours, au rythme de l'utilisateur (même calcul pour l'accueil et la page Sport). */
+export function semaineEnCours(d: Pick<Donnees, 'profil' | 'seancesFaites' | 'semaineSport'>, programme: Semaine[]): number {
+  const debut = d.profil?.debutProgramme ?? '';
+  const minimum = d.semaineSport?.debut === debut ? d.semaineSport.numero : 1;
+  return semaineRythme(programme, (n, i) => d.seancesFaites.includes(cleSeance(debut, n, i)), minimum);
+}
 
 const nouvelId = () => `${Date.now()}-${Math.random()}`;
 
@@ -168,6 +178,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           else delete remplacements[prevu];
           return { ...d, remplacements };
         }),
+      choisirSemaine: (numero) => setDonnees((d) => (d.profil ? { ...d, semaineSport: { debut: d.profil.debutProgramme, numero } } : d)),
       enregistrerCircuit: (c) => {
         const id = nouvelId();
         setDonnees((d) => ({ ...d, circuitsPerso: [...(d.circuitsPerso ?? []), { ...c, id }] }));

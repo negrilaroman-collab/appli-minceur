@@ -146,6 +146,18 @@ export function genererProgramme(opts: {
   return semaines;
 }
 
+/**
+ * Semaine en cours, au rythme de l'utilisateur : on passe à la suivante quand toutes les séances sont cochées,
+ * pas quand le calendrier avance. `minimum` = semaine choisie avec « Passer à la semaine… ».
+ * Une séance cochée dans une semaine plus loin y place aussi l'utilisateur.
+ */
+export function semaineRythme(programme: Semaine[], estFaite: (semaine: number, seance: number) => boolean, minimum = 1): number {
+  let n = Math.min(programme.length, Math.max(1, minimum));
+  for (const s of programme) if (s.seances.some((_, i) => estFaite(s.numero, i))) n = Math.max(n, s.numero);
+  while (n < programme.length && programme[n - 1].seances.every((_, i) => estFaite(n, i))) n++;
+  return n;
+}
+
 /** Version courte pour les jours pressés : 4 exercices, 2 séries, repos de 45 s au plus. */
 export function versionExpress(s: Seance): Seance {
   return { ...s, exercices: s.exercices.slice(0, 4).map((e) => ({ ...e, series: Math.min(2, e.series), reposS: Math.min(45, e.reposS) })) };

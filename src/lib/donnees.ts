@@ -53,7 +53,13 @@ export interface Donnees {
   journalSport?: SeanceNotee[]; // séances et activités faites, avec durée et kcal
   remplacements?: Record<string, string>; // exercice prévu → exercice choisi à la place
   circuitsPerso?: CircuitPerso[]; // séances créées par l'utilisateur
+  semaineSport?: SemaineChoisie; // semaine choisie à la main (« Passer à la semaine… »)
   sansEchauffement?: boolean; // vrai si l'échauffement guidé est décoché
+}
+
+export interface SemaineChoisie {
+  debut: string; // cycle concerné (debutProgramme) : un nouveau cycle repart de la semaine 1
+  numero: number;
 }
 
 export interface ChargeExo {
@@ -64,9 +70,9 @@ export interface ChargeExo {
 
 /** Garde seulement les données (sans les fonctions du store) : c'est ce qui part dans la sauvegarde. */
 export function extraireDonnees(d: Donnees): Donnees {
-  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, sansEchauffement } = d;
+  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement } = d;
   // `Required` : si on ajoute une donnée plus haut sans la mettre ici, TypeScript le signale.
-  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, sansEchauffement };
+  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement };
   return toutes;
 }
 
