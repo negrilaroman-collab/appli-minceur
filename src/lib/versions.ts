@@ -16,7 +16,7 @@ export const VERSIONS: VersionAppli[] = [
       '🏷️ Scanner : alerte allergies et produits déjà scannés, même sans internet',
       '🎯 4 objectifs du jour, série avec joker, calendrier et trophées sur l’accueil',
       '🧠 Le coach se souvient de tes goûts, et tu choisis son ton',
-      '📅 Menus réglables : frigo, budget, temps, recettes préférées et mode cuisine',
+      '📅 Menus : recettes préférées, plats à échanger ou à changer, et mode cuisine',
       '🛒 Liste de courses à cocher, avec tes propres articles',
       '🏆 Défi entre amis : classement du groupe et défi de la semaine',
       '📈 « Mon suivi » : semaines comparées, pesées à corriger, mensurations, photos à glisser',
@@ -26,7 +26,6 @@ export const VERSIONS: VersionAppli[] = [
       '🩹 J’ai mal quelque part : le programme évite la zone qui fait mal',
       '⏱ Repos court, normal ou long entre les séries',
       '💾 L’accueil te prévient quand ta sauvegarde est trop vieille',
-      '👋 Premier lancement guidé, étape par étape',
     ],
   },
 ];

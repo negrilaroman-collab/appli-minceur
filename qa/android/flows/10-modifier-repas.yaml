@@ -21,3 +21,9 @@ name: 10-modifier-repas
 - eraseText
 - inputText: "700"
 - takeScreenshot: 10-modifier-clavier-saisie
+# Bouton toujours visible, clavier ouvert, et un seul appui suffit.
+- assertVisible: "700"
+- tapOn: "Enregistrer"
+- waitForAnimationToEnd
+- takeScreenshot: 10-modifier-enregistre
+- assertVisible: "700 kcal · P.*"

@@ -22,6 +22,7 @@ import {
   type Rythme,
   type Sexe,
 } from '@/lib/nutrition';
+import { ESSAI } from '@/lib/essai';
 import { MOMENTS, repasHabituels, type MomentRepas } from '@/lib/moments';
 import { mesuresValides, problemePoids } from '@/lib/profil';
 import { aujourdhui, useStore, type ProfilComplet } from '@/lib/store';
@@ -171,35 +172,38 @@ export default function ProfilScreen() {
         <Champ libelle="Jours de sport par semaine (2 à 6)" keyboardType="number-pad" value={jours} onChangeText={setJours} />
       </Carte>
 
-      <Carte>
-        <ThemedText type="smallBold">Mes repas habituels</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          Choisis ceux que tu prends d’habitude : tes kcal sont réparties entre eux. Tu peux toujours en noter un autre.
-          {mesRepas.length ? '' : ' Rien de choisi : l’appli compte sur un déjeuner et un dîner.'}
-        </ThemedText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {MOMENTS.map(({ valeur, texte }) => {
-            if (valeur === 'boisson') return null;
-            const actif = mesRepas.includes(valeur);
-            const basculer = () => setMesRepas((l) => MOMENTS.map((m) => m.valeur).filter((m): m is MomentRepas => m !== 'boisson' && (m === valeur ? !actif : l.includes(m))));
-            return (
-              <Pressable
-                key={valeur}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: actif }}
-                aria-checked={actif}
-                accessibilityLabel={`${texte} : repas habituel`}
-                onPress={basculer}
-                style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: actif ? C.accent : C.backgroundSelected }}>
-                <ThemedText type="smallBold" style={{ color: actif ? C.accentText : C.text }}>
-                  {actif ? '✓ ' : ''}
-                  {texte}
-                </ThemedText>
-              </Pressable>
-            );
-          })}
-        </View>
-      </Carte>
+      {/* À valider dans l'appli d'essai avant tout le monde. */}
+      {ESSAI && (
+        <Carte>
+          <ThemedText type="smallBold">Mes repas habituels</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Choisis ceux que tu prends d’habitude : tes kcal sont réparties entre eux. Tu peux toujours en noter un autre.
+            {mesRepas.length ? '' : ' Rien de choisi : l’appli compte sur un déjeuner et un dîner.'}
+          </ThemedText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {MOMENTS.map(({ valeur, texte }) => {
+              if (valeur === 'boisson') return null;
+              const actif = mesRepas.includes(valeur);
+              const basculer = () => setMesRepas((l) => MOMENTS.map((m) => m.valeur).filter((m): m is MomentRepas => m !== 'boisson' && (m === valeur ? !actif : l.includes(m))));
+              return (
+                <Pressable
+                  key={valeur}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: actif }}
+                  aria-checked={actif}
+                  accessibilityLabel={`${texte} : repas habituel`}
+                  onPress={basculer}
+                  style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: actif ? C.accent : C.backgroundSelected }}>
+                  <ThemedText type="smallBold" style={{ color: actif ? C.accentText : C.text }}>
+                    {actif ? '✓ ' : ''}
+                    {texte}
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Carte>
+      )}
 
       <Carte>
         <ThemedText type="smallBold">Pour le coach IA</ThemedText>

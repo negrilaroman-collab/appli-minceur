@@ -2,6 +2,10 @@
 // Ajouter une ligne par modification ; ne pas changer un `id` déjà publié (l'avis donné y est attaché).
 export const VALIDATIONS_MINIMUM = 10;
 
+/** Modifications notées 👎 : seulement dans l'appli d'essai, tant qu'elles ne sont pas revues (voir `disponible`). */
+export const EN_ATTENTE = ['demarrage', 'reussie', 'modifier', 'photo', 'oubli', 'menus-reglages'] as const;
+export type EnAttente = (typeof EN_ATTENTE)[number];
+
 export interface Essai {
   id: string;
   titre: string;

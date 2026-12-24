@@ -10,6 +10,7 @@ import { Bouton, C, Carte, Champ, Choix, Segments, Texte } from '@/components/ui
 import type { ModifierPlanning } from '@/hooks/use-planning';
 import { basculerRecette, estPreferee, regimeComplet } from '@/lib/coach-perso';
 import { echanger, estMange, persoRestants } from '@/lib/courses';
+import { disponible } from '@/lib/essai';
 import { ErreurAnalyse, lireCleApi } from '@/lib/ia-commun';
 import { objectifMacros } from '@/lib/nutrition';
 import {
@@ -350,32 +351,36 @@ function Preparation(props: {
         placeholder="Ex. j’adore le poulet, petit budget, pas de cuisine le midi"
         multiline
       />
-      <Champ libelle="Déjà dans ton frigo (facultatif)" value={props.frigo} onChangeText={props.setFrigo} placeholder="Ex. 4 œufs, une courgette, du riz" multiline />
-      <Choix
-        libelle="Pour combien de personnes ?"
-        options={['1', '2', '3', '4', '5', '6'].map((n) => ({ valeur: n, texte: n }))}
-        valeur={String(props.reglages.personnes)}
-        onChange={(n) => regler({ personnes: Number(n) })}
-      />
-      <Choix<Cuisine>
-        libelle="Ta façon de cuisiner"
-        options={[
-          { valeur: 'normal', texte: '30 min par repas' },
-          { valeur: 'rapide', texte: '15 min maximum' },
-          { valeur: 'avance', texte: '2 fois par semaine' },
-        ]}
-        valeur={props.reglages.cuisine}
-        onChange={(cuisine) => regler({ cuisine })}
-      />
-      <Choix
-        libelle="Budget"
-        options={[
-          { valeur: 'normal', texte: 'Normal' },
-          { valeur: 'petit', texte: 'Petit budget' },
-        ]}
-        valeur={props.reglages.petitBudget ? 'petit' : 'normal'}
-        onChange={(b) => regler({ petitBudget: b === 'petit' })}
-      />
+      {disponible('menus-reglages') && (
+        <>
+          <Champ libelle="Déjà dans ton frigo (facultatif)" value={props.frigo} onChangeText={props.setFrigo} placeholder="Ex. 4 œufs, une courgette, du riz" multiline />
+          <Choix
+            libelle="Pour combien de personnes ?"
+            options={['1', '2', '3', '4', '5', '6'].map((n) => ({ valeur: n, texte: n }))}
+            valeur={String(props.reglages.personnes)}
+            onChange={(n) => regler({ personnes: Number(n) })}
+          />
+          <Choix<Cuisine>
+            libelle="Ta façon de cuisiner"
+            options={[
+              { valeur: 'normal', texte: '30 min par repas' },
+              { valeur: 'rapide', texte: '15 min maximum' },
+              { valeur: 'avance', texte: '2 fois par semaine' },
+            ]}
+            valeur={props.reglages.cuisine}
+            onChange={(cuisine) => regler({ cuisine })}
+          />
+          <Choix
+            libelle="Budget"
+            options={[
+              { valeur: 'normal', texte: 'Normal' },
+              { valeur: 'petit', texte: 'Petit budget' },
+            ]}
+            valeur={props.reglages.petitBudget ? 'petit' : 'normal'}
+            onChange={(b) => regler({ petitBudget: b === 'petit' })}
+          />
+        </>
+      )}
       <Choix
         libelle="Une collation l’après-midi ?"
         options={[
