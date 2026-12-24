@@ -1,0 +1,17 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+
+Waiting for flows to complete...
+[Passed] 01-premier-lancement (43s)
+[Passed] 02-onglets (8s)
+[Failed] 03-sauvegarde (24s) (No visible element found: "Restaurer une sauvegarde")
+[Passed] 04-restauration (21s)
+[Passed] 05-apres-restauration (14s)
+[Failed] 09-rappels (26s) (No visible element found: "Rappel : Noter le dîner")
+[Passed] 08-seance-guidee (2m 39s)
+[Passed] 07-scanner (49s)
+[Failed] 07-defi (1m 9s) (No visible element found: "TOI CONTRE MAX.*")
+
+3/9 Flows Failed
+
+Résultat Maestro : 1
