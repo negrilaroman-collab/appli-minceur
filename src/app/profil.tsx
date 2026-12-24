@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
 import { CarteChoixTheme } from '@/components/choix-theme';
 import { ThemedText } from '@/components/themed-text';
@@ -10,7 +10,7 @@ import { CarteRappels } from '@/components/rappels';
 import { CarteSauvegarde } from '@/components/sauvegarde';
 import { CarteSignalerProbleme } from '@/components/signaler-probleme';
 import { CarteVersion } from '@/components/version';
-import { Bouton, Carte, Champ, Choix, Ecran } from '@/components/ui';
+import { Bouton, C, Carte, Champ, Choix, Ecran } from '@/components/ui';
 import {
   LIBELLES_ACTIVITE,
   depenseTotale,
@@ -22,6 +22,8 @@ import {
   type Rythme,
   type Sexe,
 } from '@/lib/nutrition';
+import { ESSAI } from '@/lib/essai';
+import { MOMENTS, repasHabituels, type MomentRepas } from '@/lib/moments';
 import { mesuresValides, problemePoids } from '@/lib/profil';
 import { aujourdhui, useStore, type ProfilComplet } from '@/lib/store';
 import type { Lieu, Niveau } from '@/lib/training';
@@ -47,6 +49,8 @@ export default function ProfilScreen() {
   const [prenom, setPrenom] = useState(profil?.prenom ?? '');
   const [regime, setRegime] = useState(profil?.regime ?? '');
 
+  const [mesRepas, setMesRepas] = useState<MomentRepas[]>(profil?.repasHabituels ?? []);
+
   // L'écran reste chargé entre les onglets : on recopie le profil enregistré (ex. après une pesée sur « Aujourd'hui »).
   useEffect(() => {
     if (!profil) return;
@@ -62,6 +66,7 @@ export default function ProfilScreen() {
     setJours(String(profil.joursSport));
     setPrenom(profil.prenom ?? '');
     setRegime(profil.regime ?? '');
+    setMesRepas(profil.repasHabituels ?? []);
   }, [profil]);
   const brouillon: ProfilComplet = {
     sexe,
@@ -79,6 +84,7 @@ export default function ProfilScreen() {
     prenom: prenom.trim() || undefined,
     regime: regime.trim() || undefined,
     pause: profil?.pause,
+    repasHabituels: mesRepas.length ? repasHabituels({ repasHabituels: mesRepas }) : undefined,
   };
   const valide = mesuresValides(brouillon);
   const joursSaisis = nombre(jours);
@@ -104,7 +110,7 @@ export default function ProfilScreen() {
 
   const macros = valide ? objectifMacros(brouillon) : null;
   const kcalEnregistre = profil ? objectifMacros(profil).kcal : null;
-  const modifie = !!profil && (Object.keys(brouillon) as (keyof ProfilComplet)[]).some((k) => k !== 'pause' && (brouillon[k] ?? '') !== (profil[k] ?? ''));
+  const modifie = !!profil && (Object.keys(brouillon) as (keyof ProfilComplet)[]).some((k) => k !== 'pause' && String(brouillon[k] ?? '') !== String(profil[k] ?? ''));
   // La pause met la perte à zéro : la vitesse affichée est celle d'après.
   const perte = valide ? perteHebdoAttendue({ ...brouillon, pause: undefined }, objectifMacros({ ...brouillon, pause: undefined }).kcal) : 0;
 
@@ -165,6 +171,39 @@ export default function ProfilScreen() {
         />
         <Champ libelle="Jours de sport par semaine (2 à 6)" keyboardType="number-pad" value={jours} onChangeText={setJours} />
       </Carte>
+
+      {/* À valider dans l'appli d'essai avant tout le monde. */}
+      {ESSAI && (
+        <Carte>
+          <ThemedText type="smallBold">Mes repas habituels</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Choisis ceux que tu prends d’habitude : tes kcal sont réparties entre eux. Tu peux toujours en noter un autre.
+            {mesRepas.length ? '' : ' Rien de choisi : l’appli compte sur un déjeuner et un dîner.'}
+          </ThemedText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {MOMENTS.map(({ valeur, texte }) => {
+              if (valeur === 'boisson') return null;
+              const actif = mesRepas.includes(valeur);
+              const basculer = () => setMesRepas((l) => MOMENTS.map((m) => m.valeur).filter((m): m is MomentRepas => m !== 'boisson' && (m === valeur ? !actif : l.includes(m))));
+              return (
+                <Pressable
+                  key={valeur}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: actif }}
+                  aria-checked={actif}
+                  accessibilityLabel={`${texte} : repas habituel`}
+                  onPress={basculer}
+                  style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9, backgroundColor: actif ? C.accent : C.backgroundSelected }}>
+                  <ThemedText type="smallBold" style={{ color: actif ? C.accentText : C.text }}>
+                    {actif ? '✓ ' : ''}
+                    {texte}
+                  </ThemedText>
+                </Pressable>
+              );
+            })}
+          </View>
+        </Carte>
+      )}
 
       <Carte>
         <ThemedText type="smallBold">Pour le coach IA</ThemedText>

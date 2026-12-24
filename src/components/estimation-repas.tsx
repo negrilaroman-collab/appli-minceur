@@ -45,6 +45,7 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
   // Part mangée de l'assiette, et recherche d'un aliment que l'IA n'a pas vu.
   const [part, setPart] = useState('1');
   const [oubli, setOubli] = useState(false);
+  const [ajoutIA, setAjoutIA] = useState<{ enCours: boolean; message?: string }>({ enCours: false });
 
   // Dernier appel lancé, pour pouvoir réessayer sans reprendre la photo.
   const dernier = useRef<(() => Promise<void>) | null>(null);
@@ -58,6 +59,7 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
       setReponses({});
       setPart('1');
       setOubli(false);
+      setAjoutIA({ enCours: false });
       setEtape(doitPoserQuestions(analyse, toursFaits) ? { nom: 'questions', analyse } : { nom: 'resultat', analyse });
     } catch (e) {
       setEtape({ nom: 'erreur', message: e instanceof ErreurAnalyse ? e.message : 'Erreur inattendue, réessaie.' });
@@ -93,11 +95,26 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
     setTexte('');
     setSession(null);
     setTours(0);
+    setAjoutIA({ enCours: false });
     dernier.current = null;
   };
 
   const majAliments = (analyse: AnalysePhoto, aliments: AnalysePhoto['aliments']) =>
     setEtape({ nom: 'resultat', analyse: { ...analyse, aliments } });
+
+  // Aliment absent de la liste : l'IA l'estime seul, sans toucher aux grammes déjà corrigés.
+  const demanderAliment = async (nom: string) => {
+    setAjoutIA({ enCours: true });
+    try {
+      const { analyse } = await demarrerAnalyse(null, nom);
+      if (!analyse.aliments.length) return setAjoutIA({ enCours: false, message: analyse.remarque || `Je ne connais pas « ${nom} ».` });
+      setEtape((e) => (e.nom === 'resultat' ? { ...e, analyse: { ...e.analyse, aliments: [...e.analyse.aliments, ...analyse.aliments] } } : e));
+      setOubli(false);
+      setAjoutIA({ enCours: false });
+    } catch (e) {
+      setAjoutIA({ enCours: false, message: e instanceof ErreurAnalyse ? e.message : 'Erreur inattendue, réessaie.' });
+    }
+  };
 
   const totauxPart = (aliments: AnalysePhoto['aliments']) => arrondirTotaux(totaux(aliments, etape.nom === 'resultat' ? Number(part) : 1));
 
@@ -108,6 +125,11 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
         <Texte type="grosChiffre" couleur={C.accent}>
           {t.kcal}
         </Texte>
+        {etape.nom === 'resultat' && part !== '1' && (
+          <Texte type="petit">
+            {PARTS.find((x) => x.valeur === part)?.texte} de {arrondirTotaux(totaux(analyse.aliments)).kcal} kcal
+          </Texte>
+        )}
         <Texte type="label">{t.kcalMax > t.kcalMin ? `KCAL · ENTRE ${t.kcalMin} ET ${t.kcalMax}` : 'KCAL'}</Texte>
         <View style={{ flexDirection: 'row', gap: 16, marginTop: 6 }}>
           <Texte type="petit" couleur={C.orange}>P {t.proteinesG} g</Texte>
@@ -120,7 +142,7 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
 
   return (
     <Carte>
-      {image && <Image source={{ uri: image }} style={{ width: '100%', height: 200, borderRadius: 16 }} resizeMode="cover" />}
+      {image && <Image source={{ uri: image }} style={{ width: '100%', height: etape.nom === 'resultat' ? 120 : 200, borderRadius: 16 }} resizeMode="cover" />}
 
       {etape.nom === 'repos' && mode === 'photo' && (
         <>
@@ -205,10 +227,11 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
       {etape.nom === 'resultat' && (
         <>
           {etape.analyse.aliments.length === 0 ? (
-            <Texte>{etape.analyse.remarque || 'Aucun aliment reconnu.'}</Texte>
+            <Texte>{etape.analyse.remarque || 'Aucun aliment reconnu. Ajoute-les toi-même :'}</Texte>
           ) : (
             <>
               <Total analyse={etape.analyse} />
+              <Texte type="petit">Une quantité est fausse ? Touche les grammes pour les corriger.</Texte>
               {etape.analyse.aliments.map((a, i) => (
                 <View key={`${a.nom}-${i}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
                   <View style={{ flex: 1 }}>
@@ -245,26 +268,29 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
                   </Pressable>
                 </View>
               ))}
-              {oubli ? (
-                <View style={{ gap: 8 }}>
-                  <RechercheAliments
-                    onChoisir={(a) => {
-                      majAliments(etape.analyse, [...etape.analyse.aliments, versEstime(a)]);
-                      setOubli(false);
-                    }}
-                  />
-                  <Bouton titre="Fermer la recherche" secondaire onPress={() => setOubli(false)} />
-                </View>
-              ) : disponible('oubli') ? (
-                <Pressable accessibilityRole="button" onPress={() => setOubli(true)} hitSlop={8} style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
-                  <Texte type="gras" couleur={C.accent} style={{ fontSize: 14 }}>
-                    + Un aliment oublié (sauce, pain, huile…)
-                  </Texte>
-                </Pressable>
-              ) : null}
+            </>
+          )}
+          {oubli ? (
+            <View style={{ gap: 8 }}>
+              <RechercheAliments
+                onChoisir={(a) => {
+                  majAliments(etape.analyse, [...etape.analyse.aliments, versEstime(a)]);
+                  setOubli(false);
+                }}
+                onAutre={ajoutIA.enCours ? undefined : demanderAliment}
+              />
+              {ajoutIA.enCours && <ActivityIndicator color={C.accent} />}
+              {ajoutIA.message ? <Texte couleur={C.danger}>{ajoutIA.message}</Texte> : null}
+              <Bouton titre="Fermer la recherche" secondaire onPress={() => setOubli(false)} />
+            </View>
+          ) : disponible('oubli') ? (
+            <Bouton titre="+ Ajouter un aliment oublié" secondaire onPress={() => setOubli(true)} />
+          ) : null}
+          {etape.analyse.aliments.length > 0 && (
+            <>
               {disponible('photo') && (
                 <>
-                  <Texte type="label">J’EN AI MANGÉ</Texte>
+                  <Texte type="label">J’AI MANGÉ</Texte>
                   <Segments valeur={part} onChange={setPart} options={PARTS} />
                 </>
               )}
@@ -274,7 +300,7 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
                 </Texte>
               ) : null}
               <Bouton
-                titre="Ajouter au journal"
+                titre={`Ajouter ${totauxPart(etape.analyse.aliments).kcal} kcal`}
                 desactive={totauxPart(etape.analyse.aliments).kcal === 0}
                 onPress={() => {
                   const t = totauxPart(etape.analyse.aliments);
