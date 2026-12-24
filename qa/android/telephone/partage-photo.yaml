@@ -3,9 +3,19 @@ name: partage-photo
 ---
 # lancer.sh vient de partager une image avec l'appli fermée.
 - extendedWaitUntil:
-    visible: "Photo reçue ✓"
+    visible: "Photo"
     timeout: 60000
+- scrollUntilVisible:
+    element: "Estimer cette photo"
+    direction: DOWN
+    timeout: 60000
+- assertVisible: "Photo reçue ✓"
 - takeScreenshot: 10-partage-photo
+- scrollUntilVisible:
+    element: "Annuler"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: "Annuler"
 - extendedWaitUntil:
     visible: "Photographie ton assiette"

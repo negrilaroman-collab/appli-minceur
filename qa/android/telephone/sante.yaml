@@ -20,8 +20,13 @@ name: sante
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: 13-sante-choix
-- tapOn: "(?i)allow all"
-- tapOn: "Allow"
+# Maestro donne déjà toutes les autorisations au lancement : la liste ne s'affiche pas toujours.
+- runFlow:
+    when:
+      visible: "(?i)allow all"
+    commands:
+      - tapOn: "(?i)allow all"
+      - tapOn: "Allow"
 - waitForAnimationToEnd
 - takeScreenshot: 13-sante-apres
 - assertVisible:
