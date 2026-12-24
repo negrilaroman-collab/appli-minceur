@@ -243,7 +243,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
                   <CoursesSemaine planning={planning} modifier={modifier} />
                 ) : (
                   <>
-                    {disponible('menus-reglages') && (
+                    {disponible('menus-reglages-2') && (
                       <Pressable
                         accessibilityRole="button"
                         accessibilityLabel="Modifier les réglages des menus"
@@ -401,7 +401,7 @@ function Preparation(props: {
           ? 'Tes réglages sont gardés. Tes menus actuels ne changent que si tu en prépares de nouveaux.'
           : 'Règle ta semaine : le coach prépare 7 jours de repas, les recettes et la liste de courses.'}
       </Texte>
-      {disponible('menus-reglages') ? (
+      {disponible('menus-reglages-2') ? (
         <>
           <ChoixRepas moments={props.moments} onChange={props.onMoments} />
           <Champ libelle="Déjà dans ton frigo (facultatif)" value={props.frigo} onChangeText={(frigo) => props.onRegler({ frigo })} placeholder="Ex. 4 œufs, une courgette, du riz" />

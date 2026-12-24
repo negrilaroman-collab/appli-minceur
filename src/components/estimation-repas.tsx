@@ -255,11 +255,11 @@ export function EstimationRepas({ mode, onValider, partage }: { mode: 'photo' | 
                   <View style={{ flex: 1 }}>
                     <Texte type="gras">{a.nom}</Texte>
                     <Texte type="petit">
-                      {disponible('photo') ? '' : `${a.grammes} g · `}
+                      {disponible('photo-2') ? '' : `${a.grammes} g · `}
                       {Math.round((a.grammes * a.kcal100g) / 100)} kcal · {a.cuisson}
                     </Texte>
                   </View>
-                  {disponible('photo') && (
+                  {disponible('photo-2') && (
                     <>
                       <Champ
                         accessibilityLabel={`Grammes de ${a.nom}`}
@@ -301,12 +301,12 @@ export function EstimationRepas({ mode, onValider, partage }: { mode: 'photo' | 
               {ajoutIA.message ? <Texte couleur={C.danger}>{ajoutIA.message}</Texte> : null}
               <Bouton titre="Fermer la recherche" secondaire onPress={() => setOubli(false)} />
             </View>
-          ) : disponible('oubli') ? (
+          ) : disponible('oubli-2') ? (
             <Bouton titre="+ Ajouter un aliment oublié" secondaire onPress={() => setOubli(true)} />
           ) : null}
           {etape.analyse.aliments.length > 0 && (
             <>
-              {disponible('photo') && (
+              {disponible('photo-2') && (
                 <>
                   <Texte type="label">J’AI MANGÉ</Texte>
                   <Segments valeur={part} onChange={setPart} options={PARTS} />

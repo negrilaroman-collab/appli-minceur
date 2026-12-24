@@ -4,9 +4,19 @@ name: 10-modifier-repas
 # Corriger un repas noté, clavier ouvert : le champ touché doit rester visible.
 - stopApp
 - launchApp
+- extendedWaitUntil:
+    visible: "Salut.*"
+    timeout: 30000
 - waitForAnimationToEnd
 - tapOn:
     point: "30%,96%"
+# Un appui trop tôt après le démarrage peut se perdre : on recommence si l'accueil est encore là.
+- runFlow:
+    when:
+      visible: "Salut.*"
+    commands:
+      - tapOn:
+          point: "30%,96%"
 - scrollUntilVisible:
     element: "620 kcal · P.*"
     direction: DOWN

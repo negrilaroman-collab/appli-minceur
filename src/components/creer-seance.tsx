@@ -1,6 +1,6 @@
 // Créer sa propre séance minutée : on choisit les exercices, le temps d'effort, le repos et le nombre de tours.
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
 
 import { Bouton, C, Champ, Choix, Texte } from '@/components/ui';
 import { CATALOGUE, faisable, ZONES, type Zone } from '@/lib/catalogue';
@@ -26,7 +26,7 @@ export function CreerSeance({ onFermer }: { onFermer: () => void }) {
 
   return (
     <Modal visible animationType="slide" onRequestClose={onFermer}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.background }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: C.background }}>
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 44, gap: 16 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Texte type="chiffre">Créer ma séance</Texte>

@@ -47,7 +47,7 @@ function Formulaire({
   const [jour, setJour] = useState(repas.date);
   const [quantite, setQuantite] = useState('1');
 
-  const complet = disponible('modifier'); // sinon : nom, kcal, macros et moment seulement, sans rien recalculer
+  const complet = disponible('modifier-2'); // sinon : nom, kcal, macros et moment seulement, sans rien recalculer
   const auj = aujourdhui();
   const nomJour = (d: string) => (d === auj ? 'Aujourd’hui' : d === decalerJour(auj, -1) ? 'Hier' : new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }));
   const jours = [...new Set([auj, decalerJour(auj, -1), decalerJour(auj, -2), repas.date])].map((d) => ({ valeur: d, texte: nomJour(d) }));

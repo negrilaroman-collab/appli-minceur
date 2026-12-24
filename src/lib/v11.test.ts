@@ -14,7 +14,7 @@ import { basculerFavori, copierRepas, repasRecents } from './repas-rapides.ts';
 import { creerSauvegarde, lireSauvegarde } from './sauvegarde.ts';
 import { avecRepos, genererProgramme } from './training.ts';
 import { CATALOGUE } from './catalogue.ts';
-import { ESSAIS, texteAvis, VALIDATIONS_MINIMUM } from './essais.ts';
+import { ESSAIS, nbValides, texteAvis, VALIDATIONS_MINIMUM } from './essais.ts';
 import { aEviter, EXERCICES_SENSIBLES, GENES } from './genes.ts';
 import { VERSION, VERSIONS } from './versions.ts';
 
@@ -144,7 +144,10 @@ test('repos réglable', () => {
 test('avis de l’appli d’essai', () => {
   assert.ok(ESSAIS.length >= VALIDATIONS_MINIMUM);
   assert.equal(new Set(ESSAIS.map((e) => e.id)).size, ESSAIS.length);
-  const t = texteAvis({ favoris: 'oui', copie: 'non', ancien: 'oui' }, '1.1');
-  assert.match(t, /Validé \(1\) :\n- Repas favoris/);
-  assert.match(t, /À revoir \(1\) :\n- Copier/);
+  const avis = { 'modifier-2': 'oui', 'photo-2': 'non', widget: 'oui', ancien: 'oui' } as const;
+  // Déjà sorti (widget) ou retiré de la liste (ancien) : ne compte pas pour la prochaine version.
+  assert.equal(nbValides(avis), 1);
+  const t = texteAvis(avis, '1.2');
+  assert.match(t, /Validé \(2\) :\n- Modifier un repas/);
+  assert.match(t, /À revoir \(1\) :\n- Photo plus juste/);
 });

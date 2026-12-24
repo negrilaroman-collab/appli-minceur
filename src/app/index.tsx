@@ -49,7 +49,7 @@ export default function AujourdhuiScreen() {
   const [voirRegularite, setVoirRegularite] = useState(false);
 
   const objectifs = regularite?.objectifs(jour) ?? [];
-  const fete = useFeteObjectifs({ jour, objectifs, actif: disponible('reussie') && !accueilMasque?.includes('objectifs'), cache: resto || voirRegularite });
+  const fete = useFeteObjectifs({ jour, objectifs, actif: disponible('reussie-2') && !accueilMasque?.includes('objectifs'), cache: resto || voirRegularite });
 
   if (!pret) return <Ecran titre="Aujourd'hui">{null}</Ecran>;
 
@@ -162,7 +162,7 @@ export default function AujourdhuiScreen() {
       {/* 3. Objectifs du jour, puis eau et pas : une ligne chacun */}
       {(montre('objectifs') || montre('eau')) && (
         <Carte>
-          {montre('objectifs') && <ObjectifsDuJour objectifs={objectifs} onEau={() => ajouterEau(jour, 250)} onRevoir={disponible('reussie') ? fete.revoir : undefined} />}
+          {montre('objectifs') && <ObjectifsDuJour objectifs={objectifs} onEau={() => ajouterEau(jour, 250)} onRevoir={disponible('reussie-2') ? fete.revoir : undefined} />}
           {montre('eau') && (
             <>
               <CarteBoissons jour={jour} compact />

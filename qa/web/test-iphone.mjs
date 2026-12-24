@@ -200,6 +200,11 @@ const tests = {
     await photo('02-etape-2');
     await vu('Continuer', { exact: true }).click();
     await vu('4', { exact: true }).click();
+    // Repas habituels : déjeuner et dîner proposés, au moins un obligatoire.
+    for (const r of ['Déjeuner', 'Dîner']) await vu(`✓ ${r}`, { exact: true }).click();
+    await vu('Continuer', { exact: true }).click();
+    await vu('Choisis au moins un repas.').waitFor();
+    for (const r of ['Dîner', 'Collation']) await vu(r, { exact: true }).click();
     await photo('02-etape-3');
     // Revenir en arrière garde les réponses.
     await vu('Retour', { exact: true }).click();
@@ -215,6 +220,16 @@ const tests = {
     await page.reload();
     const d = await page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
     assert.deepEqual([d.profil.sexe, d.profil.poidsKg, d.profil.joursSport, d.pesees.length], ['femme', 92, 4, 1]);
+    assert.deepEqual(d.profil.repasHabituels, ['collation', 'diner']);
+    // « Essayer » rejoue les étapes sans toucher au profil enregistré.
+    await vu('À valider', { exact: true }).click();
+    await vu(/^🏠 Accueil 0/).click();
+    await page.getByLabel('Essayer le premier lancement').click();
+    await page.getByText('Étape 1 sur 4').last().waitFor();
+    await photo('02-essayer');
+    await page.getByText('Quitter l’essai', { exact: true }).click();
+    await page.getByText('Étape 1 sur 4').waitFor({ state: 'detached' });
+    assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).profil), d.profil);
     // La clé IA s'ouvre en premier dans Profil, puis la tâche se coche.
     await vu('Activer l’IA (gratuit, 5 min)').click();
     await page.getByPlaceholder('AIza...').fill('AIzaFAUSSE-CLE-DE-TEST');
@@ -287,7 +302,7 @@ const tests = {
       d.eauMl = { [jour(0)]: 2500, [jour(2)]: 2750 };
       d.derniereSauvegarde = jour(0);
       localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
-      localStorage.setItem('appli-minceur/version-vue', '1.1');
+      localStorage.setItem('appli-minceur/version-vue', '1.2');
     });
     await page.reload();
     await vu('OBJECTIFS DU JOUR').waitFor();
@@ -358,7 +373,7 @@ const tests = {
       d.eauMl = { [jour(0)]: 2500 };
       d.profil.repasHabituels = ['petit-dej', 'dejeuner', 'diner'];
       localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
-      localStorage.setItem('appli-minceur/version-vue', '1.1');
+      localStorage.setItem('appli-minceur/version-vue', '1.2');
     });
     await page.reload();
     // L'objectif Repas suit les repas habituels du Profil ; rien choisi = déjeuner et dîner.

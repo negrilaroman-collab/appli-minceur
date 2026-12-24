@@ -7,6 +7,7 @@ import { CarteSauvegarde } from '@/components/sauvegarde';
 import { Bouton, C, Carte, Champ, Choix, Ecran, Texte } from '@/components/ui';
 import { disponible, ESSAI } from '@/lib/essai';
 import { lireCleApi } from '@/lib/ia-commun';
+import { MOMENTS, repasHabituels, type MomentRepas } from '@/lib/moments';
 import { RAPPELS_POSSIBLES } from '@/lib/notifications';
 import { LIBELLES_ACTIVITE, objectifMacros, perteHebdoAttendue, type NiveauActivite, type Rythme, type Sexe } from '@/lib/nutrition';
 import { mesuresValides, problemePoids } from '@/lib/profil';
@@ -17,9 +18,10 @@ const nombre = (s: string) => Number(s.replace(',', '.'));
 const fr = (n: number) => String(n).replace('.', ',');
 const TITRES = ['Toi', 'Ton objectif', 'Ton quotidien', 'Ton plan'];
 
-export function PremierLancement() {
+/** Avec `onFermer` : simple aperçu depuis l'appli d'essai, rien n'est enregistré. */
+export function PremierLancement({ onFermer }: { onFermer?: () => void } = {}) {
   const { enregistrerProfil, ajouterPesee } = useStore();
-  const [etape, setEtape] = useState(0);
+  const [etape, setEtape] = useState(onFermer ? 1 : 0);
   const [restaurer, setRestaurer] = useState(false);
   // Vrai après un appui sur « Continuer » avec une réponse à corriger : le message suit la saisie.
   const [verifier, setVerifier] = useState(false);
@@ -35,6 +37,7 @@ export function PremierLancement() {
   const [lieu, setLieu] = useState<Lieu>('maison');
   const [jours, setJours] = useState('3');
   const [regime, setRegime] = useState('');
+  const [mesRepas, setMesRepas] = useState<MomentRepas[]>(repasHabituels(null));
 
   if (etape === 0) {
     return (
@@ -52,7 +55,7 @@ export function PremierLancement() {
           <Texte type="petit">
             Quelques questions, 1 minute. Je calcule tes besoins en kcal et je prépare ton programme de sport sur 12 semaines.
           </Texte>
-          <Bouton titre="Créer mon profil" onPress={() => (disponible('demarrage') ? setEtape(1) : router.navigate('/profil'))} />
+          <Bouton titre="Créer mon profil" onPress={() => (disponible('demarrage-2') ? setEtape(1) : router.navigate('/profil'))} />
         </Carte>
         {restaurer ? (
           <CarteSauvegarde />
@@ -81,6 +84,7 @@ export function PremierLancement() {
     debutProgramme: aujourdhui(),
     prenom: prenom.trim() || undefined,
     regime: regime.trim() || undefined,
+    repasHabituels: repasHabituels({ repasHabituels: mesRepas }),
   };
 
   const probleme = (): string => {
@@ -93,6 +97,7 @@ export function PremierLancement() {
       if (!mesuresValides(profil)) return 'Indique ton poids en kg, par exemple 82,5.';
       return problemePoids(profil)?.message ?? '';
     }
+    if (etape === 3 && mesRepas.length === 0) return 'Choisis au moins un repas.';
     return '';
   };
   const suivant = () => {
@@ -101,10 +106,12 @@ export function PremierLancement() {
     if (!bloque) setEtape(etape + 1);
   };
   const terminer = () => {
+    if (onFermer) return onFermer();
     enregistrerProfil(profil);
     ajouterPesee({ date: aujourdhui(), poidsKg: profil.poidsKg });
   };
   const retour = () => {
+    if (onFermer && etape === 1) return onFermer();
     setVerifier(false);
     setEtape(etape - 1);
   };
@@ -163,6 +170,31 @@ export function PremierLancement() {
             />
           </Carte>
           <Carte>
+            <Texte type="gras">Quels repas prends-tu d’habitude ?</Texte>
+            <Texte type="petit">Tes kcal du jour sont réparties entre eux. Rien n’est obligatoire.</Texte>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {MOMENTS.map(({ valeur, texte }) => {
+                if (valeur === 'boisson') return null;
+                const actif = mesRepas.includes(valeur);
+                return (
+                  <Pressable
+                    key={valeur}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: actif }}
+                    aria-checked={actif}
+                    accessibilityLabel={`${texte} : repas habituel`}
+                    onPress={() => setMesRepas((l) => (actif ? l.filter((m) => m !== valeur) : [...l, valeur]))}
+                    style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: 14, backgroundColor: actif ? C.accent : C.backgroundSelected }}>
+                    <Texte type="gras" couleur={actif ? C.accentText : C.text}>
+                      {actif ? '✓ ' : ''}
+                      {texte}
+                    </Texte>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </Carte>
+          <Carte>
             <Choix
               libelle="Ton niveau en sport"
               valeur={niveau}
@@ -211,8 +243,8 @@ export function PremierLancement() {
           {erreur}
         </Texte>
       )}
-      <Bouton titre={etape === TITRES.length ? 'C’est parti' : 'Continuer'} onPress={etape === TITRES.length ? terminer : suivant} />
-      <Bouton titre="Retour" secondaire onPress={retour} />
+      <Bouton titre={etape === TITRES.length ? (onFermer ? 'Fin de l’essai' : 'C’est parti') : 'Continuer'} onPress={etape === TITRES.length ? terminer : suivant} />
+      <Bouton titre={onFermer && etape === 1 ? 'Quitter l’essai' : 'Retour'} secondaire onPress={retour} />
     </Ecran>
   );
 }
@@ -221,7 +253,7 @@ export function PremierLancement() {
 export function BienDemarrer() {
   const { demarrage, repas, rappels, finirDemarrage } = useStore();
   const [cle, setCle] = useState<boolean | null>(null);
-  const affichee = !!demarrage && disponible('demarrage');
+  const affichee = !!demarrage && disponible('demarrage-2');
 
   useEffect(() => {
     if (!affichee) return;

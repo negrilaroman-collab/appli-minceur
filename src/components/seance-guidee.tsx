@@ -95,7 +95,7 @@ function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements, rep
 
   return (
     <Modal visible animationType="slide" onRequestClose={quitter}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.background }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: C.background }}>
         <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 44, gap: 14 }} keyboardShouldPersistTaps="handled">
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Texte type="label" couleur={C.orange}>

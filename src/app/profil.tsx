@@ -23,7 +23,7 @@ import {
   type Rythme,
   type Sexe,
 } from '@/lib/nutrition';
-import { ESSAI } from '@/lib/essai';
+import { disponible } from '@/lib/essai';
 import { MOMENTS, repasHabituels, type MomentRepas } from '@/lib/moments';
 import { mesuresValides, problemePoids } from '@/lib/profil';
 import { aujourdhui, useStore, type ProfilComplet } from '@/lib/store';
@@ -174,7 +174,7 @@ export default function ProfilScreen() {
       </Carte>
 
       {/* À valider dans l'appli d'essai avant tout le monde. */}
-      {ESSAI && (
+      {disponible('repas-habituels') && (
         <Carte>
           <ThemedText type="smallBold">Mes repas habituels</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
