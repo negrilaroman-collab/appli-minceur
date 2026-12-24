@@ -1,0 +1,19 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="10" failures="2" time="537.634" timestamp="2026-12-24T02:19:19">
+    <testcase id="01-premier-lancement" name="01-premier-lancement" classname="01-premier-lancement" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/01-premier-lancement.yaml" time="65.97" timestamp="2026-12-24T02:19:19" status="SUCCESS"/>
+    <testcase id="02-onglets" name="02-onglets" classname="02-onglets" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/02-onglets.yaml" time="10.543" timestamp="2026-12-24T02:20:25" status="SUCCESS"/>
+    <testcase id="03-sauvegarde" name="03-sauvegarde" classname="03-sauvegarde" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/03-sauvegarde.yaml" time="35.015" timestamp="2026-12-24T02:20:36" status="SUCCESS"/>
+    <testcase id="04-restauration" name="04-restauration" classname="04-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/04-restauration.yaml" time="23.155" timestamp="2026-12-24T02:21:11" status="SUCCESS"/>
+    <testcase id="05-apres-restauration" name="05-apres-restauration" classname="05-apres-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/05-apres-restauration.yaml" time="14.278" timestamp="2026-12-24T02:21:34" status="SUCCESS"/>
+    <testcase id="08-seance-guidee" name="08-seance-guidee" classname="08-seance-guidee" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/08-seance-guidee.yaml" time="170.047" timestamp="2026-12-24T02:21:48" status="SUCCESS"/>
+    <testcase id="10-modifier-repas" name="10-modifier-repas" classname="10-modifier-repas" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/10-modifier-repas.yaml" time="45.851" timestamp="2026-12-24T02:24:38" status="ERROR">
+      <failure>Element not found: Text matching regex: Enregistrer</failure>
+    </testcase>
+    <testcase id="07-defi" name="07-defi" classname="07-defi" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/07-defi.yaml" time="68.201" timestamp="2026-12-24T02:25:24" status="ERROR">
+      <failure>Assertion is false: ".*Score reçu : Max.*" is visible</failure>
+    </testcase>
+    <testcase id="09-rappels" name="09-rappels" classname="09-rappels" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/09-rappels.yaml" time="51.011" timestamp="2026-12-24T02:26:32" status="SUCCESS"/>
+    <testcase id="07-scanner" name="07-scanner" classname="07-scanner" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/07-scanner.yaml" time="53.505" timestamp="2026-12-24T02:27:23" status="SUCCESS"/>
+  </testsuite>
+</testsuites>
