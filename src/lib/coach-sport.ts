@@ -1,6 +1,7 @@
 // Ce que le coach sait du sport : semaine en cours, prochaine séance, dernières séances, records.
 // Pas de React ici pour pouvoir tester avec `npm test`.
 import type { ChargeExo } from './donnees.ts';
+import { GENES, type Gene } from './genes.ts';
 import { records, type PointCharge, type SeanceNotee } from './journal-sport.ts';
 import { ecartJours } from './suivi.ts';
 import type { Lieu, Niveau, Semaine } from './training.ts';
@@ -31,6 +32,7 @@ export function sportPourCoach(o: {
   journal?: SeanceNotee[];
   historique?: Record<string, PointCharge[]>;
   charges?: Record<string, ChargeExo>;
+  genes?: Gene[];
   jour: string;
 }): SportCoach {
   const { semaine, jour } = o;
@@ -49,5 +51,6 @@ export function sportPourCoach(o: {
   );
   const meilleurs = records(o.historique ?? {}, o.charges ?? {}).slice(0, 5);
   if (meilleurs.length) lignes.push(`Records : ${meilleurs.map((r) => `${r.nom} ${kg(r.record.kg)}${r.progresKg > 0 ? ` (+${kg(r.progresKg)} depuis le début)` : ''}`).join(' ; ')}.`);
+  if (o.genes?.length) lignes.push(`Zones qui font mal (n'y propose pas d'effort) : ${GENES.filter((g) => o.genes!.includes(g.valeur)).map((g) => g.texte.toLowerCase()).join(', ')}.`);
   return { lignes, prochaine, faites, prevues: semaine.seances.length };
 }

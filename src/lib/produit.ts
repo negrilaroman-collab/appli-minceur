@@ -28,6 +28,43 @@ export interface Produit {
   niveaux: { graisses?: Niveau; graissesSaturees?: Niveau; sucres?: Niveau; sel?: Niveau };
   bio: boolean;
   liquide: boolean;
+  /** Allergènes et traces déclarés, ex. « milk » (étiquettes Open Food Facts). */
+  allergenes: string[];
+  traces: string[];
+  /** Liste d'ingrédients de l'emballage, vide si inconnue. */
+  ingredients: string;
+  /** null si la base ne sait pas. */
+  vegetarien: boolean | null;
+}
+
+/** Produit déjà scanné, avec la dernière quantité mangée. */
+export interface ProduitGarde {
+  produit: Produit;
+  grammes: number;
+}
+
+export const MAX_PRODUITS_GARDES = 20;
+
+/** Met le produit en tête de l'historique, sans doublon. */
+export function garderProduit(liste: ProduitGarde[], g: ProduitGarde): ProduitGarde[] {
+  return [g, ...liste.filter((x) => x.produit.code !== g.produit.code)].slice(0, MAX_PRODUITS_GARDES);
+}
+
+/** Relit l'historique d'une sauvegarde : on ne garde que les fiches complètes. */
+export function lireProduitsGardes(v: unknown): ProduitGarde[] {
+  if (!Array.isArray(v)) return [];
+  const nb = (x: unknown) => typeof x === 'number' && Number.isFinite(x);
+  const textes = (x: unknown) => Array.isArray(x) && x.every((t) => typeof t === 'string');
+  return v
+    .filter((g): g is ProduitGarde => {
+      const p = g?.produit;
+      return (
+        !!p && nb(g.grammes) && typeof p.code === 'string' && typeof p.nom === 'string' && typeof p.marque === 'string' && typeof p.ingredients === 'string' &&
+        [p.kcal100g, p.proteines100g, p.glucides100g, p.lipides100g].every(nb) && [p.additifs, p.allergenes, p.traces].every(textes) &&
+        typeof p.niveaux === 'object' && p.niveaux !== null
+      );
+    })
+    .slice(0, MAX_PRODUITS_GARDES);
 }
 
 /** Additifs les plus souvent jugés à risque (liste simplifiée, inspirée des avis de l'ANSES/EFSA et des associations de consommateurs). */
@@ -93,6 +130,9 @@ export function lireProduit(code: string, json: unknown): Produit | null {
   const additifs = (Array.isArray(p.additives_tags) ? p.additives_tags : [])
     .filter((t): t is string => typeof t === 'string')
     .map((t) => t.replace(/^[a-z]{2}:/, '').toUpperCase());
+  const etiquettes = (v: unknown) => (Array.isArray(v) ? v : []).filter((t): t is string => typeof t === 'string').map((t) => t.replace(/^[a-z]{2}:/, ''));
+  const analyse = etiquettes(p.ingredients_analysis_tags);
+  const ingredients = [p.ingredients_text_fr, p.ingredients_text].find((x) => typeof x === 'string' && x.trim()) as string | undefined;
   const lv = (p.nutrient_levels ?? {}) as Record<string, unknown>;
   const labels = Array.isArray(p.labels_tags) ? (p.labels_tags as unknown[]) : [];
   const unite = typeof p.product_quantity_unit === 'string' ? p.product_quantity_unit.toLowerCase() : '';
@@ -124,6 +164,10 @@ export function lireProduit(code: string, json: unknown): Produit | null {
     },
     bio: labels.some((l) => typeof l === 'string' && /organic|bio/.test(l)),
     liquide: unite === 'ml' || unite === 'cl' || unite === 'l' || /\d\s*(ml|cl|l)\b/.test(quantite),
+    allergenes: etiquettes(p.allergens_tags),
+    traces: etiquettes(p.traces_tags),
+    ingredients: ingredients?.trim() ?? '',
+    vegetarien: analyse.includes('vegetarian') ? true : analyse.includes('non-vegetarian') ? false : null,
   };
 }
 

@@ -2,12 +2,14 @@
 // note « bon / moyen / à éviter ») → ajout au repas avec la quantité mangée.
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Image, Linking, Pressable, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, Pressable, ScrollView, View } from 'react-native';
 
 import { Bouton, C, Carte, Champ, Texte } from '@/components/ui';
+import { verifierAllergies } from '@/lib/allergies-produit';
 import { chercherProduit, ErreurProduit } from '@/lib/open-food-facts';
 import { preparerLecteurCode } from '@/lib/lecteur-code';
 import { evaluer, nettoyerCode, pourQuantite, TEXTE_NOTE, type Note, type Produit, type ResultatQuantite } from '@/lib/produit';
+import { useStore } from '@/lib/store';
 
 type Etape =
   | { nom: 'repos' }
@@ -15,7 +17,7 @@ type Etape =
   | { nom: 'chargement'; code: string }
   | { nom: 'inconnu'; code: string }
   | { nom: 'erreur'; code: string; message: string }
-  | { nom: 'fiche'; produit: Produit };
+  | { nom: 'fiche'; produit: Produit; grammes?: number };
 
 const COULEUR_NOTE: Record<Note, string> = { bon: '#2BD67B', moyen: C.jaune, eviter: C.danger, inconnu: C.textSecondary };
 const COULEUR_NUTRI = { a: '#038141', b: '#85BB2F', c: '#FECB02', d: '#EE8100', e: '#E63E11' } as const;
@@ -28,7 +30,14 @@ const TEXTE_NOVA = {
 
 const n = (s: string) => Math.max(0, Number(s.replace(',', '.')) || 0);
 
-export function ScannerProduit({ onValider }: { onValider: (r: ResultatQuantite) => void }) {
+export function ScannerProduit({ reste, onValider, onManuel }: {
+  /** kcal restantes aujourd'hui, null si on remplit un autre jour. */
+  reste: number | null;
+  onValider: (r: ResultatQuantite) => void;
+  /** Ouvre la saisie à la main (produit introuvable). */
+  onManuel: () => void;
+}) {
+  const { profil, produitsScannes = [], noterProduit } = useStore();
   const [etape, setEtape] = useState<Etape>({ nom: 'repos' });
   const [saisie, setSaisie] = useState('');
   const [ajoute, setAjoute] = useState<string | null>(null);
@@ -42,6 +51,9 @@ export function ScannerProduit({ onValider }: { onValider: (r: ResultatQuantite)
       const produit = await chercherProduit(code);
       setEtape(produit ? { nom: 'fiche', produit } : { nom: 'inconnu', code });
     } catch (e) {
+      // Pas de réseau : un produit déjà scanné reste utilisable.
+      const garde = produitsScannes.find((x) => x.produit.code === code);
+      if (garde) return setEtape({ nom: 'fiche', ...garde });
       setEtape({ nom: 'erreur', code, message: e instanceof ErreurProduit ? e.message : 'Erreur inattendue, réessaie.' });
     }
   };
@@ -97,6 +109,31 @@ export function ScannerProduit({ onValider }: { onValider: (r: ResultatQuantite)
               <Texte type="gras">OK</Texte>
             </Pressable>
           </View>
+          {produitsScannes.length > 0 && (
+            <View style={{ gap: 6 }}>
+              <Texte type="label">DÉJÀ SCANNÉS</Texte>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                {produitsScannes.map((x) => (
+                  <Pressable
+                    key={x.produit.code}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Revoir ${x.produit.nom}`}
+                    onPress={() => {
+                      setAjoute(null);
+                      setEtape({ nom: 'fiche', ...x });
+                    }}
+                    style={{ backgroundColor: C.backgroundSelected, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, maxWidth: 200 }}>
+                    <Texte type="gras" style={{ fontSize: 14 }}>
+                      {x.produit.nom.length > 24 ? `${x.produit.nom.slice(0, 23)}…` : x.produit.nom}
+                    </Texte>
+                    <Texte type="petit" couleur={C.accent}>
+                      {Math.round(x.grammes)} {x.produit.liquide ? 'ml' : 'g'} · {pourQuantite(x.produit, x.grammes).kcal} kcal
+                    </Texte>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          )}
         </>
       )}
 
@@ -128,9 +165,10 @@ export function ScannerProduit({ onValider }: { onValider: (r: ResultatQuantite)
         <>
           <Texte type="gras">Produit introuvable</Texte>
           <Texte type="petit">
-            Le code {etape.code} n’est pas (encore) dans la base Open Food Facts, ou il manque ses kcal. Ajoute-le avec « À la main » en recopiant l’étiquette, ou prends-le en photo.
+            Le code {etape.code} n’est pas (encore) dans la base Open Food Facts, ou il manque ses kcal. Recopie son étiquette, ou prends-le en photo.
           </Texte>
-          <Bouton titre="Scanner un autre produit" onPress={ouvrirCamera} />
+          <Bouton titre="Recopier l’étiquette" onPress={onManuel} />
+          <Bouton titre="Scanner un autre produit" secondaire onPress={ouvrirCamera} />
           <Bouton titre="Retour" secondaire onPress={() => setEtape({ nom: 'repos' })} />
         </>
       )}
@@ -145,9 +183,14 @@ export function ScannerProduit({ onValider }: { onValider: (r: ResultatQuantite)
 
       {etape.nom === 'fiche' && (
         <Fiche
+          key={etape.produit.code}
           produit={etape.produit}
-          onAjouter={(r) => {
+          depart={etape.grammes}
+          reste={reste}
+          regime={profil?.regime}
+          onAjouter={(r, grammes) => {
             onValider(r);
+            noterProduit({ produit: etape.produit, grammes });
             setAjoute(`${r.nom} (${r.kcal} kcal)`);
             setSaisie('');
             setEtape({ nom: 'repos' });
@@ -160,10 +203,10 @@ export function ScannerProduit({ onValider }: { onValider: (r: ResultatQuantite)
   );
 }
 
-function Fiche({ produit: p, onAjouter, onAutre, onFermer }: { produit: Produit; onAjouter: (r: ResultatQuantite) => void; onAutre: () => void; onFermer: () => void }) {
+function Fiche({ produit: p, depart, reste, regime, onAjouter, onAutre, onFermer }: { produit: Produit; depart?: number; reste: number | null; regime?: string; onAjouter: (r: ResultatQuantite, grammes: number) => void; onAutre: () => void; onFermer: () => void }) {
   const ev = evaluer(p);
   const unite = p.liquide ? 'ml' : 'g';
-  const [grammes, setGrammes] = useState(String(p.portionG ?? 100));
+  const [grammes, setGrammes] = useState(String(depart ?? p.portionG ?? 100));
   const q = n(grammes);
   const r = pourQuantite(p, q);
   const couleur = COULEUR_NOTE[ev.note];
@@ -185,6 +228,8 @@ function Fiche({ produit: p, onAjouter, onAutre, onFermer }: { produit: Produit;
           {p.marque ? <Texte type="petit">{p.marque}</Texte> : null}
         </View>
       </View>
+
+      <Allergies produit={p} regime={regime} />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.backgroundSelected, borderRadius: 16, padding: 12 }}>
         <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: couleur, alignItems: 'center', justifyContent: 'center' }}>
@@ -306,7 +351,12 @@ function Fiche({ produit: p, onAjouter, onAutre, onFermer }: { produit: Produit;
             <Texte type="petit" couleur={C.jaune}>L {r.lipidesG} g</Texte>
           </View>
         </View>
-        <Bouton titre="Ajouter au repas" desactive={q <= 0} onPress={() => onAjouter(r)} />
+        {reste !== null && q > 0 && (
+          <Texte type="petit" couleur={reste >= r.kcal ? C.accent : C.orange} style={{ textAlign: 'center' }}>
+            {reste >= r.kcal ? `Il te restera ${reste - r.kcal} kcal aujourd’hui.` : `Ça fait ${r.kcal - reste} kcal au-dessus de ton objectif du jour.`}
+          </Texte>
+        )}
+        <Bouton titre="Ajouter au repas" desactive={q <= 0} onPress={() => onAjouter(r, q)} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1 }}>
             <Bouton titre="Autre produit" secondaire onPress={onAutre} />
@@ -326,6 +376,36 @@ function Fiche({ produit: p, onAjouter, onAutre, onFermer }: { produit: Produit;
 }
 
 const fmt = (x: number) => (x >= 10 ? String(Math.round(x)) : String(Math.round(x * 10) / 10).replace('.', ','));
+
+/** Compare la fiche avec « régime ou allergies » du Profil. */
+function Allergies({ produit, regime }: { produit: Produit; regime?: string }) {
+  const avis = verifierAllergies(produit, regime);
+  if (!avis) return null;
+  const { contient, traces, absent, inconnu } = avis;
+  const alerte = contient.length > 0;
+  const doute = traces.length > 0 || inconnu.length > 0;
+  const reconnu = alerte || doute || absent.length > 0;
+  const couleur = alerte ? C.danger : doute || !reconnu ? C.orange : C.bordure;
+  return (
+    <View style={{ borderWidth: 1, borderColor: couleur, borderRadius: 14, padding: 12, gap: 2 }}>
+      {alerte && (
+        <Texte type="gras" couleur={C.danger}>
+          ⚠️ Contient : {contient.join(', ')}
+        </Texte>
+      )}
+      {traces.length > 0 && (
+        <Texte type="gras" couleur={C.orange}>
+          Traces possibles : {traces.join(', ')}
+        </Texte>
+      )}
+      {inconnu.length > 0 && <Texte couleur={C.orange}>À vérifier sur l’emballage : {inconnu.join(', ')}</Texte>}
+      {absent.length > 0 && <Texte type="petit">Pas trouvé dans la fiche : {absent.join(', ')}</Texte>}
+      <Texte type="petit">
+        {reconnu ? `D’après ton Profil (« ${regime?.trim()} »).` : `Je ne sais pas vérifier « ${regime?.trim()} » tout seul.`} La base peut se tromper : en cas d’allergie, lis toujours l’emballage.
+      </Texte>
+    </View>
+  );
+}
 
 function Bloc({ titre, valeur, detail }: { titre: string; valeur: string; detail?: string }) {
   return (

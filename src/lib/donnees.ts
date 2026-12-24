@@ -1,12 +1,16 @@
 // Forme des données de l'appli (sans React, pour pouvoir la tester).
 import type { Profil } from './nutrition.ts';
 import type { AmiDefi } from './defi.ts';
-import type { Lieu, Niveau } from './training.ts';
+import type { BlocAccueil } from './accueil.ts';
+import type { Lieu, Niveau, ReglageRepos } from './training.ts';
 import type { TourTaille } from './seance-guidee.ts';
 import type { CircuitPerso } from './circuits.ts';
 import type { Mensurations } from './progres.ts';
+import type { Gene } from './genes.ts';
 import type { Rappels } from './rappels.ts';
+import type { CoachPerso } from './coach-perso.ts';
 import type { RepasFavori } from './repas-rapides.ts';
+import type { ProduitGarde } from './produit.ts';
 import type { PointCharge, SeanceNotee } from './journal-sport.ts';
 
 export interface ProfilComplet extends Profil {
@@ -59,9 +63,15 @@ export interface Donnees {
   circuitsPerso?: CircuitPerso[]; // séances créées par l'utilisateur
   semaineSport?: SemaineChoisie; // semaine choisie à la main (« Passer à la semaine… »)
   sansEchauffement?: boolean; // vrai si l'échauffement guidé est décoché
+  genes?: Gene[]; // zones qui font mal : exercices adaptés
+  reposSport?: ReglageRepos; // repos entre les séries (normal si absent)
   favoris?: RepasFavori[]; // repas favoris, le dernier ajouté en premier
   rappels?: Rappels; // notifications choisies dans le Profil
+  produitsScannes?: ProduitGarde[]; // derniers produits scannés, le plus récent en premier
+  restos?: string[]; // derniers restaurants tapés, le plus récent en premier
+  coach?: CoachPerso; // ton du coach, choses retenues, réponses et recettes gardées
   demarrage?: boolean; // vrai tant que « Pour bien démarrer » est affiché (nouveau profil)
+  accueilMasque?: BlocAccueil[]; // blocs de l'accueil masqués par l'utilisateur
 }
 
 export interface SemaineChoisie {
@@ -77,9 +87,9 @@ export interface ChargeExo {
 
 /** Garde seulement les données (sans les fonctions du store) : c'est ce qui part dans la sauvegarde. */
 export function extraireDonnees(d: Donnees): Donnees {
-  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, demarrage, mensurations } = d;
+  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach, accueilMasque, mensurations } = d;
   // `Required` : si on ajoute une donnée plus haut sans la mettre ici, TypeScript le signale.
-  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, demarrage, mensurations };
+  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach, accueilMasque, mensurations };
   return toutes;
 }
 

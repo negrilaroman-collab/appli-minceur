@@ -54,11 +54,16 @@ export function joursNotes(repas: Repas[]): Map<string, JourNote> {
   return jours;
 }
 
+/** Objectif actuel, ou maintien si la date tombe pendant la pause : mettre en pause ne change pas les jours passés. */
+export function objectifSelonPause(profil: Profil, date: string): number {
+  return enPause(profil, date) && profil.poidsCibleKg < profil.poidsKg ? Math.round(depenseTotale(profil) / 10) * 10 : objectifKcal({ ...profil, pause: undefined });
+}
+
 /** Objectif kcal qui valait ce jour-là, d'après les bilans enregistrés et la pause en cours. */
 export function objectifDuJour(profil: Profil, bilans: BilanEnregistre[], date: string): number {
-  if (enPause(profil, date)) return Math.round(depenseTotale(profil) / 10) * 10;
+  if (enPause(profil, date)) return objectifSelonPause(profil, date);
   const suivant = bilans.filter((b) => b.date > date).sort((a, b) => a.date.localeCompare(b.date))[0];
-  return suivant ? suivant.kcalAvant : objectifKcal({ ...profil, pause: undefined });
+  return suivant ? suivant.kcalAvant : objectifSelonPause(profil, date);
 }
 
 export type EtatJour = 'vide' | 'bien' | 'dessus' | 'peu';

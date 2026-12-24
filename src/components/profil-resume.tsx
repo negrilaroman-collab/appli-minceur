@@ -59,10 +59,10 @@ export function CartePause({ modifie }: { modifie: boolean }) {
   const normal = objectifKcal({ ...profil, pause: undefined });
 
   const changer = (pause: { debut: string; fin: string } | undefined) => {
-    // Enregistrer la pause recharge le formulaire : on ne perd pas ce qui vient d'être tapé.
-    if (modifie) return Alert.alert('Changements en cours', 'Enregistre d’abord ton profil, puis règle la pause.');
     enregistrerProfil({ ...profil, pause });
   };
+  // Enregistrer la pause recharge le formulaire : on ne perd pas ce qui vient d'être tapé.
+  const siPret = (action: () => void) => (modifie ? Alert.alert('Changements en cours', 'Enregistre d’abord ton profil, puis règle la pause.') : action());
   const arreter = () => {
     const debut = profil.pause!.debut;
     // Garder les jours déjà passés en pause : ils comptent dans le suivi et le prochain bilan.
@@ -82,7 +82,7 @@ export function CartePause({ modifie }: { modifie: boolean }) {
           <Texte type="petit">
             Pause jusqu’au {dateFr(profil.pause!.fin)} inclus. Objectif : {maintien} kcal par jour, pour garder ton poids. Après, retour à {normal} kcal.
           </Texte>
-          <Bouton titre="Reprendre maintenant" secondaire onPress={arreter} />
+          <Bouton titre="Reprendre maintenant" secondaire onPress={() => siPret(arreter)} />
         </>
       ) : (
         <>
@@ -90,7 +90,7 @@ export function CartePause({ modifie }: { modifie: boolean }) {
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {[3, 7, 14].map((n) => (
               <View key={n} style={{ flex: 1 }}>
-                <Bouton titre={`${n} jours`} secondaire onPress={() => lancer(n)} />
+                <Bouton titre={`${n} jours`} secondaire onPress={() => siPret(() => lancer(n))} />
               </View>
             ))}
           </View>

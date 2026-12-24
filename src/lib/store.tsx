@@ -2,14 +2,18 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import type { BlocAccueil } from './accueil';
 import { fusionnerCode, type CodeDefi } from './defi';
 import { DONNEES_VIDES, type BilanEnregistre, type ChargeExo, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
+import type { CoachPerso } from './coach-perso';
 import type { CircuitPerso } from './circuits';
 import { ajouterPointCharge, type SeanceNotee } from './journal-sport';
 import type { Zone } from './progres';
+import type { Gene } from './genes';
 import { rappelsParDefaut, type CleRappel, type Rappel } from './rappels';
-import { basculerFavori, type RepasFavori } from './repas-rapides';
-import { semaineRythme, type Semaine } from './training';
+import { garderProduit, type ProduitGarde } from './produit';
+import { basculerFavori, garderResto, type RepasFavori } from './repas-rapides';
+import { semaineRythme, type ReglageRepos, type Semaine } from './training';
 import { ajouterMesure, type TourTaille } from './seance-guidee';
 
 export type { BilanEnregistre, ChargeExo, Donnees, Pesee, ProfilComplet, Repas } from './donnees';
@@ -22,6 +26,8 @@ interface Store extends Donnees {
   /** Ajoute un repas et renvoie son identifiant (pour pouvoir annuler). */
   ajouterRepas: (r: Omit<Repas, 'id'>) => string;
   supprimerRepas: (id: string) => void;
+  /** Remet un repas supprimé, à l'identique. */
+  remettreRepas: (r: Repas) => void;
   modifierRepas: (id: string, changements: Partial<Omit<Repas, 'id'>>) => void;
   ajouterPesee: (p: Pesee) => void;
   supprimerPesee: (date: string) => void;
@@ -44,9 +50,16 @@ interface Store extends Donnees {
   enregistrerCircuit: (c: Omit<CircuitPerso, 'id'>) => void;
   supprimerCircuit: (id: string) => void;
   definirEchauffement: (actif: boolean) => void;
+  /** Ajoute ou retire une zone qui fait mal. */
+  basculerGene: (g: Gene) => void;
+  definirRepos: (r: ReglageRepos) => void;
   /** Ajoute un repas aux favoris, ou l'en retire. */
   basculerFavori: (r: RepasFavori) => void;
+  noterProduit: (g: ProduitGarde) => void;
+  noterResto: (lieu: string) => void;
   definirRappel: (cle: CleRappel, r: Rappel) => void;
+  /** Change ce que le coach garde (ton, souvenirs, réponses et recettes gardées). */
+  modifierCoach: (f: (c: CoachPerso) => Partial<CoachPerso>) => void;
   ajouterEau: (date: string, ml: number) => void;
   enregistrerPas: (pas: Record<string, number>) => void;
   definirSanteConnectee: (v: boolean) => void;
@@ -59,6 +72,8 @@ interface Store extends Donnees {
   /** Enregistre le code de score d'un ami (défi). */
   ajouterCodeAmi: (c: CodeDefi) => void;
   retirerAmi: (prenom: string) => void;
+  /** Affiche ou masque un bloc de l'accueil. */
+  basculerBlocAccueil: (bloc: BlocAccueil) => void;
 }
 
 export const cleSeance = (debutProgramme: string, semaine: number, seance: number) => `${debutProgramme}:${semaine}:${seance}`;
@@ -111,6 +126,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return id;
       },
       supprimerRepas: (id) => setDonnees((d) => ({ ...d, repas: d.repas.filter((r) => r.id !== id) })),
+      remettreRepas: (r) => setDonnees((d) => (d.repas.some((x) => x.id === r.id) ? d : { ...d, repas: [...d.repas, r] })),
       modifierRepas: (id, changements) =>
         setDonnees((d) => ({ ...d, repas: d.repas.map((r) => (r.id === id ? { ...r, ...changements } : r)) })),
       // Le poids du profil suit toujours la pesée la plus récente (une pesée notée pour hier ne l'écrase pas).
@@ -168,6 +184,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           delete amis[prenom];
           return { ...d, amisDefi: amis };
         }),
+      basculerBlocAccueil: (bloc) =>
+        setDonnees((d) => {
+          const masques = d.accueilMasque ?? [];
+          return { ...d, accueilMasque: masques.includes(bloc) ? masques.filter((b) => b !== bloc) : [...masques, bloc] };
+        }),
       basculerSeance: (cle, notee) => {
         const id = nouvelId();
         setDonnees((d) => {
@@ -200,7 +221,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       supprimerCircuit: (id) => setDonnees((d) => ({ ...d, circuitsPerso: (d.circuitsPerso ?? []).filter((c) => c.id !== id) })),
       definirEchauffement: (actif) => setDonnees((d) => ({ ...d, sansEchauffement: !actif })),
+      basculerGene: (g) => setDonnees((d) => ({ ...d, genes: d.genes?.includes(g) ? d.genes.filter((x) => x !== g) : [...(d.genes ?? []), g] })),
+      definirRepos: (reposSport) => setDonnees((d) => ({ ...d, reposSport })),
       basculerFavori: (r) => setDonnees((d) => ({ ...d, favoris: basculerFavori(d.favoris ?? [], r) })),
+      noterProduit: (g) => setDonnees((d) => ({ ...d, produitsScannes: garderProduit(d.produitsScannes ?? [], g) })),
+      noterResto: (lieu) => setDonnees((d) => ({ ...d, restos: garderResto(d.restos ?? [], lieu) })),
+      modifierCoach: (f) => setDonnees((d) => ({ ...d, coach: { ...d.coach, ...f(d.coach ?? {}) } })),
       definirRappel: (cle, r) => setDonnees((d) => ({ ...d, rappels: { ...(d.rappels ?? rappelsParDefaut(d.profil?.joursSport)), [cle]: r } })),
     }),
     [donnees, pret],

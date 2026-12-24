@@ -1,8 +1,11 @@
 // Génération du programme de sport sur 12 semaines (3 blocs + 2 semaines d'allègement).
-import { CATALOGUE, faisable } from './catalogue.ts';
+import { alternatives, CATALOGUE, faisable } from './catalogue.ts';
+import { aEviter, type Gene } from './genes.ts';
 
 export type Niveau = 'debutant' | 'intermediaire' | 'avance';
 export type Lieu = 'maison' | 'halteres' | 'salle';
+
+export type ReglageRepos = 'court' | 'normal' | 'long';
 
 export interface Exercice {
   nom: string;
@@ -11,6 +14,8 @@ export interface Exercice {
   reposS: number;
   /** Exercice prévu au départ, si l'utilisateur l'a remplacé par celui-ci. */
   original?: string;
+  /** Remplacé par l'appli à cause d'une gêne. */
+  adapte?: boolean;
 }
 
 /** Déroulé d'une séance de cardio, pour pouvoir la guider au minuteur. */
@@ -84,6 +89,8 @@ export function genererProgramme(opts: {
   joursParSemaine: number; // 2 à 6
   /** Exercices changés par l'utilisateur : nom prévu → nom choisi. */
   remplacements?: Record<string, string>;
+  /** Zones qui font mal : exercices remplacés, ou retirés s'il n'y a rien de plus doux. */
+  genes?: Gene[];
 }): Semaine[] {
   const jours = Math.min(6, Math.max(2, opts.joursParSemaine));
   const muscu = Math.min(jours, 4);
@@ -95,7 +102,20 @@ export function genererProgramme(opts: {
     const p = parametres(bloc, n, opts.niveau, opts.lieu);
     // Un remplacement par un exercice sans matériel garde des répétitions de poids du corps.
     const pPoidsDuCorps = parametres(bloc, n, opts.niveau, 'maison');
-    const ex = (noms: string[]): Exercice[] =>
+    const ex = (noms: string[]): Exercice[] => {
+      const seance = selonChoix(noms);
+      return seance.flatMap((x, i) => {
+        if (!aEviter(x.nom, opts.genes)) return [x];
+        const pris = seance.map((y) => y.nom);
+        const plusDoux = alternatives(x.nom, opts.lieu, pris).find((nom) => !aEviter(nom, opts.genes));
+        if (!plusDoux) return [];
+        // Réserve ce choix, pour ne pas le proposer deux fois dans la même séance.
+        const reps = CATALOGUE[plusDoux].enSecondes ? p.secondes : CATALOGUE[plusDoux].materiel === 'rien' ? pPoidsDuCorps.reps : p.reps;
+        seance[i] = { ...x, nom: plusDoux, reps, original: x.original ?? x.nom, adapte: true };
+        return [seance[i]];
+      });
+    };
+    const selonChoix = (noms: string[]): Exercice[] =>
       noms.map((prevu) => {
         const choix = opts.remplacements?.[prevu];
         const remplace = !!choix && choix !== prevu && faisable(choix, opts.lieu) && !noms.includes(choix);
@@ -161,6 +181,14 @@ export function semaineRythme(programme: Semaine[], estFaite: (semaine: number, 
 /** Version courte pour les jours pressés : 4 exercices, 2 séries, repos de 45 s au plus. */
 export function versionExpress(s: Seance): Seance {
   return { ...s, exercices: s.exercices.slice(0, 4).map((e) => ({ ...e, series: Math.min(2, e.series), reposS: Math.min(45, e.reposS) })) };
+}
+
+const FACTEUR_REPOS: Record<ReglageRepos, number> = { court: 0.7, normal: 1, long: 1.5 };
+
+/** Applique le réglage de repos, arrondi à 5 s, 20 s au moins. */
+export function avecRepos(s: Seance, reglage: ReglageRepos = 'normal'): Seance {
+  if (reglage === 'normal') return s;
+  return { ...s, exercices: s.exercices.map((e) => ({ ...e, reposS: Math.max(20, Math.round((e.reposS * FACTEUR_REPOS[reglage]) / 5) * 5) })) };
 }
 
 /** Durée estimée en minutes (environ 40 s par série, plus le repos et l'installation). */

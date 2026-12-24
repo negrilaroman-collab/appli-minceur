@@ -55,6 +55,8 @@ export interface ReponseCoach {
   texte: string;
   plats: PlatCoach[];
   suites: string[];
+  /** Choses à retenir sur la personne. */
+  souvenirs: string[];
   mode: ModeCoach;
   /** Limite gratuite atteinte : moment où l'IA complète devrait remarcher. */
   limite?: { jusqua: number; parJour: boolean };

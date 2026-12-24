@@ -7,6 +7,7 @@ const CHAMPS = [
   'product_name', 'product_name_fr', 'generic_name_fr', 'brands', 'image_front_small_url', 'image_front_url',
   'nutriments', 'nutriscore_grade', 'nova_group', 'additives_tags', 'nutrient_levels', 'labels_tags',
   'serving_size', 'serving_quantity', 'quantity', 'product_quantity_unit',
+  'allergens_tags', 'traces_tags', 'ingredients_text_fr', 'ingredients_text', 'ingredients_analysis_tags',
 ].join(',');
 
 const cache = new Map<string, Produit | null>();
