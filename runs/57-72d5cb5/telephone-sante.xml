@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="59.63" timestamp="2026-12-24T02:30:37">
+    <testcase id="sante" name="sante" classname="sante" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/telephone/sante.yaml" time="59.616" timestamp="2026-12-24T02:30:37" status="ERROR">
+      <failure>Element not found: Text matching regex: (?i)allow all</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

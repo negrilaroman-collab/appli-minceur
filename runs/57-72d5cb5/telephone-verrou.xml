@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="65.096" timestamp="2026-12-24T02:31:46">
+    <testcase id="verrou" name="verrou" classname="verrou" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/telephone/verrou.yaml" time="65.083" timestamp="2026-12-24T02:31:46" status="ERROR">
+      <failure>Assertion is false: "Appli verrouillée" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
