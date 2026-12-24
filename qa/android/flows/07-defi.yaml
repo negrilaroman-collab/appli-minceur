@@ -20,8 +20,8 @@ name: 07-defi
 - scrollUntilVisible:
     element: "Envoyer mon score"
     direction: DOWN
+    centerElement: true
     timeout: 60000
-- scroll
 - takeScreenshot: 07-defi-carte
 - tapOn: "Envoyer mon score"
 - waitForAnimationToEnd
