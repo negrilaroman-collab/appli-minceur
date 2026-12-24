@@ -10,6 +10,7 @@ import { versEstime } from '@/lib/aliments';
 import { disponible } from '@/lib/essai';
 import { demarrerAnalyse, ErreurAnalyse, repondreQuestions, type Session } from '@/lib/ia';
 import { choisirImage } from '@/lib/photo';
+import type { PartageRecu } from '@/lib/partage-recu';
 import { ajusterPortion, changerGrammes, arrondirTotaux, doitPoserQuestions, totaux, type AnalysePhoto } from '@/lib/photo-logic';
 
 type Etape =
@@ -34,10 +35,12 @@ export interface ResultatEstimation {
   glucidesG: number;
 }
 
-export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; onValider: (r: ResultatEstimation) => void }) {
-  const [etape, setEtape] = useState<Etape>({ nom: 'repos' });
-  const [image, setImage] = useState<string | null>(null);
-  const [texte, setTexte] = useState('');
+export function EstimationRepas({ mode, onValider, partage }: { mode: 'photo' | 'texte'; onValider: (r: ResultatEstimation) => void; partage?: PartageRecu | null }) {
+  const [etape, setEtape] = useState<Etape>(partage?.type === 'erreur' ? { nom: 'erreur', message: partage.message } : { nom: 'repos' });
+  // Photo reçue par « Partager » : elle attend qu'on touche « Estimer ».
+  const [recue, setRecue] = useState(partage?.type === 'photo' ? partage : null);
+  const [image, setImage] = useState<string | null>(recue?.uri ?? null);
+  const [texte, setTexte] = useState(partage?.type === 'texte' ? partage.texte : '');
   const [session, setSession] = useState<Session | null>(null);
   const [tours, setTours] = useState(0);
   const [reponses, setReponses] = useState<Record<string, string>>({});
@@ -70,6 +73,11 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
     const r = await choisirImage(camera);
     if (!r) return;
     if ('erreur' in r) return setEtape({ nom: 'erreur', message: r.erreur });
+    await analyser(r);
+  };
+
+  const analyser = async (r: { uri: string; base64: string }) => {
+    setRecue(null);
     setImage(r.uri);
     setTours(0);
     await lancer(() => demarrerAnalyse(r.base64, texte.trim()), 0);
@@ -92,6 +100,7 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
   const reinitialiser = () => {
     setEtape({ nom: 'repos' });
     setImage(null);
+    setRecue(null);
     setTexte('');
     setSession(null);
     setTours(0);
@@ -144,7 +153,16 @@ export function EstimationRepas({ mode, onValider }: { mode: 'photo' | 'texte'; 
     <Carte>
       {image && <Image source={{ uri: image }} style={{ width: '100%', height: etape.nom === 'resultat' ? 120 : 200, borderRadius: 16 }} resizeMode="cover" />}
 
-      {etape.nom === 'repos' && mode === 'photo' && (
+      {etape.nom === 'repos' && mode === 'photo' && recue && (
+        <>
+          <Texte type="gras">Photo reçue ✓</Texte>
+          <Champ value={texte} onChangeText={setTexte} placeholder="Précision (facultatif) : cuit au beurre, moitié mangée…" />
+          <Bouton titre="Estimer cette photo" onPress={() => analyser(recue)} />
+          <Bouton titre="Annuler" secondaire onPress={reinitialiser} />
+        </>
+      )}
+
+      {etape.nom === 'repos' && mode === 'photo' && !recue && (
         <>
           <Texte type="gras">Photographie ton assiette</Texte>
           <Texte type="petit">De haut, en entier, avec une fourchette à côté pour l'échelle.</Texte>

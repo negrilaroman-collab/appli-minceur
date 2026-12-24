@@ -1,0 +1,12 @@
+appId: com.appliminceur.app
+name: partage-photo
+---
+# lancer.sh vient de partager une image avec l'appli fermée.
+- extendedWaitUntil:
+    visible: "Photo reçue ✓"
+    timeout: 60000
+- takeScreenshot: 10-partage-photo
+- tapOn: "Annuler"
+- extendedWaitUntil:
+    visible: "Photographie ton assiette"
+    timeout: 10000

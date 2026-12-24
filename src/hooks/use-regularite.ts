@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 
 import { OBJECTIF_PAS } from '@/components/activite';
-import { objectifEauMl } from '@/components/boissons';
+import { objectifEauMl } from '@/lib/eau';
 import { compteurVictoires, medaille } from '@/lib/defi';
 import type { JourDefi } from '@/lib/defi-groupe';
 import { repasHabituels } from '@/lib/moments';
