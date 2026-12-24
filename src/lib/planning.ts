@@ -64,6 +64,14 @@ export interface ReglagesMenus {
   /** « avance » : cuisiner deux fois par semaine et manger les restes. */
   cuisine: Cuisine;
   petitBudget: boolean;
+  /** Faux : trois repas par jour, sans collation. */
+  collation?: boolean;
+}
+
+/** « 2 personnes · 15 min maximum · petit budget » */
+export function resumeReglages(r: ReglagesMenus): string {
+  const cuisine = { normal: '30 min par repas', rapide: '15 min maximum', avance: 'cuisine 2 fois par semaine' }[r.cuisine];
+  return [r.personnes > 1 ? `${r.personnes} personnes` : '1 personne', cuisine, ...(r.petitBudget ? ['petit budget'] : []), ...(r.collation === false ? ['sans collation'] : [])].join(' · ');
 }
 
 export const REGLAGES_DEFAUT: ReglagesMenus = { personnes: 1, cuisine: 'normal', petitBudget: false };

@@ -7,7 +7,7 @@ import { avecBalises, lireReponseCoach } from './coach-plats.ts';
 import { ajouterArticles, avancement, cocher, dureeEtape, echanger, estMange, listeCourses, menusPourCoach, persoRestants, prochainPrevu, retirerArticle, texteCourses } from './courses.ts';
 import { DONNEES_VIDES } from './donnees.ts';
 import { systemeCoach } from './ia-texte.ts';
-import { alertesRepas, famillesInterdites, septJours, systemePlanning, type Planning, type RepasPlanifie } from './planning.ts';
+import { alertesRepas, famillesInterdites, resumeReglages, septJours, systemePlanning, type Planning, type RepasPlanifie } from './planning.ts';
 import { remplacerRepas } from './planning-ia.ts';
 import { creerSauvegarde, lireSauvegarde } from './sauvegarde.ts';
 
@@ -55,6 +55,14 @@ test('menus : réglages dans la consigne', () => {
   assert.match(simple, /pour une personne \(ex\. « 120 g/);
   assert.match(simple, /30 minutes maximum en semaine/);
   assert.doesNotMatch(simple, /Déjà à la maison|petit budget/);
+});
+
+test('menus : résumé des réglages, et réglages relus depuis une sauvegarde', () => {
+  assert.equal(resumeReglages({ personnes: 1, cuisine: 'normal', petitBudget: false }), '1 personne · 30 min par repas');
+  const reglages = { personnes: 3, cuisine: 'avance' as const, petitBudget: true, collation: false };
+  assert.equal(resumeReglages(reglages), '3 personnes · cuisine 2 fois par semaine · petit budget · sans collation');
+  assert.deepEqual(lireCoachPerso({ menus: { reglages, envies: 'poulet' } }), { menus: { reglages, envies: 'poulet' } });
+  assert.equal(lireCoachPerso({ menus: { reglages: { personnes: 40, cuisine: 'normal' }, frigo: 3 } }), undefined);
 });
 
 test('menus : changer un repas transmet la demande et marque la recette', async () => {

@@ -1060,12 +1060,27 @@ const tests = {
     await page.getByRole('button', { name: 'Menus de la semaine' }).click();
     await page.getByPlaceholder(/4 œufs/).fill('6 œufs');
     await vu('2', { exact: true }).click();
-    await vu('2 fois par semaine').click();
+    await vu('En avance', { exact: true }).click();
+    await vu(/^Tu cuisines 2 fois/).waitFor();
+    await vu('Non, 3 repas').click();
+    // Gardés même sans préparer la semaine.
+    await page.reload();
+    await page.getByRole('button', { name: 'Menus de la semaine' }).click();
+    assert.equal(await page.getByPlaceholder(/4 œufs/).inputValue(), '6 œufs');
+    await vu(/^Tu cuisines 2 fois/).waitFor();
     await vu('Petit budget').click();
     await page.waitForTimeout(500);
     await photo('33-menus-reglages');
     const consigne = (await appel(() => vu('Préparer ma semaine').click())).system_instruction.parts[0].text;
     for (const m of [/pour 2 personnes/, /2 fois dans la semaine/, /petit budget/, /Déjà à la maison : 6 œufs/]) assert.match(consigne, m);
+    assert.match(consigne, /dans cet ordre : petit-déj, déjeuner, dîner\./);
+    // Les réglages se retrouvent en haut des menus ; y passer ne perd rien.
+    await vu('2 personnes · cuisine 2 fois par semaine · petit budget · sans collation').waitFor();
+    await photo('39-menus-reglages-visibles');
+    await page.getByRole('button', { name: 'Modifier les réglages des menus' }).click();
+    await vu('Remplacer mes menus').waitFor();
+    await photo('40-menus-modifier-reglages');
+    await vu('Garder mes menus actuels').click();
 
     // Préférée, puis changer avec une raison.
     await vu('Chili sin carne').waitFor();
