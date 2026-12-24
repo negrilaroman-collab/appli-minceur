@@ -66,6 +66,14 @@ export interface ReglagesMenus {
   petitBudget: boolean;
 }
 
+/** « déjeuner et dîner · 2 personnes · 15 min maximum · petit budget » */
+export function resumeReglages(r: ReglagesMenus, moments: MomentPlanning[] = MOMENTS_PLANNING): string {
+  const cuisine = { normal: '30 min par repas', rapide: '15 min maximum', avance: 'cuisine 2 fois par semaine' }[r.cuisine];
+  const noms = moments.map((m) => LIBELLES_MOMENT[m].toLowerCase());
+  const repas = moments.length === MOMENTS_PLANNING.length ? 'tous les repas' : noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}` : noms[0];
+  return [repas, r.personnes > 1 ? `${r.personnes} personnes` : '1 personne', cuisine, ...(r.petitBudget ? ['petit budget'] : [])].join(' · ');
+}
+
 export const REGLAGES_DEFAUT: ReglagesMenus = { personnes: 1, cuisine: 'normal', petitBudget: false };
 
 export interface ContextePlanning {
@@ -74,7 +82,8 @@ export interface ContextePlanning {
   proteinesG: number;
   regime?: string;
   envies?: string;
-  avecCollation: boolean;
+  /** Repas que la personne prend vraiment (« mes repas habituels »). */
+  moments: MomentPlanning[];
   dates: string[]; // 7 dates YYYY-MM-DD
   reglages?: ReglagesMenus;
   /** Ce qu'il y a déjà dans le frigo et les placards. */
@@ -119,8 +128,24 @@ export function planningEnCours(p: Planning | null, date: string): boolean {
 
 // ---------- Texte envoyé à l'IA ----------
 
-export function momentsVoulus(avecCollation: boolean): MomentPlanning[] {
-  return avecCollation ? MOMENTS_PLANNING : MOMENTS_PLANNING.filter((m) => m !== 'collation');
+/** Repas habituels remis dans l'ordre du jour ; rien d'indiqué = tous. */
+export function momentsVoulus(habituels?: readonly string[]): MomentPlanning[] {
+  const choisis = MOMENTS_PLANNING.filter((m) => habituels?.includes(m));
+  return choisis.length ? choisis : MOMENTS_PLANNING;
+}
+
+const PARTS: Record<MomentPlanning, number> = { 'petit-dej': 25, dejeuner: 35, collation: 10, diner: 30 };
+
+/** Partage l'objectif du jour entre les repas pris : la somme fait toujours l'objectif. */
+export function kcalParRepas(objectif: number, moments: MomentPlanning[]): Record<string, number> {
+  const total = moments.reduce((s, m) => s + PARTS[m], 0);
+  const res: Record<string, number> = {};
+  let reste = objectif;
+  moments.forEach((m, i) => {
+    res[m] = i === moments.length - 1 ? reste : Math.round((objectif * PARTS[m]) / total / 10) * 10;
+    reste -= res[m];
+  });
+  return res;
 }
 
 export function systemePlanning(c: ContextePlanning): string {
@@ -131,12 +156,13 @@ export function systemePlanning(c: ContextePlanning): string {
     rapide: '- Recettes très rapides : 15 minutes maximum, tout compris, tous les jours.',
     avance: '- Cuisine en avance : la personne ne cuisine que 2 fois dans la semaine (le premier jour et vers le milieu). Les déjeuners et dîners des autres jours sont des restes de ces plats, à réchauffer ou à assembler en 10 minutes. Dis dans les étapes quoi cuisiner en double et comment le conserver (3 jours maximum au frigo, sinon congélateur).',
   }[cuisine];
-  const moments = momentsVoulus(c.avecCollation).map((m) => LIBELLES_MOMENT[m].toLowerCase()).join(', ');
+  const parRepas = kcalParRepas(c.objectifKcal, c.moments);
+  const moments = c.moments.map((m) => `${LIBELLES_MOMENT[m].toLowerCase()} (environ ${parRepas[m]} kcal)`).join(', ');
   return `Tu es le coach nutrition de l'appli Appli Minceur. Tu prépares à l'avance les menus de la semaine d'une personne qui veut perdre du poids sainement, en français, avec tutoiement.
 
 Règles strictes :
 - Chaque jour doit totaliser environ ${c.objectifKcal} kcal (entre ${Math.round(c.objectifKcal * 0.95)} et ${Math.round(c.objectifKcal * 1.05)} kcal), avec au moins ${c.proteinesG} g de protéines sur la journée.
-- Repas de chaque jour, dans cet ordre : ${moments}.${c.regime ? `\n- Régime / allergies : ${c.regime}. N'utilise JAMAIS un aliment, un ingrédient ou une sauce qui ne respecte pas ça, même en petite quantité ou en option.` : ''}
+- Repas de chaque jour, dans cet ordre : ${moments}. La personne ne prend pas d'autre repas : n'en ajoute aucun, et n'en oublie aucun. Tous les jours sont aussi complets les uns que les autres, le dernier comme le premier.${c.regime ? `\n- Régime / allergies : ${c.regime}. N'utilise JAMAIS un aliment, un ingrédient ou une sauce qui ne respecte pas ça, même en petite quantité ou en option.` : ''}
 - Cuisine française du quotidien, ingrédients faciles à trouver en supermarché, ${petitBudget ? 'petit budget : œufs, légumes secs, conserves, surgelés, légumes de saison, peu de viande et de poisson chers' : 'budget raisonnable'}. Varie les repas d'un jour à l'autre, et réutilise les mêmes ingrédients sur plusieurs jours pour limiter les courses et le gaspillage.
 ${rythme}
 - Pour chaque repas : un nom court et appétissant, les kcal et macros d'UNE portion (valeurs réalistes, tables CIQUAL), le temps en minutes, les ingrédients avec leurs quantités pour ${pour} (ex. « ${120 * personnes} g de blanc de poulet »)${personnes > 1 ? ', alors que les kcal et macros restent celles d’une seule portion' : ''}, et 2 à 5 étapes courtes.
@@ -146,7 +172,7 @@ ${rythme}
 
 export function demandePlanning(c: ContextePlanning): string {
   const jours = c.dates.map((d) => `${nomJour(d)} ${d}`).join(', ');
-  return `Prépare mes menus pour ces 7 jours : ${jours}.${c.envies ? `\nMes envies et contraintes : ${c.envies}` : ''}`;
+  return `Prépare mes menus pour ces ${c.dates.length} jours : ${jours}.${c.envies ? `\nMes envies et contraintes : ${c.envies}` : ''}`;
 }
 
 export function demandeRemplacement(jour: JourPlanifie, repas: RepasPlanifie, raison?: string): string {

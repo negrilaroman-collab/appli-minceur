@@ -70,7 +70,10 @@ Tu as des œufs chez toi ?
 
 // Menus de la semaine tels que Gemini les renvoie (JSON).
 const repasMenu = (moment, nom, kcal, ingredients) => ({ moment, nom, kcal, proteinesG: 32, lipidesG: 12, glucidesG: 45, tempsMin: 20, ingredients, etapes: ['Coupe les légumes en petits dés.', 'Fais cuire 10 à 12 min à feu doux.', 'Sers bien chaud.'] });
-function menusSemaine(demande) {
+function menusSemaine(demande, consigne) {
+  // Comme l'IA : seulement les repas demandés, avec un dernier jour trop léger que l'appli doit rattraper.
+  const voulus = [['petit-dej', 'petit-déj'], ['dejeuner', 'déjeuner'], ['collation', 'collation'], ['diner', 'dîner']].filter(([, nom]) => consigne.includes(`${nom} (environ`)).map(([m]) => m);
+  const plus = voulus.length === 2 ? 1.5 : 1;
   const dates = [...demande.matchAll(/\d{4}-\d{2}-\d{2}/g)].map((m) => m[0]);
   const plats = ['Chili sin carne', 'Curry de pois chiches', 'Omelette aux légumes', 'Saumon et brocolis', 'Pâtes au thon', 'Wok de poulet', 'Soupe et tartines'];
   return {
@@ -79,7 +82,7 @@ function menusSemaine(demande) {
       repasMenu('dejeuner', `Poulet, riz et légumes n°${i + 1}`, 650, ['240 g de poulet', '160 g de riz']),
       repasMenu('collation', 'Pomme et amandes', 180, ['2 pommes', '40 g d’amandes']),
       repasMenu('diner', plats[i], 620, ['240 g de haricots rouges', '2 tomates']),
-    ] })),
+    ].filter((x) => voulus.includes(x.moment)).map((x) => ({ ...x, kcal: Math.round(x.kcal * plus * (i === 6 ? 0.8 : 1)) })) })),
     courses: [{ rayon: 'Fruits et légumes', articles: ['14 pommes', '8 tomates', '4 courgettes'] }, { rayon: 'Frais', articles: ['Skyr 2 kg', 'Poulet 1,2 kg'] }, { rayon: 'Épicerie', articles: ['Riz 1 kg', 'Avoine 500 g'] }],
     conseil: 'Fais cuire le riz pour 3 jours dès dimanche.',
   };
@@ -111,7 +114,7 @@ async function iphone({ installee = true, donnees = true, sw = 'block' } = {}) {
     if (q.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: cors });
     const demande = q.postDataJSON().contents.at(-1).parts.at(-1).text ?? '';
     const texte = demande.startsWith('Prépare mes menus')
-      ? JSON.stringify(menusSemaine(demande))
+      ? JSON.stringify(menusSemaine(demande, q.postDataJSON().system_instruction.parts[0].text))
       : /^Propose une? autre/.test(demande)
         ? JSON.stringify(repasMenu('diner', 'Salade de lentilles et feta', 540, ['200 g de lentilles', '80 g de feta']))
         : demande.startsWith('Donne une autre réponse')
@@ -1201,14 +1204,48 @@ const tests = {
     await page.getByRole('button', { name: 'Menus de la semaine' }).click();
     if (ESSAI) {
       await page.getByPlaceholder(/4 œufs/).fill('6 œufs');
+      // Comme Roman : ni petit-déj ni collation.
+      await page.getByRole('checkbox', { name: 'Petit-déj' }).click();
+      await page.getByRole('checkbox', { name: 'Collation' }).click();
       await vu('2', { exact: true }).click();
-      await vu('2 fois par semaine').click();
+      await vu('En avance', { exact: true }).click();
       await vu('Petit budget').click();
+      // Gardés même sans préparer la semaine.
+      await page.reload();
+      await page.getByRole('button', { name: 'Menus de la semaine' }).click();
+      assert.equal(await page.getByPlaceholder(/4 œufs/).inputValue(), '6 œufs');
+      await vu(/^Tu cuisines 2 fois/).waitFor();
+      assert.deepEqual((await lire('appli-minceur/v1')).profil.repasHabituels, ['dejeuner', 'diner']);
       await page.waitForTimeout(500);
       await photo('33-menus-reglages');
-    } else assert.equal(await page.getByText('Pour combien de personnes ?').count(), 0);
+    } else {
+      assert.equal(await page.getByText('Pour combien de personnes ?').count(), 0);
+      await vu('Une collation l’après-midi ?').waitFor();
+    }
     const consigne = (await appel(() => vu('Préparer ma semaine').click())).system_instruction.parts[0].text;
-    if (ESSAI) for (const m of [/pour 2 personnes/, /2 fois dans la semaine/, /petit budget/, /Déjà à la maison : 6 œufs/]) assert.match(consigne, m);
+    if (ESSAI) {
+      for (const m of [/pour 2 personnes/, /2 fois dans la semaine/, /petit budget/, /Déjà à la maison : 6 œufs/, /dans cet ordre : déjeuner \(environ \d+ kcal\), dîner \(environ \d+ kcal\)\./]) assert.match(consigne, m);
+      // Les réglages se retrouvent en haut des menus ; y passer ne perd rien.
+      await vu('déjeuner et dîner · 2 personnes · cuisine 2 fois par semaine · petit budget').waitFor();
+      await page.getByRole('button', { name: 'Modifier les réglages des menus' }).click();
+      await vu('Remplacer mes menus').waitFor();
+      await page.waitForTimeout(500);
+      await photo('40-menus-modifier-reglages');
+      await vu('Garder mes menus actuels').click();
+      assert.equal(await page.getByText('PETIT-DÉJ', { exact: true }).count(), 0);
+    }
+    // Chaque jour atteint l'objectif, le dernier compris.
+    await vu('Chili sin carne').waitFor();
+    await page.waitForFunction(() => !!localStorage.getItem('appli-minceur/planning-v1'));
+    const semaine = await lire('appli-minceur/planning-v1');
+    for (const j of semaine.jours) {
+      const total = j.repas.reduce((s, x) => s + x.kcal, 0);
+      assert.ok(Math.abs(total - semaine.objectifKcal) <= semaine.objectifKcal * 0.03 + 4, `${j.date} : ${total} kcal pour ${semaine.objectifKcal}`);
+    }
+    await page.getByText(String(Number(semaine.jours[6].date.slice(8))), { exact: true }).last().click();
+    await vu('✓ dans ton objectif').waitFor();
+    await photo('39-menus-dernier-jour');
+    await vu('Auj.').click();
 
     // Préférée, puis changer avec une raison.
     await vu('Chili sin carne').waitFor();
@@ -1283,7 +1320,7 @@ const tests = {
     await page.clock.runFor(1000);
     await page.getByPlaceholder('Écris au coach…').fill('Et ce soir ?');
     const q = await appel(() => page.getByText('➤').click());
-    assert.match(q.system_instruction.parts[0].text, /dîner : Chili sin carne \(620 kcal\)/);
+    assert.match(q.system_instruction.parts[0].text, /dîner : Chili sin carne \(\d+ kcal\)/);
     return { ctx, erreurs };
   },
   async 'Scanner : code-barres lu par la caméra, sans serveur tiers'() {

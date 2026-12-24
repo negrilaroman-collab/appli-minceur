@@ -57,13 +57,14 @@ export default function RepasScreen() {
     }
   }
   // Photo ou texte envoyé par « Partager » depuis une autre appli : `partage` change à chaque envoi.
-  const [recu, setRecu] = useState<{ cle: string; partage: PartageRecu } | null>(null);
+  const [recus, setRecus] = useState<Partial<Record<'photo' | 'texte', { cle: string; partage: PartageRecu }>>>({});
   useEffect(() => {
     if (!partageDemande) return;
     lirePartage().then((partage) => {
       if (!partage) return;
-      setRecu({ cle: partageDemande, partage });
-      setMode(partage.type === 'texte' ? 'texte' : 'photo');
+      const vers = partage.type === 'texte' ? 'texte' : 'photo';
+      setRecus((r) => ({ ...r, [vers]: { cle: partageDemande, partage } }));
+      setMode(vers);
       setChoisi(null);
     });
   }, [partageDemande]);
@@ -255,15 +256,12 @@ export default function RepasScreen() {
       ) : mode === 'manuel' ? (
         <SaisieManuelle key={String(etiquette)} etiquette={etiquette} onValider={ajouter} />
       ) : null}
-      {/* Gardés en place quand on change d'onglet : une analyse en cours ou une photo reçue n'est pas perdue. */}
-      {(['photo', 'texte'] as const).map((m) => {
-        const pourLui = recu && (recu.partage.type === 'texte' ? 'texte' : 'photo') === m ? recu : null;
-        return (
-          <View key={`${m}${pourLui?.cle ?? ''}`} style={{ display: mode === m ? 'flex' : 'none' }}>
-            <EstimationRepas mode={m} partage={pourLui?.partage} onValider={ajouter} />
-          </View>
-        );
-      })}
+      {/* Gardés en place quand on change d'onglet : une analyse en cours n'est pas perdue. */}
+      {(['photo', 'texte'] as const).map((m) => (
+        <View key={m} style={{ display: mode === m ? 'flex' : 'none' }}>
+          <EstimationRepas key={recus[m]?.cle ?? ''} mode={m} partage={recus[m]?.partage} onValider={ajouter} />
+        </View>
+      ))}
 
       {estAujourdhui && (
         <Pressable
