@@ -1,0 +1,55 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+
+Waiting for flows to complete...
+[Passed] 01-premier-lancement (1m)
+[Passed] 02-onglets (10s)
+[Passed] 03-sauvegarde (40s)
+[Passed] 04-restauration (21s)
+[Passed] 05-apres-restauration (16s)
+[Passed] 08-seance-guidee (2m 48s)
+[Failed] 10-modifier-repas (1m 10s) (No visible element found: "620 kcal · P.*")
+[Passed] 07-defi (1m 1s)
+[Passed] 09-rappels (49s)
+[Passed] 07-scanner (53s)
+
+1/10 Flow Failed
+
+Image partagée : 1000000019
+
+Waiting for flows to complete...
+[Failed] partage-photo (1m 3s) (Assertion is false: "Photo reçue ✓" is visible)
+
+1/1 Flow Failed
+
+
+Waiting for flows to complete...
+[Passed] partage-texte (2s)
+
+1/1 Flow Passed in 2s
+
+
+Waiting for flows to complete...
+[Passed] widgets (1m 4s)
+
+1/1 Flow Passed in 1m 4s
+
+
+Waiting for flows to complete...
+[Passed] pdf (30s)
+
+1/1 Flow Passed in 30s
+
+
+Waiting for flows to complete...
+[Failed] sante (1m 10s) (Element not found: Text matching regex: (?i)allow all)
+
+1/1 Flow Failed
+
+
+Waiting for flows to complete...
+[Failed] verrou (1m 28s) (Assertion is false: "Salut.*" is visible)
+
+1/1 Flow Failed
+
+Résultat Maestro : 1
