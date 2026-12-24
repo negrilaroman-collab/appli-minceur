@@ -4,6 +4,7 @@ import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Vi
 
 import { AnimationExercice } from '@/components/animation-exercice';
 import { Barre, Bouton, C, Champ, Texte } from '@/components/ui';
+import { BoutonVoix, useAnnonce } from '@/components/voix-seance';
 import { animationExercice } from '@/lib/animations-exercices';
 import { consigneExercice, formatMinuteur } from '@/lib/exercices';
 import { avecCharge, etapesSeance, kgTexte, prochaineCharge, type Ressenti } from '@/lib/seance-guidee';
@@ -11,6 +12,7 @@ import { useEcranAllume } from '@/lib/ecran-allume';
 import { preparerSignal, signaler } from '@/lib/signal';
 import { aujourdhui, useStore } from '@/lib/store';
 import type { Lieu, Seance } from '@/lib/training';
+import { direRepos, direSerie } from '@/lib/voix-texte';
 
 type Phase = 'effort' | 'charge' | 'repos' | 'fin';
 
@@ -45,6 +47,15 @@ function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements, rep
   const etape = etapes[i];
   const exo = seance.exercices[etape.exo];
   const suivante = etapes[i + 1];
+  useAnnonce(
+    phase === 'effort'
+      ? direSerie(exo.nom, etape.serie, etape.totalSeries, exo.reps)
+      : phase === 'repos' && suivante
+        ? direRepos(exo.reposS, `${seance.exercices[suivante.exo].nom}, série ${suivante.serie}`)
+        : phase === 'fin'
+          ? 'Séance terminée, bravo !'
+          : null,
+  );
 
   const finir = () => {
     setPhase('fin');
@@ -97,6 +108,8 @@ function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements, rep
             </Pressable>
           </View>
           <Barre libelle="Séries faites" valeur={phase === 'fin' ? etapes.length : i + (phase === 'effort' ? 0 : 1)} cible={etapes.length} unite="" couleur={C.cyan} plusEstMieux />
+
+          {phase !== 'fin' && <BoutonVoix />}
 
           {phase === 'effort' && (
             <>

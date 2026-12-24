@@ -25,6 +25,8 @@ Le dernier APK est publié automatiquement dans les [Releases](https://github.co
 
 - Le numéro vu par les utilisateurs (v1.1…) et ses nouveautés sont dans `src/lib/versions.ts` ; mettre le même numéro dans `app.config.js`.
 - La prochaine version se prépare dans **Minceur ESSAI**, une appli Android à part qui s'installe à côté de la vraie : [release `apk-essai`](https://github.com/negrilaroman-collab/appli-minceur/releases/tag/apk-essai), workflow `Appli d'essai`, réglage `APPLI_ESSAI=1`. Elle a ses propres données et ne touche pas l'appli des autres.
+- Une modification notée 👎 va dans `EN_ATTENTE` (`src/lib/essais.ts`) : elle reste dans l'appli d'essai mais disparaît de la version publique, grâce à `disponible(id)`.
+- Widgets Android : nom et taille dans `app.json` (nouvel APK), dessin dans `src/widget/dessin.tsx` (mise à jour à distance).
 - Publier la version = fusionner dans `photo-kcal`.
 
 ## Version iPhone

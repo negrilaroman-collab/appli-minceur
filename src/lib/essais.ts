@@ -32,6 +32,19 @@ export const THEMES: { cle: string; nom: string; essais: Essai[] }[] = [
     ],
   },
   {
+    cle: 'telephone',
+    nom: '📱 Téléphone',
+    essais: [
+      { id: 'widget', titre: 'Widgets', comment: 'Profil › « Sur ton téléphone » : ajoute « Petit » ou « Ma journée » à ton écran d’accueil.' },
+      { id: 'partage-photo', titre: 'Partager une photo vers l’appli', comment: 'Dans ta galerie : une photo de plat › Partager › Minceur ESSAI.' },
+      { id: 'verrou', titre: 'Verrou par empreinte', comment: 'Profil › « Verrouiller l’appli », puis ferme et rouvre l’appli.' },
+      { id: 'voix', titre: 'Voix pendant les séances', comment: 'Lance une séance, touche « 🔇 Voix coupée » : elle annonce exercices et repos.' },
+      { id: 'vibrations', titre: 'Petites vibrations', comment: 'Touche un bouton ou ajoute un repas : une vibration légère confirme.' },
+      { id: 'pdf', titre: 'Bilan en PDF', comment: 'Mon suivi › Trophées, tout en bas : « 📄 Créer mon bilan ».' },
+      { id: 'envoi-sante', titre: 'Envoi vers Health Connect', comment: 'Profil › « Envoyer vers Health Connect », puis regarde dans Samsung Health ou Google Fit.' },
+    ],
+  },
+  {
     cle: 'repas',
     nom: '🍽️ Repas',
     essais: [

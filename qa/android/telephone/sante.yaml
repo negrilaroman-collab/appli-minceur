@@ -1,0 +1,24 @@
+appId: com.appliminceur.app
+name: sante
+---
+- stopApp
+- launchApp
+- waitForAnimationToEnd
+- tapOn:
+    point: "90%,96%"
+- scrollUntilVisible:
+    element: "Envoyer vers Health Connect"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: 13-sante-avant
+- tapOn: "Envoyer vers Health Connect"
+- waitForAnimationToEnd
+- takeScreenshot: 13-sante-autorisation
+- tapOn: "(?i)allow all"
+- tapOn: "(?i)allow"
+- waitForAnimationToEnd
+- takeScreenshot: 13-sante-apres
+- assertVisible:
+    text: "Envoyer vers Health Connect"
+    checked: true

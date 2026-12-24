@@ -8,6 +8,8 @@ import { CourbeMesures } from '@/components/courbe-mesures';
 import { BarreChemin } from '@/components/profil-resume';
 import { CarteTourTaille } from '@/components/tour-taille';
 import { Bouton, C, Carte, Champ, Choix, Segments, Texte } from '@/components/ui';
+import { bilanHtml } from '@/lib/bilan-html';
+import { partagerPdf, PDF_POSSIBLE } from '@/lib/bilan-pdf';
 import { datesSeances, lundiDe } from '@/lib/journal-sport';
 import { objectifMacros } from '@/lib/nutrition';
 import { dateCourte, lireDate } from '@/lib/photos-progression';
@@ -459,6 +461,7 @@ function Trophees({ profil, jour }: { profil: ProfilComplet; jour: string }) {
           <Texte type="petit">Note quelques repas ou pesées : tu pourras envoyer tes progrès à tes amis.</Texte>
         )}
       </Carte>
+      {PDF_POSSIBLE && <BilanPdf jour={jour} />}
     </>
   );
 }
@@ -477,5 +480,29 @@ function Chiffre({ valeur, libelle }: { valeur: string; libelle: string }) {
       <Texte type="chiffre">{valeur}</Texte>
       <Texte type="petit">{libelle}</Texte>
     </View>
+  );
+}
+
+function BilanPdf({ jour }: { jour: string }) {
+  const store = useStore();
+  const [etat, setEtat] = useState<'pret' | 'encours' | 'erreur'>('pret');
+  const creer = async () => {
+    const html = bilanHtml(store, jour);
+    if (!html) return;
+    setEtat('encours');
+    try {
+      await partagerPdf(html, `bilan-minceur-${jour}.pdf`);
+      setEtat('pret');
+    } catch {
+      setEtat('erreur');
+    }
+  };
+  return (
+    <Carte>
+      <Texte type="label">BILAN EN PDF</Texte>
+      <Texte type="petit">Tes 30 derniers jours sur une page : poids, repas, sport et mensurations. Pour ton médecin, ton coach, ou pour toi. Ton poids y est écrit.</Texte>
+      <Bouton titre={etat === 'encours' ? 'Un instant…' : '📄 Créer mon bilan'} secondaire desactive={etat === 'encours'} onPress={creer} />
+      {etat === 'erreur' && <Texte couleur={C.danger}>Impossible de créer le PDF. Réessaie.</Texte>}
+    </Carte>
   );
 }

@@ -1,0 +1,8 @@
+appId: com.appliminceur.app
+name: partage-texte
+---
+# lancer.sh vient de partager un texte avec l'appli déjà ouverte.
+- extendedWaitUntil:
+    visible: "Deux crepes au sucre"
+    timeout: 30000
+- takeScreenshot: 10-partage-texte

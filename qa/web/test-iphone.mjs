@@ -611,10 +611,20 @@ const tests = {
     // Version express : échauffement (accéléré en faisant avancer l'horloge), puis 4 exercices de 2 séries.
     await vu(/^Express/).click();
     await page.clock.install();
+    // La voix du navigateur de test est muette : on note ce qu'elle devrait dire.
+    await page.evaluate(() => {
+      window.__dit = [];
+      window.speechSynthesis.speak = (m) => window.__dit.push(`${m.lang} ${m.text}`);
+    });
+    const dit = () => page.evaluate(() => window.__dit);
     await vu('▶ Démarrer la séance guidée').click();
     await vu('Prépare-toi').waitFor();
+    assert.deepEqual(await dit(), []); // coupée tant qu'on ne l'active pas
+    await page.getByRole('switch', { name: 'Voix qui annonce les exercices' }).filter({ visible: true }).click();
     await avance(10_000);
     await vu('Marche sur place').waitFor();
+    assert.deepEqual(await dit(), ['fr-FR Voix activée', 'fr-FR Marche sur place. 45 secondes.']);
+    assert.equal((await donnees()).voixSport, true);
     await photo('13-sport-echauffement');
     await vu('Pause', { exact: true }).click();
     const fige = await page.getByText(/^Reste /).innerText();

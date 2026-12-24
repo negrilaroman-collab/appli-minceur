@@ -105,6 +105,7 @@ function lireSport(d: Record<string, unknown>, donnees: Donnees): void {
   if (genes.length) donnees.genes = genes;
   if (d.reposSport === 'court' || d.reposSport === 'long') donnees.reposSport = d.reposSport;
   if (d.sansEchauffement === true) donnees.sansEchauffement = true;
+  if (d.voixSport === true) donnees.voixSport = true;
 }
 
 /** Lit un fichier de sauvegarde. Refuse tout ce qui ne ressemble pas à une sauvegarde de l'appli. */

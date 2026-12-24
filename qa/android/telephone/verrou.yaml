@@ -1,0 +1,46 @@
+appId: com.appliminceur.app
+name: verrou
+---
+# lancer.sh a mis le code 1234 sur le téléphone.
+- stopApp
+- launchApp
+- waitForAnimationToEnd
+- tapOn:
+    point: "90%,96%"
+- scrollUntilVisible:
+    element: "Verrouiller l’appli"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: "Verrouiller l’appli"
+- extendedWaitUntil:
+    visible: "Activer le verrou"
+    timeout: 15000
+- inputText: "1234"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      text: "Verrouiller l’appli"
+      checked: true
+    timeout: 15000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Ouvrir l’appli"
+    timeout: 30000
+- takeScreenshot: 14-verrou-code
+- back
+- extendedWaitUntil:
+    visible: "Appli verrouillée"
+    timeout: 15000
+- takeScreenshot: 14-verrou
+- tapOn: "Déverrouiller"
+- extendedWaitUntil:
+    visible: "Ouvrir l’appli"
+    timeout: 15000
+- inputText: "1234"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Salut.*"
+    timeout: 20000
+- takeScreenshot: 14-deverrouille
