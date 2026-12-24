@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="9" failures="1" time="382.02" timestamp="2026-12-24T03:21:53">
+    <testcase id="01-premier-lancement" name="01-premier-lancement" classname="01-premier-lancement" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/01-premier-lancement.yaml" time="46.977" timestamp="2026-12-24T03:21:53" status="SUCCESS"/>
+    <testcase id="02-onglets" name="02-onglets" classname="02-onglets" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/02-onglets.yaml" time="7.77" timestamp="2026-12-24T03:22:40" status="SUCCESS"/>
+    <testcase id="03-sauvegarde" name="03-sauvegarde" classname="03-sauvegarde" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/03-sauvegarde.yaml" time="30.927" timestamp="2026-12-24T03:22:48" status="SUCCESS"/>
+    <testcase id="04-restauration" name="04-restauration" classname="04-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/04-restauration.yaml" time="18.264" timestamp="2026-12-24T03:23:19" status="SUCCESS"/>
+    <testcase id="05-apres-restauration" name="05-apres-restauration" classname="05-apres-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/05-apres-restauration.yaml" time="10.768" timestamp="2026-12-24T03:23:37" status="SUCCESS"/>
+    <testcase id="08-seance-guidee" name="08-seance-guidee" classname="08-seance-guidee" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/08-seance-guidee.yaml" time="137.733" timestamp="2026-12-24T03:23:48" status="SUCCESS"/>
+    <testcase id="07-defi" name="07-defi" classname="07-defi" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/07-defi.yaml" time="38.995" timestamp="2026-12-24T03:26:05" status="ERROR">
+      <failure>Element not found: Text matching regex: Envoyer mon score</failure>
+    </testcase>
+    <testcase id="09-rappels" name="09-rappels" classname="09-rappels" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/09-rappels.yaml" time="42.374" timestamp="2026-12-24T03:26:44" status="SUCCESS"/>
+    <testcase id="07-scanner" name="07-scanner" classname="07-scanner" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/07-scanner.yaml" time="48.166" timestamp="2026-12-24T03:27:27" status="SUCCESS"/>
+  </testsuite>
+</testsuites>
