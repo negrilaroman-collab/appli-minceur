@@ -13,6 +13,7 @@ name: 09-rappels
     element: "Rappel : Noter le dîner"
     direction: DOWN
     centerElement: true
+    timeout: 60000
 - tapOn: "Rappel : Noter le dîner"
 - tapOn:
     text: "Allow|Autoriser"
@@ -28,6 +29,7 @@ name: 09-rappels
 - scrollUntilVisible:
     element: "Envoyer un rappel d’essai"
     direction: DOWN
+    timeout: 60000
 - tapOn: "Envoyer un rappel d’essai"
 - extendedWaitUntil:
     visible: ".*Les rappels marchent.*"

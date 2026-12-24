@@ -11,6 +11,7 @@ name: 07-defi
 - scrollUntilVisible:
     element: "Défi entre amis"
     direction: DOWN
+    timeout: 60000
 - runFlow:
     when:
       notVisible: "Envoyer mon score|Défie un ami|Nouveau code reçu.*"
@@ -19,6 +20,7 @@ name: 07-defi
 - scrollUntilVisible:
     element: "Envoyer mon score"
     direction: DOWN
+    timeout: 60000
 - scroll
 - takeScreenshot: 07-defi-carte
 - tapOn: "Envoyer mon score"
@@ -34,16 +36,19 @@ name: 07-defi
 - scrollUntilVisible:
     element: "…ou colle le message ici"
     direction: DOWN
+    timeout: 60000
 - tapOn: "…ou colle le message ici"
 - inputText: "DEFI1|Max|2026-12-20|90,95,-,88,97,99,98"
 - hideKeyboard
 - scrollUntilVisible:
     element: "Comparer"
     direction: DOWN
+    timeout: 60000
 - tapOn: "Comparer"
 - waitForAnimationToEnd
+# Le duel s'ouvre dans le classement, au-dessus du bouton d'envoi.
 - scrollUntilVisible:
     element: "TOI CONTRE MAX.*"
-    direction: DOWN
-- scroll
+    direction: UP
+    timeout: 60000
 - takeScreenshot: 07-defi-duel

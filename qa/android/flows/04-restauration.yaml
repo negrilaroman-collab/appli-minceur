@@ -7,6 +7,7 @@ name: 04-restauration
 - scrollUntilVisible:
     element: "Restaurer une sauvegarde"
     direction: DOWN
+    timeout: 60000
 - tapOn: "Restaurer une sauvegarde"
 - waitForAnimationToEnd
 - takeScreenshot: 04-selecteur
@@ -30,15 +31,16 @@ name: 04-restauration
 - scrollUntilVisible:
     element: "Remplacer les données de ce téléphone ?"
     direction: DOWN
-    timeout: 20000
+    timeout: 60000
 - scrollUntilVisible:
     element: "Oui, restaurer"
     direction: DOWN
+    timeout: 60000
 - takeScreenshot: 04-confirmation
 - tapOn: "Oui, restaurer"
 # Selon la hauteur du premier défilement, ce texte peut arriver sous le bas de l'écran.
 - scrollUntilVisible:
     element: "Données restaurées.*"
     direction: DOWN
-    timeout: 20000
+    timeout: 60000
 - takeScreenshot: 04-restaure

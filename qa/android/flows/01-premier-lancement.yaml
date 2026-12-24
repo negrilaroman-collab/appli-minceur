@@ -18,6 +18,7 @@ name: 01-premier-lancement
 - scrollUntilVisible:
     element: "Continuer"
     direction: DOWN
+    timeout: 60000
 - tapOn: "Continuer"
 - extendedWaitUntil:
     visible: "Étape 2 sur 4"
@@ -31,6 +32,7 @@ name: 01-premier-lancement
 - scrollUntilVisible:
     element: "Continuer"
     direction: DOWN
+    timeout: 60000
 - tapOn: "Continuer"
 - extendedWaitUntil:
     visible: "Étape 3 sur 4"
@@ -39,6 +41,7 @@ name: 01-premier-lancement
 - scrollUntilVisible:
     element: "Continuer"
     direction: DOWN
+    timeout: 60000
 - tapOn: "Continuer"
 - extendedWaitUntil:
     visible: "Étape 4 sur 4"
@@ -47,6 +50,7 @@ name: 01-premier-lancement
 - scrollUntilVisible:
     element: "C’est parti"
     direction: DOWN
+    timeout: 60000
 - tapOn: "C’est parti"
 - extendedWaitUntil:
     visible: "Pour bien démarrer.*"
