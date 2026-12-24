@@ -21,6 +21,18 @@ export const ESSAIS: Essai[] = [
   { id: 'sauvegarde', titre: 'Rappel de sauvegarde', comment: 'Sur l’accueil, quand la dernière sauvegarde a plus de 14 jours.' },
   { id: 'demarrage', titre: 'Premier lancement guidé', comment: 'Les 4 étapes vues en ouvrant l’appli d’essai la première fois.' },
   { id: 'nouveautes', titre: '« Quoi de neuf » et numéro de version', comment: 'Bandeau de l’accueil, et tout en bas du Profil.' },
+  { id: 'aliments', titre: 'Aliments sans IA', comment: 'Repas › Aliments : tape « riz », règle la quantité et ajoute l’assiette.' },
+  { id: 'budget', titre: 'Budget du repas', comment: 'En haut de Repas : ce qu’il reste, et combien viser pour ce repas.' },
+  { id: 'annuler', titre: 'Annuler un ajout ou une suppression', comment: 'Ajoute ou supprime un repas, puis touche « Annuler » en bas (7 secondes).' },
+  { id: 'portions', titre: 'Portions en un geste', comment: 'Touche un repas récent ou un favori : moitié, 1, 1,5 ou 2.' },
+  { id: 'modifier', titre: 'Modifier un repas', comment: 'Touche un repas noté : quantité, changement de jour, copie.' },
+  { id: 'photo', titre: 'Photo plus juste', comment: 'Après une photo : tape les grammes, choisis la part mangée.' },
+  { id: 'oubli', titre: 'Aliment oublié sur la photo', comment: 'Après une photo : « + Un aliment oublié ».' },
+  { id: 'allergies', titre: 'Alerte allergies au scanner', comment: 'Remplis « Régime ou allergies » dans Profil, puis scanne un produit.' },
+  { id: 'scannes', titre: 'Produits déjà scannés', comment: 'Repas › Scanner : les 20 derniers sont gardés, même sans internet.' },
+  { id: 'etiquette', titre: 'Étiquette pour 100 g', comment: 'Repas › Manuel › « Étiquette (100 g) ».' },
+  { id: 'boissons', titre: 'Boissons dans Repas', comment: 'Choisis « Boisson » : eau et 14 boissons avec leur quantité.' },
+  { id: 'semaines', titre: 'Semaines passées et restaurants', comment: 'Flèches ‹ › en haut de Repas. En mode restaurant, tes dernières adresses.' },
 ];
 
 export type Avis = Record<string, 'oui' | 'non'>;

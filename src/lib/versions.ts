@@ -12,6 +12,8 @@ export const VERSIONS: VersionAppli[] = [
       '🔔 Rappels pour noter tes repas, faire ta séance et te peser (Android, dans Profil)',
       '💬 Le coach connaît maintenant ta semaine de sport, tes dernières séances et tes records',
       '⭐ Repas favoris, et copie des repas de la veille en deux gestes',
+      '🍚 Aliments courants sans IA, budget conseillé pour chaque repas, portions en un geste',
+      '🏷️ Scanner : alerte allergies et produits déjà scannés, même sans internet',
       '🏋️ Le programme de sport avance à ton rythme, plus avec le calendrier',
       '⏸ Séance interrompue ? Reprends-la où tu en étais, ou passe un exercice',
       '🩹 J’ai mal quelque part : le programme évite la zone qui fait mal',
