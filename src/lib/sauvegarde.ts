@@ -11,6 +11,7 @@ import { lireMensurations } from './progres.ts';
 import { lireGenes } from './genes.ts';
 import { lireProduitsGardes } from './produit.ts';
 import { lireRappels } from './rappels.ts';
+import { lireRecettes } from './recettes.ts';
 import type { RepasFavori } from './repas-rapides.ts';
 import type { TourTaille } from './seance-guidee.ts';
 
@@ -170,6 +171,8 @@ export function lireSauvegarde(texte: string): Lecture {
   if (mensurations) donnees.mensurations = mensurations;
   const produits = lireProduitsGardes(d.produitsScannes);
   if (produits.length) donnees.produitsScannes = produits;
+  const recettes = lireRecettes(d.recettesMaison);
+  if (recettes.length) donnees.recettesMaison = recettes;
   const restos = (Array.isArray(d.restos) ? d.restos : []).filter((r): r is string => typeof r === 'string');
   if (restos.length) donnees.restos = restos;
   const coach = lireCoachPerso(d.coach);
