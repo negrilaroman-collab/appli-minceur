@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="10" failures="0" time="490.539" timestamp="2026-12-29T23:15:10">
+    <testcase id="01-premier-lancement" name="01-premier-lancement" classname="01-premier-lancement" file="parcours/flows/01-premier-lancement.yaml" time="51.966" timestamp="2026-12-29T23:15:10" status="SUCCESS"/>
+    <testcase id="02-onglets" name="02-onglets" classname="02-onglets" file="parcours/flows/02-onglets.yaml" time="10.71" timestamp="2026-12-29T23:16:02" status="SUCCESS"/>
+    <testcase id="03-sauvegarde" name="03-sauvegarde" classname="03-sauvegarde" file="parcours/flows/03-sauvegarde.yaml" time="43.947" timestamp="2026-12-29T23:16:12" status="SUCCESS"/>
+    <testcase id="04-restauration" name="04-restauration" classname="04-restauration" file="parcours/flows/04-restauration.yaml" time="19.458" timestamp="2026-12-29T23:16:56" status="SUCCESS"/>
+    <testcase id="05-apres-restauration" name="05-apres-restauration" classname="05-apres-restauration" file="parcours/flows/05-apres-restauration.yaml" time="13.489" timestamp="2026-12-29T23:17:16" status="SUCCESS"/>
+    <testcase id="08-seance-guidee" name="08-seance-guidee" classname="08-seance-guidee" file="parcours/flows/08-seance-guidee.yaml" time="163.023" timestamp="2026-12-29T23:17:29" status="SUCCESS"/>
+    <testcase id="10-modifier-repas" name="10-modifier-repas" classname="10-modifier-repas" file="parcours/flows/10-modifier-repas.yaml" time="32.528" timestamp="2026-12-29T23:20:12" status="SUCCESS"/>
+    <testcase id="07-defi" name="07-defi" classname="07-defi" file="parcours/flows/07-defi.yaml" time="54.778" timestamp="2026-12-29T23:20:45" status="SUCCESS"/>
+    <testcase id="09-rappels" name="09-rappels" classname="09-rappels" file="parcours/flows/09-rappels.yaml" time="50.681" timestamp="2026-12-29T23:21:40" status="SUCCESS"/>
+    <testcase id="07-scanner" name="07-scanner" classname="07-scanner" file="parcours/flows/07-scanner.yaml" time="49.904" timestamp="2026-12-29T23:22:30" status="SUCCESS"/>
+  </testsuite>
+</testsuites>
