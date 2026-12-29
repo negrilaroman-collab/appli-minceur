@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="80.842" timestamp="2026-12-29T22:47:34">
+    <testcase id="verrou" name="verrou" classname="verrou" file="parcours/telephone/verrou.yaml" time="80.825" timestamp="2026-12-29T22:47:34" status="ERROR">
+      <failure>Assertion is false: "Ma régularité.*" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
