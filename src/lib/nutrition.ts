@@ -74,9 +74,10 @@ export function plancherKcal(p: Profil): number {
   return Math.max(minimumSexe, metabolismeDeBase(p));
 }
 
-export function objectifKcal(p: Profil): number {
+/** `jour` : à donner dans l'affichage, sinon le React Compiler garde l'objectif de la pause après son dernier jour. */
+export function objectifKcal(p: Profil, jour?: string): number {
   const tdee = depenseTotale(p);
-  if (enPause(p) && p.poidsCibleKg < p.poidsKg) return Math.round(tdee / 10) * 10;
+  if (enPause(p, jour) && p.poidsCibleKg < p.poidsKg) return Math.round(tdee / 10) * 10;
   // maintien (l'ajustement des bilans s'applique aussi, sinon accepter une proposition ne changerait rien)
   if (p.poidsCibleKg >= p.poidsKg) return p.ajustementKcal ? Math.round(Math.max(tdee + p.ajustementKcal, plancherKcal(p)) / 10) * 10 : tdee;
   const deficit = Math.min(tdee * DEFICIT_PAR_RYTHME[p.rythme], DEFICIT_MAX_KCAL);
@@ -96,8 +97,8 @@ export function imc(p: Pick<Profil, 'poidsKg' | 'tailleCm'>): number {
   return p.poidsKg / (m * m);
 }
 
-export function objectifMacros(p: Profil): Macros {
-  const kcal = objectifKcal(p);
+export function objectifMacros(p: Profil, jour?: string): Macros {
+  const kcal = objectifKcal(p, jour);
   // 1,8 g/kg du poids « de référence » : le poids actuel, plafonné au poids correspondant à un IMC de 25
   // (évite des quantités énormes en cas de surpoids, sans saut brutal ni dépendance à la cible).
   const poidsRef = Math.min(p.poidsKg, 25 * (p.tailleCm / 100) ** 2);

@@ -40,7 +40,9 @@ const enleverGras = (t: string) => t.replace(/\*\*([^*\n]+)\*\*/g, '$1').replace
 const ranger = (t: string) => enleverGras(t).replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
 
 function lirePlat(contenu: string): PlatCoach | null {
-  const [nom, moment, kcal, p, g, l] = contenu.split('|').map((x) => x.trim());
+  const cases = contenu.split('|').map((x) => x.trim());
+  if (cases.length === 5 && /^\d/.test(cases[1])) cases.splice(1, 0, ''); // moment oublié : les kcal ne doivent pas se décaler
+  const [nom, moment, kcal, p, g, l] = cases;
   const plat: PlatCoach = { nom: nom ?? '', kcal: nombre(kcal), proteinesG: nombre(p), glucidesG: nombre(g), lipidesG: nombre(l) };
   if (!plat.nom || plat.kcal <= 0 || plat.kcal > KCAL_MAX) return null;
   const connu = MOMENTS_CONNUS.find((m) => m === moment?.toLowerCase());

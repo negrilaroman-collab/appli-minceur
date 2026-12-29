@@ -46,7 +46,9 @@ export function ajouterSouvenirs(actuels: string[], nouveaux: string[]): string[
     const propre = n.replace(/\s+/g, ' ').trim().slice(0, LONGUEUR_SOUVENIR);
     if (propre && !res.some((s) => simple(s) === simple(propre))) res.push(propre);
   }
-  return res.slice(-MAX_SOUVENIRS);
+  // Liste pleine : le plus ancien part, mais jamais une allergie ou un refus tant qu'il reste autre chose.
+  while (res.length > MAX_SOUVENIRS) res.splice(Math.max(0, res.findIndex((s) => !REFUS.test(s))), 1);
+  return res;
 }
 
 /** Souvenirs vraiment nouveaux par rapport à ceux déjà connus (pour l'afficher sous la réponse). */
@@ -54,7 +56,7 @@ export function souvenirsNouveaux(actuels: string[], proposes: string[]): string
   return ajouterSouvenirs([], proposes).filter((p) => !actuels.some((s) => simple(s) === simple(p)));
 }
 
-const REFUS = /allergi|intol[ée]ran|(n['’]aime|n['’]adore|ne mange|ne boit|ne supporte|ne veut|ne digère) (pas|plus|jamais)|n['’]aime (ni|aucun)|d[ée]teste|[ée]vite|\bsans\b|\bpas de\b|v[ée]g[ée]t|v[ée]gan|halal|casher|kasher|pesc/i;
+const REFUS = /allergi|c(?:œ|oe|é|e)liaque|r[ée]acti|r[ée]agi|interdi|musulman|jamais|\bni\b|\baucune?\b|ne (?:peut|peux|tol[èe]re) pas|intol[ée]ran|(n['’]aime|n['’]adore|ne mange|ne boit|ne supporte|ne veut|ne digère) (pas|plus|jamais)|n['’]aime (ni|aucun)|d[ée]teste|[ée]vite|\bsans\b|\bpas de\b|v[ée]g[ée]t|v[ée]gan|halal|casher|kasher|pesc/i;
 
 /** Régime du Profil, complété par les refus et allergies dits au coach. Sert aux consignes et au filtre d'aliments. */
 export function regimeComplet(regime?: string, souvenirs: string[] = []): string | undefined {

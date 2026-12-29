@@ -28,7 +28,7 @@ export function BilanSemaine({ jour }: { jour: string }) {
   const dernier = bilans[bilans.length - 1]?.date ?? profil.debutProgramme;
   if (ecartJours(dernier, jour) < 7) return null;
 
-  const kcal = objectifKcal(profil);
+  const kcal = objectifKcal(profil, jour);
   const apresPause = !!profil.pause && profil.pause.fin >= decalerJour(jour, -14);
   const b = bilanSemaine(pesees, repas, jour, kcal, (pertes) =>
     // Une pause récente fausse la vitesse de perte : on ne touche à rien.
@@ -42,7 +42,7 @@ export function BilanSemaine({ jour }: { jour: string }) {
           : kcal
       : ajusterObjectif(profil, kcal, pertes));
   // Objectif réellement obtenu après ajustement (arrondi à 10 kcal, plancher), pour afficher le bon chiffre.
-  const kcalPropose = objectifKcal({ ...profil, ajustementKcal: (profil.ajustementKcal ?? 0) + b.kcalPropose - kcal });
+  const kcalPropose = objectifKcal({ ...profil, ajustementKcal: (profil.ajustementKcal ?? 0) + b.kcalPropose - kcal }, jour);
   // Séances des 7 derniers jours : le programme avance au rythme de chacun, pas avec le calendrier.
   const depuis = decalerJour(jour, -7);
   const faites = datesSeances(journalSport ?? [], seancesFaites, jour).filter((d) => d >= depuis && d < jour).length;

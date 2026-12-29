@@ -5,6 +5,7 @@ import { INFOS_RAPPELS, type RappelPrevu } from './rappels';
 
 export const RAPPELS_POSSIBLES = true;
 const CANAL = 'rappels';
+const ESSAI = 'essai';
 
 // Appli ouverte : on affiche quand même le rappel, sans son.
 Notifications.setNotificationHandler({
@@ -31,7 +32,10 @@ let file: Promise<void> = Promise.resolve();
 export function programmerRappels(liste: RappelPrevu[]): Promise<void> {
   file = file
     .then(async () => {
-      await Notifications.cancelAllScheduledNotificationsAsync();
+      // Sauf le rappel d'essai, qui part dans 3 secondes.
+      for (const n of await Notifications.getAllScheduledNotificationsAsync()) {
+        if (n.identifier !== ESSAI) await Notifications.cancelScheduledNotificationAsync(n.identifier);
+      }
       if (!liste.length || !(await rappelsAutorises())) return;
       await creerCanal();
       for (const r of liste) {
@@ -49,6 +53,7 @@ export function programmerRappels(liste: RappelPrevu[]): Promise<void> {
 export async function essayerRappel(): Promise<void> {
   await creerCanal();
   await Notifications.scheduleNotificationAsync({
+    identifier: ESSAI,
     content: { title: '🔔 Les rappels marchent', body: 'Tu recevras les tiens comme celui-ci.', data: { page: '/' } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 3, channelId: CANAL },
   });

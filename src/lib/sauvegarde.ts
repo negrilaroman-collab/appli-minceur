@@ -72,6 +72,8 @@ function tableNombres(v: unknown): Record<string, number> {
   return Object.fromEntries(Object.entries(v).filter(([k, n]) => estDate(k) && estNombre(n))) as Record<string, number>;
 }
 
+const MOMENTS_REPAS: Donnees['repas'][number]['moment'][] = ['petit-dej', 'dejeuner', 'diner', 'collation', 'boisson'];
+
 const TYPES_SEANCE = ['muscu', 'cardio', 'souplesse', 'activite'];
 
 /** Partie sport : journal, historique des charges, exercices remplacés, séances créées. */
@@ -123,10 +125,15 @@ export function lireSauvegarde(texte: string): Lecture {
     return { ok: false, erreur: "Cette sauvegarde vient d'une version plus récente de l'appli. Mets l'appli à jour, puis réessaie." };
   }
   const d = brut.donnees;
-  const repas = (Array.isArray(d.repas) ? d.repas : []).filter(
-    (r): r is Donnees['repas'][number] =>
-      estObjet(r) && typeof r.id === 'string' && estDate(r.date) && typeof r.nom === 'string' && estNombre(r.kcal),
-  );
+  const repas = (Array.isArray(d.repas) ? d.repas : [])
+    .filter((r): r is Donnees['repas'][number] => estObjet(r) && typeof r.id === 'string' && estDate(r.date) && typeof r.nom === 'string' && estNombre(r.kcal))
+    .map((r) => ({
+      ...r,
+      moment: MOMENTS_REPAS.includes(r.moment) ? r.moment : ('collation' as const),
+      proteinesG: estNombre(r.proteinesG) ? r.proteinesG : 0,
+      glucidesG: estNombre(r.glucidesG) ? r.glucidesG : 0,
+      lipidesG: estNombre(r.lipidesG) ? r.lipidesG : 0,
+    }));
   const pesees = (Array.isArray(d.pesees) ? d.pesees : [])
     .filter((p): p is Donnees['pesees'][number] => estObjet(p) && estDate(p.date) && estNombre(p.poidsKg))
     .sort((a, b) => a.date.localeCompare(b.date));

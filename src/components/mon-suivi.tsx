@@ -30,7 +30,7 @@ import {
   type Zone,
 } from '@/lib/progres';
 import { bilanTourTaille } from '@/lib/seance-guidee';
-import { aujourdhui, useStore, type ProfilComplet } from '@/lib/store';
+import { useStore, type ProfilComplet } from '@/lib/store';
 import { decalerJour } from '@/lib/suivi';
 
 type Onglet = 'poids' | 'semaines' | 'corps' | 'trophees';
@@ -39,11 +39,10 @@ const jourLong = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString
 const COULEURS: Record<EtatJour, string> = { bien: C.accent, dessus: C.orange, peu: C.cyan, vide: C.bordure };
 
 export function MonSuivi({ visible, onFermer }: { visible: boolean; onFermer: () => void }) {
-  const { profil } = useStore();
+  const { jour, profil } = useStore();
   const [onglet, setOnglet] = useState<Onglet>('poids');
   const insets = useSafeAreaInsets();
   if (!visible || !profil) return null;
-  const jour = aujourdhui();
   return (
     <Modal visible animationType="slide" onRequestClose={onFermer}>
       <View style={{ flex: 1, backgroundColor: C.background, paddingTop: insets.top }}>

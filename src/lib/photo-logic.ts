@@ -86,9 +86,10 @@ export function doitPoserQuestions(a: AnalysePhoto, toursFaits: number): boolean
 export function nettoyerAnalyse(a: AnalysePhoto): AnalysePhoto {
   const pos = (x: number) => (Number.isFinite(x) && x > 0 ? x : 0);
   return {
-    remarque: a.remarque ?? '',
-    questions: (a.questions ?? []).filter((q) => q.options.length >= 2).slice(0, MAX_QUESTIONS),
-    aliments: (a.aliments ?? [])
+    remarque: a?.remarque ?? '',
+    questions: (a?.questions ?? []).filter((q) => !!q?.question && Array.isArray(q.options) && q.options.length >= 2).slice(0, MAX_QUESTIONS),
+    aliments: (a?.aliments ?? [])
+      .filter((x) => !!x?.nom)
       .map((x) => {
         const grammes = pos(x.grammes);
         return {
@@ -100,7 +101,7 @@ export function nettoyerAnalyse(a: AnalysePhoto): AnalysePhoto {
           proteines100g: Math.min(pos(x.proteines100g), 100),
           lipides100g: Math.min(pos(x.lipides100g), 100),
           glucides100g: Math.min(pos(x.glucides100g), 100),
-          confiance: Math.min(Math.max(x.confiance, 0), 1),
+          confiance: Math.min(pos(x.confiance), 1),
         };
       })
       .filter((x) => x.grammes > 0),
@@ -109,7 +110,9 @@ export function nettoyerAnalyse(a: AnalysePhoto): AnalysePhoto {
 
 /** Change la portion d'un aliment (facteur 0,9 = -10 %) en gardant la fourchette proportionnelle. */
 export function ajusterPortion(a: AlimentEstime, facteur: number): AlimentEstime {
-  const grammes = Math.max(5, Math.round(a.grammes * facteur));
+  // Toujours au moins 1 g d'écart dans le bon sens : « − » sur 3 g d'huile donnait 5 g.
+  const cible = Math.round(a.grammes * facteur);
+  const grammes = Math.max(1, cible === a.grammes ? a.grammes + Math.sign(facteur - 1) : cible);
   const k = grammes / (a.grammes || grammes);
   return { ...a, grammes, grammesMin: Math.round(a.grammesMin * k), grammesMax: Math.round(a.grammesMax * k) };
 }
