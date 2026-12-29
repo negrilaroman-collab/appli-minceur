@@ -116,10 +116,10 @@ export function prochainPrevu(p: Planning | null, date: string, heure: number, i
 /** Durée d'un minuteur à proposer pour une étape (« 10 à 12 min » → 10 minutes), en secondes. */
 export function dureeEtape(etape: string): number | undefined {
   if (/(?<!\d)1\/2\s*h/i.test(etape)) return 1800;
-  const heures = etape.match(/(?<![\d/.,])(\d+)\s*h(?:eures?)?\s*(\d{1,2})?(?![\p{L}\d])/iu);
+  const heures = etape.match(/(?<![\d/.,])(\d+)\s*h(?:eures?)?\s*(?:(\d{1,2})(?:\s*min(?:ute)?s?)?)?(?![\p{L}\d])/iu);
   if (heures) return Number(heures[1]) * 3600 + Number(heures[2] ?? 0) * 60;
-  const m = etape.match(/(\d+)(?:\s*(?:à|-|–|ou)\s*\d+)?\s*(min(?:ute)?s?|s(?:ec(?:onde)?s?)?)(?![\p{L}\d])/iu);
+  const m = etape.match(/(\d+)(?:\s*(?:à|-|–|ou)\s*\d+)?\s*(min(?:ute)?s?|s(?:ec(?:onde)?s?)?)(?:\s*(\d{1,2})\s*s(?:ec(?:onde)?s?)?)?(?![\p{L}\d])/iu);
   if (!m) return undefined;
-  const s = Number(m[1]) * (m[2].toLowerCase().startsWith('m') ? 60 : 1);
+  const s = Number(m[1]) * (m[2].toLowerCase().startsWith('m') ? 60 : 1) + Number(m[3] ?? 0);
   return s >= 10 && s <= 6 * 3600 ? s : undefined;
 }

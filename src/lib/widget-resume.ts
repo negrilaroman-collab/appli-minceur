@@ -18,7 +18,7 @@ const litres = (ml: number) => (ml / 1000).toFixed(1).replace('.', ',');
 /** `null` tant qu'il n'y a pas de profil. */
 export function resumeWidget(d: Pick<Donnees, 'profil' | 'repas' | 'eauMl'>, jour: string): ResumeWidget | null {
   if (!d.profil) return null;
-  const objectif = objectifMacros(d.profil);
+  const objectif = objectifMacros(d.profil, jour);
   const duJour = d.repas.filter((r) => r.date === jour);
   const kcal = Math.round(duJour.reduce((s, r) => s + r.kcal, 0));
   return {

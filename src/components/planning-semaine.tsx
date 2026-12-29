@@ -90,7 +90,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
   const idsJournal = new Set(repas.map((r) => r.id));
   const preferer = (r: RepasPlanifie) => modifierCoach((c) => ({ recettes: basculerRecette(c.recettes ?? [], r) }));
 
-  const obj = profil ? objectifMacros(profil) : null;
+  const obj = profil ? objectifMacros(profil, auj) : null;
   const aJour = planningEnCours(planning, auj) && !refaire;
 
   const contexte = (dates: string[]): ContextePlanning => ({
@@ -521,6 +521,7 @@ function CarteRepas(props: {
   onPreferer: () => void;
   onCuisiner: () => void;
 }) {
+  const { jour: auj } = useStore();
   const [choix, setChoix] = useState(false);
   const r = props.repas;
   const alerte = !!r.alertes?.length;
@@ -590,7 +591,7 @@ function CarteRepas(props: {
               <Texte type="label">ÉCHANGER AVEC UN AUTRE JOUR</Texte>
               <View style={puces}>
                 {props.jours.map((d) => (
-                  <Puce key={d} texte={`⇄ ${d === aujourdhui() ? 'Aujourd’hui' : nomJour(d)}`} onPress={choisir(() => props.onEchanger(d))} />
+                  <Puce key={d} texte={`⇄ ${d === auj ? 'Aujourd’hui' : nomJour(d)}`} onPress={choisir(() => props.onEchanger(d))} />
                 ))}
               </View>
             </>

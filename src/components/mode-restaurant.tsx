@@ -57,7 +57,7 @@ export function ModeRestaurant({ visible, onFermer }: { visible: boolean; onFerm
   const [erreurPhoto, setErreurPhoto] = useState('');
   const scroll = useRef<ScrollViewInstance>(null);
 
-  const obj = profil ? objectifMacros(profil) : { kcal: 2000, proteinesG: 120 };
+  const obj = profil ? objectifMacros(profil, jour) : { kcal: 2000, proteinesG: 120 };
   const duJour = repas.filter((r) => r.date === jour);
   const contexte: ContexteRestaurant = {
     prenom: profil?.prenom,

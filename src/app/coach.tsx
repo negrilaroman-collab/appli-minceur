@@ -35,7 +35,7 @@ type Limite = { jusqua: number; parJour: boolean };
 const platsDe = (m: Message) => (m.role === 'coach' && !m.erreur ? m.plats ?? platsDuTexte(m.texte) : []);
 
 export default function CoachScreen() {
-  const { jour, profil, repas, pesees, ajouterRepas, supprimerRepas, seancesFaites, semaineSport, journalSport, historiqueCharges, charges, remplacements, genes, coach, modifierCoach } = useStore();
+  const { jour, heure, profil, repas, pesees, ajouterRepas, supprimerRepas, seancesFaites, semaineSport, journalSport, historiqueCharges, charges, remplacements, genes, coach, modifierCoach } = useStore();
   const [planning, modifierPlanning] = usePlanning();
   const [messages, setMessages] = useState<Message[]>([]);
   const [charge, setCharge] = useState(false);
@@ -128,7 +128,7 @@ export default function CoachScreen() {
     AsyncStorage.setItem(CLE, JSON.stringify(leger)).catch(() => {});
   }, [messages, charge, attente]);
 
-  const obj = profil ? objectifMacros(profil) : null;
+  const obj = profil ? objectifMacros(profil, jour) : null;
   const duJour = repas.filter((r) => r.date === jour);
   const reste = Math.round((obj?.kcal ?? 2000) - duJour.reduce((s, r) => s + r.kcal, 0));
 
@@ -267,7 +267,7 @@ export default function CoachScreen() {
   const messageOuvert = aAjouter && messages.find((m) => m.id === aAjouter.message);
   const platOuvert = messageOuvert ? platsDe(messageOuvert)[aAjouter.numero] : null;
   const dernier = messages[messages.length - 1];
-  const prevu = prochainPrevu(planning, jour, new Date().getHours(), idsJournal);
+  const prevu = prochainPrevu(planning, jour, heure, idsJournal);
   const courses = planningEnCours(planning, jour) ? avancement(listeCourses(planning!)) : null;
   const aAcheter = courses ? courses.total - courses.faits : 0;
   const ouvrirMenus = (vue: VuePlanning) => {
@@ -339,7 +339,7 @@ export default function CoachScreen() {
                   <Texte type="petit">{prevu.kcal} kcal · voir la recette ›</Texte>
                 </Pressable>
               )}
-              {suggestionsDuMoment(new Date().getHours(), reste).map((s) => (
+              {suggestionsDuMoment(heure, reste).map((s) => (
                 <Pressable key={s} onPress={() => envoyer(s)} style={{ backgroundColor: C.backgroundElement, borderColor: C.bordure, borderWidth: 1, borderRadius: 14, padding: 12 }}>
                   <Texte>{s}</Texte>
                 </Pressable>

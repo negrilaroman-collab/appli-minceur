@@ -18,6 +18,7 @@ import { finSemaineAffichee } from '@/lib/budget-repas';
 import { copierRepas, estFavori, repasRecents, type RepasFavori } from '@/lib/repas-rapides';
 import { libelleMoment, MOMENTS, momentParDefaut, repasHabituels } from '@/lib/moments';
 import { objectifMacros } from '@/lib/nutrition';
+import { objectifDuJour } from '@/lib/progres';
 import { lirePartage, type PartageRecu } from '@/lib/partage-recu';
 import { useStore, type Repas } from '@/lib/store';
 import { decalerJour, kcalParJour } from '@/lib/suivi';
@@ -33,11 +34,17 @@ const MODES = [
 type Mode = (typeof MODES)[number]['valeur'];
 
 export default function RepasScreen() {
-  const { jour: auj, profil, repas, favoris = [], basculerFavori, ajouterRepas, supprimerRepas, remettreRepas, modifierRepas } = useStore();
+  const { jour: auj, heure, bilans, profil, repas, favoris = [], basculerFavori, ajouterRepas, supprimerRepas, remettreRepas, modifierRepas } = useStore();
   const [enEdition, setEnEdition] = useState<Repas | null>(null);
   const [resto, setResto] = useState(false);
   const [momentChoisi, setMoment] = useState<Repas['moment'] | null>(null);
-  const moment = momentChoisi ?? momentParDefaut(undefined, profil?.repasHabituels);
+  const moment = momentChoisi ?? momentParDefaut(heure, profil?.repasHabituels);
+  // Un moment choisi hier soir ne vaut plus ce matin : l'appli reste souvent ouverte d'un jour à l'autre.
+  const [jourVu, setJourVu] = useState(auj);
+  if (auj !== jourVu) {
+    setJourVu(auj);
+    setMoment(null);
+  }
   const [mode, setMode] = useState<Mode>('photo');
   const [etiquette, setEtiquette] = useState(false); // « Manuel » ouvert depuis un produit introuvable
   const [assiette, setAssiette] = useState<Ingredient[]>([]);
@@ -69,7 +76,9 @@ export default function RepasScreen() {
   }, [partageDemande]);
   const jour = choisi ?? auj;
   const estAujourdhui = jour === auj;
-  const objectif = profil ? objectifMacros(profil) : { kcal: 2000, proteinesG: 120, glucidesG: 230, lipidesG: 67 };
+  // L'objectif qui valait ce jour-là : un jour de pause ne devient pas « au-dessus » une fois la pause finie.
+  const kcalVisees = (date: string) => (profil ? objectifDuJour(profil, bilans, date) : 2000);
+  const objectif = profil ? { ...objectifMacros(profil, jour), kcal: kcalVisees(jour) } : { kcal: 2000, proteinesG: 120, glucidesG: 230, lipidesG: 67 };
   const objectifKcal = objectif.kcal;
   const semaine = kcalParJour(repas, finSemaineAffichee(jour, auj), 7);
   const libelleJour = estAujourdhui
@@ -129,7 +138,7 @@ export default function RepasScreen() {
             </Texte>
           </Pressable>
           {semaine.map((d) => {
-            const ratio = Math.min(d.kcal / (objectifKcal * 1.3), 1);
+            const ratio = Math.min(d.kcal / (kcalVisees(d.date) * 1.3), 1);
             const selection = d.date === jour;
             return (
               <Pressable
@@ -138,7 +147,7 @@ export default function RepasScreen() {
                 onPress={() => setChoisi(d.date === auj ? null : d.date)}
                 style={{ flex: 1, alignItems: 'center', gap: 3 }}>
                 <View style={{ width: '100%', height: 30, justifyContent: 'flex-end', backgroundColor: C.backgroundSelected, borderRadius: 5, overflow: 'hidden', borderWidth: selection ? 2 : 0, borderColor: C.text }}>
-                  <View style={{ height: `${ratio * 100}%`, backgroundColor: d.kcal > objectifKcal ? C.danger : C.accent }} />
+                  <View style={{ height: `${ratio * 100}%`, backgroundColor: d.kcal > kcalVisees(d.date) ? C.danger : C.accent }} />
                 </View>
                 <Texte type="petit" style={{ fontSize: 11, lineHeight: 14 }} couleur={selection ? C.text : C.textSecondary}>
                   {new Date(`${d.date}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}

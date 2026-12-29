@@ -78,7 +78,7 @@ export interface CodeDefi {
 
 const PREFIXE = 'DEFI1';
 
-const nettoyerPrenom = (p: string) => p.replace(/[|\n\r]/g, ' ').trim().slice(0, 20) || 'Anonyme';
+export const nettoyerPrenom = (p: string) => p.replace(/[|\n\r]/g, ' ').trim().slice(0, 20) || 'Anonyme';
 
 export function creerCode(c: CodeDefi): string {
   return [PREFIXE, nettoyerPrenom(c.prenom), c.date, c.scores.map((s) => (s === null ? '-' : String(s))).join(',')].join('|');
@@ -196,12 +196,14 @@ export interface AmiDefi {
   dernierJour: string;
 }
 
-/** Ajoute un code reçu : les jours déjà connus sont remplacés par les plus récents. */
+/** Ajoute un code reçu : les jours déjà connus sont remplacés, sauf si le code est plus ancien que le dernier reçu. */
 export function fusionnerCode(amis: Record<string, AmiDefi>, code: CodeDefi): Record<string, AmiDefi> {
   const avant = amis[code.prenom];
   const scores = { ...(avant?.scores ?? {}) };
+  const ancien = !!avant && code.date < avant.dernierJour;
   code.scores.forEach((s, i) => {
-    scores[decalerJour(code.date, i - code.scores.length + 1)] = s;
+    const jour = decalerJour(code.date, i - code.scores.length + 1);
+    if (!ancien || !(jour in scores)) scores[jour] = s;
   });
   const dernierJour = avant && avant.dernierJour > code.date ? avant.dernierJour : code.date;
   return { ...amis, [code.prenom]: { scores, dernierJour } };

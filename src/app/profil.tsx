@@ -31,7 +31,7 @@ import type { Lieu, Niveau } from '@/lib/training';
 const nombre = (s: string) => Number(s.replace(',', '.'));
 
 export default function ProfilScreen() {
-  const { profil, enregistrerProfil, ajouterPesee } = useStore();
+  const { jour, profil, enregistrerProfil, ajouterPesee } = useStore();
   // Venu d'un message « ajoute ta clé » ou « choisis tes rappels » : la carte demandée passe en premier.
   const params = useLocalSearchParams<{ cle?: string; haut?: 'cle' | 'rappels' }>();
   const cleEnHaut = params.haut ? params.haut === 'cle' : params.cle === '1';
@@ -108,8 +108,8 @@ export default function ProfilScreen() {
     router.navigate('/');
   };
 
-  const macros = valide ? objectifMacros(brouillon) : null;
-  const kcalEnregistre = profil ? objectifMacros(profil).kcal : null;
+  const macros = valide ? objectifMacros(brouillon, jour) : null;
+  const kcalEnregistre = profil ? objectifMacros(profil, jour).kcal : null;
   const modifie = !!profil && (Object.keys(brouillon) as (keyof ProfilComplet)[]).some((k) => k !== 'pause' && String(brouillon[k] ?? '') !== String(profil[k] ?? ''));
   // La pause met la perte à zéro : la vitesse affichée est celle d'après.
   const perte = valide ? perteHebdoAttendue({ ...brouillon, pause: undefined }, objectifMacros({ ...brouillon, pause: undefined }).kcal) : 0;
@@ -219,7 +219,7 @@ export default function ProfilScreen() {
       {macros && (
         <Carte>
           <ThemedText type="smallBold">Tes chiffres</ThemedText>
-          {enPause(brouillon) && <ThemedText type="small">🏖️ Pause en cours : objectif au maintien.</ThemedText>}
+          {enPause(brouillon, jour) && <ThemedText type="small">🏖️ Pause en cours : objectif au maintien.</ThemedText>}
           {modifie && kcalEnregistre !== null && kcalEnregistre !== macros.kcal && (
             <ThemedText type="smallBold">
               Avec tes changements : {kcalEnregistre} → {macros.kcal} kcal par jour

@@ -29,6 +29,8 @@ interface Store extends Donnees {
    * `aujourdhui()` appelé pendant le rendu est gardé en mémoire par le React Compiler, donc figé au premier jour.
    */
   jour: string;
+  /** Heure (0 à 23) au dernier retour dans l'appli : `new Date()` pendant le rendu resterait figé, comme la date. */
+  heure: number;
   enregistrerProfil: (p: ProfilComplet) => void;
   /** Masque la liste « Pour bien démarrer ». */
   finirDemarrage: () => void;
@@ -108,6 +110,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [probleme, setProbleme] = useState<'illisible' | 'abime' | null>(null);
   const [essai, setEssai] = useState(0);
   const [jour, setJour] = useState(dateLocale);
+  const [heure, setHeure] = useState(() => new Date().getHours());
 
   useEffect(() => {
     let annule = false;
@@ -127,7 +130,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Le jour change pendant que l'appli dort en arrière-plan, ou sous les yeux de la personne à minuit.
   useEffect(() => {
     const verifier = () => setJour(dateLocale());
-    const abo = AppState.addEventListener('change', (e) => e === 'active' && verifier());
+    const abo = AppState.addEventListener('change', (e) => {
+      if (e !== 'active') return;
+      verifier();
+      setHeure(new Date().getHours());
+    });
     const minuteur = setInterval(verifier, 30_000);
     return () => {
       abo.remove();
@@ -144,6 +151,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ...donnees,
       pret,
       jour,
+      heure,
       enregistrerProfil: (profil) => setDonnees((d) => ({ ...d, profil, demarrage: d.profil ? d.demarrage : true })),
       finirDemarrage: () => setDonnees((d) => ({ ...d, demarrage: undefined })),
       ajouterRepas: (r) => {
@@ -256,7 +264,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       modifierCoach: (f) => setDonnees((d) => ({ ...d, coach: { ...d.coach, ...f(d.coach ?? {}) } })),
       definirRappel: (cle, r) => setDonnees((d) => ({ ...d, rappels: { ...(d.rappels ?? rappelsParDefaut(d.profil?.joursSport)), [cle]: r } })),
     }),
-    [donnees, pret, jour],
+    [donnees, pret, jour, heure],
   );
 
   if (probleme) {
