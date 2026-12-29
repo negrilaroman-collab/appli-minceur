@@ -27,6 +27,8 @@ export function CourbeMesures({ liste, unite = 'cm' }: { liste: TourTaille[]; un
   const y = (cm: number) => (max - min < 0.5 ? H / 2 : 24 + ((max - cm) / (max - min)) * (H - 52));
   return (
     <View
+      accessible
+      accessibilityRole="image"
       accessibilityLabel={`Courbe : ${texte(premier.cm)} ${unite} le ${court(premier.date)}, ${texte(dernier.cm)} ${unite} le ${court(dernier.date)}`}
       onLayout={(e) => setLargeur(e.nativeEvent.layout.width)}
       style={{ height: H }}>
