@@ -1,0 +1,67 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+
+Waiting for flows to complete...
+[Passed] 01-premier-lancement (52s)
+[Passed] 02-onglets (11s)
+[Passed] 03-sauvegarde (46s)
+[Passed] 04-restauration (22s)
+[Passed] 05-apres-restauration (16s)
+[Passed] 08-seance-guidee (2m 51s)
+[Passed] 10-modifier-repas (40s)
+[Passed] 07-defi (1m 2s)
+[Passed] 09-rappels (51s)
+[Passed] 07-scanner (52s)
+
+10/10 Flows Passed in 8m 43s
+
+
+Waiting for flows to complete...
+[Failed] recettes-maison (1m 25s) (Assertion is false: "800" is visible)
+
+1/1 Flow Failed
+
+
+Waiting for flows to complete...
+[Failed] reps-sans-materiel (34s) (Assertion is false: "Ma régularité.*" is visible)
+
+1/1 Flow Failed
+
+Image partagée : 1000000019
+
+Waiting for flows to complete...
+[Passed] partage-photo (22s)
+
+1/1 Flow Passed in 22s
+
+
+Waiting for flows to complete...
+[Passed] partage-texte (2s)
+
+1/1 Flow Passed in 2s
+
+
+Waiting for flows to complete...
+[Passed] widgets (1m 4s)
+
+1/1 Flow Passed in 1m 4s
+
+
+Waiting for flows to complete...
+[Passed] pdf (30s)
+
+1/1 Flow Passed in 30s
+
+
+Waiting for flows to complete...
+[Passed] sante (1m)
+
+1/1 Flow Passed in 1m
+
+
+Waiting for flows to complete...
+[Failed] verrou (1m 25s) (Assertion is false: "Ma régularité.*" is visible)
+
+1/1 Flow Failed
+
+Résultat Maestro : 0

@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="34.435" timestamp="2026-12-29T22:48:21">
+    <testcase id="reps-sans-materiel" name="reps-sans-materiel" classname="reps-sans-materiel" file="parcours/essai/reps-sans-materiel.yaml" time="34.404" timestamp="2026-12-29T22:48:21" status="ERROR">
+      <failure>Assertion is false: "Ma régularité.*" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

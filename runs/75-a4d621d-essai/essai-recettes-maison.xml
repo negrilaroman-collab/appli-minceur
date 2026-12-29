@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="85.114" timestamp="2026-12-29T22:46:45">
+    <testcase id="recettes-maison" name="recettes-maison" classname="recettes-maison" file="parcours/essai/recettes-maison.yaml" time="85.081" timestamp="2026-12-29T22:46:45" status="ERROR">
+      <failure>Assertion is false: "800" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
