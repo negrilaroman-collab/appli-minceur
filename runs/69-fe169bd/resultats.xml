@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="10" failures="0" time="441.695" timestamp="2026-12-29T04:26:11">
+    <testcase id="01-premier-lancement" name="01-premier-lancement" classname="01-premier-lancement" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/01-premier-lancement.yaml" time="47.401" timestamp="2026-12-29T04:26:11" status="SUCCESS"/>
+    <testcase id="02-onglets" name="02-onglets" classname="02-onglets" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/02-onglets.yaml" time="8.977" timestamp="2026-12-29T04:26:59" status="SUCCESS"/>
+    <testcase id="03-sauvegarde" name="03-sauvegarde" classname="03-sauvegarde" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/03-sauvegarde.yaml" time="37.342" timestamp="2026-12-29T04:27:08" status="SUCCESS"/>
+    <testcase id="04-restauration" name="04-restauration" classname="04-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/04-restauration.yaml" time="20.74" timestamp="2026-12-29T04:27:45" status="SUCCESS"/>
+    <testcase id="05-apres-restauration" name="05-apres-restauration" classname="05-apres-restauration" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/05-apres-restauration.yaml" time="11.35" timestamp="2026-12-29T04:28:06" status="SUCCESS"/>
+    <testcase id="08-seance-guidee" name="08-seance-guidee" classname="08-seance-guidee" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/08-seance-guidee.yaml" time="141.871" timestamp="2026-12-29T04:28:17" status="SUCCESS"/>
+    <testcase id="10-modifier-repas" name="10-modifier-repas" classname="10-modifier-repas" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/10-modifier-repas.yaml" time="33.51" timestamp="2026-12-29T04:30:39" status="SUCCESS"/>
+    <testcase id="07-defi" name="07-defi" classname="07-defi" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/07-defi.yaml" time="48.303" timestamp="2026-12-29T04:31:13" status="SUCCESS"/>
+    <testcase id="09-rappels" name="09-rappels" classname="09-rappels" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/09-rappels.yaml" time="43.832" timestamp="2026-12-29T04:32:01" status="SUCCESS"/>
+    <testcase id="07-scanner" name="07-scanner" classname="07-scanner" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/flows/07-scanner.yaml" time="48.321" timestamp="2026-12-29T04:32:45" status="SUCCESS"/>
+  </testsuite>
+</testsuites>
