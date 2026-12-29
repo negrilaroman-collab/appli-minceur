@@ -8,7 +8,7 @@ import type { JourDefi } from '@/lib/defi-groupe';
 import { repasHabituels } from '@/lib/moments';
 import { objectifMacros } from '@/lib/nutrition';
 import { nbFaits, objectifsJour, POUR_REUSSIR, scoreDuJour, suiviJours, type ObjectifJour } from '@/lib/objectifs-jour';
-import { objectifSelonPause } from '@/lib/progres';
+import { objectifDuJour } from '@/lib/progres';
 import { calculerSerie, tropheesRegularite, type Exploits, type Serie, type Trophee } from '@/lib/regularite';
 import { useStore } from '@/lib/store';
 
@@ -24,14 +24,14 @@ export interface Regularite {
 }
 
 export function useRegularite(jour: string): Regularite | null {
-  const { profil, repas, eauMl, pas, journalSport, seancesFaites, amisDefi } = useStore();
+  const { profil, repas, bilans, eauMl, pas, journalSport, seancesFaites, amisDefi } = useStore();
   return useMemo(() => {
     if (!profil) return null;
     const cible = objectifMacros(profil);
     const cibles = { repas: repasHabituels(profil).length, proteinesG: cible.proteinesG, eauMl: objectifEauMl(profil.poidsKg), pas: OBJECTIF_PAS };
     const suivi = suiviJours({ repas, eauMl, pas, journalSport, seancesFaites }, jour);
     const objectifs = (date: string) => objectifsJour(suivi, cibles, date);
-    const score = (date: string) => scoreDuJour(suivi, objectifSelonPause(profil, date), date);
+    const score = (date: string) => scoreDuJour(suivi, objectifDuJour(profil, bilans, date), date);
     const jourDefi = (date: string): JourDefi => {
       const o = objectifs(date);
       const fait = (cle: ObjectifJour['cle']) => o.some((x) => x.cle === cle && x.fait);
@@ -65,5 +65,5 @@ export function useRegularite(jour: string): Regularite | null {
       e.duosDeChoc += c.duosDeChoc;
     }
     return { jour, serie, trophees: tropheesRegularite(e), premierJour: notes[0] ?? null, objectifs, score, kcal: (d) => Math.round(suivi.mange.get(d)?.kcal ?? 0), jourDefi };
-  }, [profil, repas, eauMl, pas, journalSport, seancesFaites, amisDefi, jour]);
+  }, [profil, repas, bilans, eauMl, pas, journalSport, seancesFaites, amisDefi, jour]);
 }

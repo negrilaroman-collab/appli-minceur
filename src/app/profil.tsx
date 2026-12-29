@@ -94,7 +94,7 @@ export default function ProfilScreen() {
       Alert.alert('Profil incomplet', "Vérifie l'âge (16-100), la taille en cm et le poids en kg.");
       return;
     }
-    const probleme = problemePoids(brouillon);
+    const probleme = problemePoids(brouillon, profil?.poidsCibleKg);
     if (probleme) {
       Alert.alert(probleme.titre, probleme.message);
       return;

@@ -123,7 +123,7 @@ function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements, rep
                 </View>
                 <View style={{ alignItems: 'flex-end', flexShrink: 1 }}>
                   <Texte type="label">À FAIRE</Texte>
-                  <Texte type="gras">{/\bs\b/.test(exo.reps) ? `tenir ${exo.reps}` : `${exo.reps} reps`}</Texte>
+                  <Texte type="gras">{/\bs\b/.test(exo.reps.split(',')[0]) ? `tenir ${exo.reps}` : exo.reps.includes(',') ? exo.reps.replace(',', ' reps,') : `${exo.reps} reps`}</Texte>
                   {avecCharge(exo.nom, lieu) && charges?.[exo.nom] && (
                     <Texte type="petit" couleur={C.orange}>
                       Charge conseillée : {kgTexte(charges[exo.nom].prochaineKg)} kg

@@ -10,7 +10,7 @@ export async function partagerFichier(nom: string, contenu: string): Promise<'ok
   const fichier = new File(Paths.cache, nom);
   if (fichier.exists) fichier.delete();
   fichier.create();
-  fichier.write(contenu);
+  await fichier.write(contenu);
   await Sharing.shareAsync(fichier.uri, { mimeType: 'application/json', dialogTitle: 'Où ranger ta sauvegarde ?', UTI: 'public.json' });
   return 'ok';
 }

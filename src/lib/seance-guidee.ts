@@ -52,7 +52,7 @@ export function prochaineCharge(chargeKg: number, ressenti: Ressenti, reps: stri
 }
 
 /** « 12,5 » pour 12.5, « 12 » pour 12. */
-export const kgTexte = (kg: number) => String(Math.round(kg * 10) / 10).replace('.', ',');
+export const kgTexte = (kg: number) => String(Math.round(kg * 100) / 100).replace('.', ',');
 
 // --- Tour de taille
 

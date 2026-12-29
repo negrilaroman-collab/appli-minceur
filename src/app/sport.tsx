@@ -102,13 +102,16 @@ export default function SportScreen() {
   };
   const lancer = (lancee: Lancee) => setEnCours({ ecran: lancee.seance.planCardio ? 'cardio' : sansEchauffement ? 'guidee' : 'echauffement', lancee });
   const noter = ({ seance: s, cle: c }: Lancee, dureeMin: number) => {
-    garderSeanceEnCours(null);
+    // Un cardio terminé ne fait pas perdre la place gardée dans une séance de muscu.
+    if (!s.planCardio) garderSeanceEnCours(null);
+    setSeanceVue(null);
     const notee = { date: aujourdhui(), titre: s.titre, type: s.planCardio ? ('cardio' as const) : ('muscu' as const), dureeMin, kcal: kcal(metSeance(s), dureeMin) };
     // Séance refaite : elle reste cochée, on ajoute juste une ligne au journal.
     if (seancesFaites.includes(c)) noterSeance(notee);
     else basculerSeance(c, notee);
   };
   const cocher = () => {
+    if (!seancesFaites.includes(cle)) setSeanceVue(null);
     basculerSeance(cle, {
       date: jour,
       titre: seance.titre,

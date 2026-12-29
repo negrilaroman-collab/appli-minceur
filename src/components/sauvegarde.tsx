@@ -5,6 +5,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { Bouton, C, Carte, Texte } from '@/components/ui';
 import { extraireDonnees } from '@/lib/donnees';
+import { demanderAutorisation } from '@/lib/notifications';
 import { decalerJour } from '@/lib/suivi';
 import { creerSauvegarde, dateFr, lireSauvegarde, nomFichierSauvegarde, phraseResume, resumer, type Lecture } from '@/lib/sauvegarde';
 import { choisirFichier, partagerFichier } from '@/lib/sauvegarde-fichier';
@@ -67,7 +68,7 @@ export function BandeauSauvegarde() {
     <Carte accent={C.orange}>
       <Texte type="gras">💾 Mets tes données à l’abri</Texte>
       <Texte type="petit">
-        {derniereSauvegarde ? `Ta dernière sauvegarde date du ${dateFr(derniereSauvegarde)}.` : 'Tu n’as encore aucune sauvegarde.'} Si tu perds ton téléphone, elle te rend tout.
+        {derniereSauvegarde ? `Ta dernière sauvegarde date du ${dateFr(derniereSauvegarde)}.` : 'Tu n’as encore aucune sauvegarde.'} Si tu perds ton téléphone, elle te rend tes repas, pesées, séances et réglages.
       </Texte>
       {erreur !== '' && <Texte couleur={C.danger}>{erreur}</Texte>}
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -123,6 +124,8 @@ export function CarteSauvegarde() {
   const confirmer = () => {
     if (!aConfirmer) return;
     restaurer(aConfirmer.donnees);
+    // Nouveau téléphone : les rappels restaurés ont besoin de l'autorisation d'Android.
+    if (Object.values(aConfirmer.donnees.rappels ?? {}).some((r) => r.actif)) demanderAutorisation().catch(() => {});
     setAConfirmer(null);
     setMessage({
       type: 'ok',
@@ -137,7 +140,7 @@ export function CarteSauvegarde() {
       <Texte type="label">SAUVEGARDE DE MES DONNÉES</Texte>
       <Texte type="petit">
         Tes repas, pesées et séances sont rangés seulement dans ce téléphone. Fais une sauvegarde de temps en temps : si tu perds ou changes de
-        téléphone, tu pourras tout récupérer.
+        téléphone, tu pourras les récupérer. Les photos de progression, les menus et la conversation du coach n’y sont pas.
       </Texte>
       <Texte type="gras" couleur={enRetard ? C.orange : C.textSecondary}>
         {derniereSauvegarde ? `Dernière sauvegarde : ${dateFr(derniereSauvegarde)}` : 'Aucune sauvegarde pour l’instant'}
