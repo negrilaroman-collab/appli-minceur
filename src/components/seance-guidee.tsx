@@ -272,7 +272,7 @@ function SaisieCharge({ nom, defaut, onValider, onPasser }: { nom: string; defau
     <View style={{ gap: 12 }}>
       <Texte type="chiffre">{nom} : fini ✓</Texte>
       <Texte type="petit">Note la charge utilisée : la prochaine fois, je te dirai quoi mettre.</Texte>
-      <Champ libelle="CHARGE UTILISÉE (KG)" keyboardType="decimal-pad" value={kg} onChangeText={setKg} placeholder="ex. 12,5" />
+      <Champ libelle="CHARGE UTILISÉE (KG)" keyboardType="decimal-pad" value={kg} onChangeText={setKg} selectTextOnFocus placeholder="ex. 12,5" />
       <Texte type="label">C’ÉTAIT COMMENT ?</Texte>
       <ChoixRessenti ok={ok} onChoisir={(r) => onValider(valeur, r)} />
       <Pressable onPress={onPasser} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }}>

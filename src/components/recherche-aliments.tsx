@@ -12,6 +12,7 @@ export function RechercheAliments({
   onRefaire,
   onAutre,
   liste = ALIMENTS,
+  onResultats,
 }: {
   onChoisir: (a: Aliment) => void;
   /** Repas de l'historique, cherchés en même temps. */
@@ -21,6 +22,8 @@ export function RechercheAliments({
   onAutre?: (nom: string) => void;
   /** Où chercher, si ce n'est pas seulement dans les aliments courants. */
   liste?: Aliment[];
+  /** Les résultats viennent de changer : hauteur de la recherche dans la page, pour la garder au-dessus du clavier. */
+  onResultats?: (y: number) => void;
 }) {
   const [texte, setTexte] = useState('');
   const [rayon, setRayon] = useState<Rayon | null>(null);
@@ -48,7 +51,7 @@ export function RechercheAliments({
   );
 
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 10 }} onLayout={(e) => tape && onResultats?.(e.nativeEvent.layout.y)}>
       <Champ value={texte} onChangeText={setTexte} placeholder="Chercher : poulet, riz, banane…" accessibilityLabel="Chercher un aliment" autoCorrect={false} />
       {!tape && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">

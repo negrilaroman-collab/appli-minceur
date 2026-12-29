@@ -5,7 +5,7 @@ name: recettes-maison
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "Ma régularité.*"
+    visible: "Aujourd.hui"
     timeout: 30000
 - waitForAnimationToEnd
 - tapOn:
@@ -13,7 +13,7 @@ name: recettes-maison
 # Un appui trop tôt après le démarrage peut se perdre : on recommence si l'accueil est encore là.
 - runFlow:
     when:
-      visible: "Ma régularité.*"
+      visible: "Aujourd.hui"
     commands:
       - tapOn:
           point: "30%,96%"
@@ -50,11 +50,12 @@ name: recettes-maison
 - takeScreenshot: 20-recettes-ingredient
 - assertVisible: "Grammes de Haricots rouges cuits"
 - tapOn: "Grammes de Haricots rouges cuits"
-- eraseText: 6
+# Toucher le poids le sélectionne : taper remplace « 120 », sans effacer d'abord.
 - inputText: "800"
 - waitForAnimationToEnd
 - takeScreenshot: 20-recettes-clavier-grammes
 - assertVisible: "800"
+- assertVisible: "920 kcal.*"
 # Avec plusieurs ingrédients, la recherche descend : ses résultats doivent rester au-dessus du clavier.
 - tapOn: "Chercher : poulet, riz, banane…"
 - inputText: "tomates conc"
@@ -88,7 +89,6 @@ name: recettes-maison
 - waitForAnimationToEnd
 - tapOn: "Au poids"
 - tapOn: "Poids dans ton assiette"
-- eraseText: 6
 - inputText: "150"
 - waitForAnimationToEnd
 - takeScreenshot: 20-recettes-clavier-poids

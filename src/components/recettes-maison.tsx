@@ -1,6 +1,6 @@
 // « Mes recettes maison » (Repas → Aliments) : créer un plat avec ses ingrédients, puis noter sa part en deux gestes.
-import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, View } from 'react-native';
+import { useRef, useState, type ReactNode, type Ref } from 'react';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 
 import type { ActionAnnulable } from '@/components/bandeau-annuler';
 import { LigneIngredient } from '@/components/ligne-ingredient';
@@ -91,7 +91,7 @@ export function RecettesMaison({
   );
 }
 
-function Feuille({ titre, onFermer, children, pied }: { titre: string; onFermer: () => void; children: ReactNode; pied: ReactNode }) {
+function Feuille({ titre, onFermer, children, pied, defilement }: { titre: string; onFermer: () => void; children: ReactNode; pied: ReactNode; defilement?: Ref<ScrollViewInstance> }) {
   return (
     <Modal visible transparent animationType="slide" onRequestClose={onFermer}>
       {/* Sur Android aussi : sans ça, le clavier recouvre les champs et les boutons de la fenêtre. */}
@@ -106,7 +106,7 @@ function Feuille({ titre, onFermer, children, pied }: { titre: string; onFermer:
               <Texte type="gras">✕</Texte>
             </Pressable>
           </View>
-          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ padding: 20, paddingTop: 12, gap: 12 }} keyboardShouldPersistTaps="handled">
+          <ScrollView ref={defilement} style={{ flexShrink: 1 }} contentContainerStyle={{ padding: 20, paddingTop: 12, gap: 12 }} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>
           {/* Toujours visible, sans avoir à défiler. */}
@@ -167,6 +167,7 @@ function Editeur({
   const [erreur, setErreur] = useState('');
   const [ia, setIa] = useState<{ enCours: boolean; message?: string }>({ enCours: false });
   const [recherche, setRecherche] = useState(0); // change pour vider la recherche
+  const page = useRef<ScrollViewInstance>(null);
 
   const poids = Math.round(nombre(poidsCuit));
   const brouillon = { ...(recette ? { id: recette.id } : {}), nom, parts: nombre(parts), ingredients, ...(poids ? { poidsCuitG: poids } : {}) };
@@ -204,6 +205,7 @@ function Editeur({
   return (
     <Feuille
       titre={recette ? 'Modifier la recette' : 'Nouvelle recette'}
+      defilement={page}
       onFermer={fermer}
       pied={
         <>
@@ -236,7 +238,7 @@ function Editeur({
           <Champ libelle="NOMBRE DE PARTS" accessibilityLabel="Nombre de parts" keyboardType="decimal-pad" value={parts} onChangeText={(t) => { setParts(t); setErreur(''); }} selectTextOnFocus />
         </View>
         <View style={{ flex: 1 }}>
-          <Champ libelle="PLAT CUIT (G)" accessibilityLabel="Poids du plat cuit" placeholder="Facultatif" keyboardType="number-pad" value={poidsCuit} onChangeText={(t) => setPoidsCuit(t.replace(/\D/g, '').slice(0, 5))} />
+          <Champ libelle="PLAT CUIT (G)" accessibilityLabel="Poids du plat cuit" placeholder="Facultatif" keyboardType="number-pad" value={poidsCuit} onChangeText={(t) => setPoidsCuit(t.replace(/\D/g, '').slice(0, 5))} selectTextOnFocus />
         </View>
       </View>
       <Texte type="label">INGRÉDIENTS DE TOUT LE PLAT</Texte>
@@ -249,7 +251,7 @@ function Editeur({
         />
       ))}
       <Texte type="petit">Cru ou cuit : choisis l’aliment tel que tu le pèses. Tes produits scannés sont dans la recherche. N’oublie pas l’huile.</Texte>
-      <RechercheAliments key={recherche} liste={[...produitsScannes.map(alimentProduit), ...INGREDIENTS_CUISINE, ...ALIMENTS]} onChoisir={ajouter} onAutre={ia.enCours ? undefined : demanderIA} />
+      <RechercheAliments key={recherche} liste={[...produitsScannes.map(alimentProduit), ...INGREDIENTS_CUISINE, ...ALIMENTS]} onChoisir={ajouter} onAutre={ia.enCours ? undefined : demanderIA} onResultats={(y) => page.current?.scrollTo({ y: y - 8, animated: true })} />
       {ia.enCours && <ActivityIndicator color={C.accent} />}
       {ia.message ? (
         <Texte type="petit" couleur={C.orange}>

@@ -263,6 +263,7 @@ export function EstimationRepas({ mode, onValider, partage }: { mode: 'photo' | 
                       keyboardType="number-pad"
                       value={a.grammes ? String(a.grammes) : ''}
                       onChangeText={(t) => majAliments(etape.analyse, etape.analyse.aliments.map((x, j) => (j === i ? changerGrammes(x, Number(t.replace(/\D/g, ''))) : x)))}
+                      selectTextOnFocus
                       style={{ width: 58, paddingHorizontal: 6, paddingVertical: 7, textAlign: 'center' }}
                     />
                     <Texte type="petit">g</Texte>

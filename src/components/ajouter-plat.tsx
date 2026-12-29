@@ -84,7 +84,7 @@ function Formulaire({ plat, reste, onFermer, onAjouter }: Props & { plat: PlatCo
                 ] as const
               ).map(([libelle, valeur, changer]) => (
                 <View key={libelle} style={{ flex: 1 }}>
-                  <Champ libelle={libelle} accessibilityLabel={libelle} keyboardType="number-pad" value={valeur} onChangeText={changer} />
+                  <Champ libelle={libelle} accessibilityLabel={libelle} keyboardType="number-pad" value={valeur} onChangeText={changer} selectTextOnFocus />
                 </View>
               ))}
             </View>

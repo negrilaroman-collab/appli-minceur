@@ -24,6 +24,7 @@ export function LigneIngredient({ ingredient: x, onChange, onRetirer }: { ingred
         keyboardType="number-pad"
         value={x.grammes ? String(x.grammes) : ''}
         onChangeText={(t) => onChange({ ...x, grammes: Math.min(3000, Number(t.replace(/\D/g, ''))) })}
+        selectTextOnFocus
         style={{ width: 56, paddingHorizontal: 6, paddingVertical: 7, textAlign: 'center' }}
       />
       <Texte type="petit">g</Texte>

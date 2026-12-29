@@ -5,14 +5,14 @@ name: reps-sans-materiel
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "Ma régularité.*"
+    visible: "Aujourd.hui"
     timeout: 30000
 - waitForAnimationToEnd
 - tapOn:
     point: "70%,96%"
 - runFlow:
     when:
-      visible: "Ma régularité.*"
+      visible: "Aujourd.hui"
     commands:
       - tapOn:
           point: "70%,96%"
@@ -53,7 +53,8 @@ name: reps-sans-materiel
                 below: "RÉPÉTITIONS|SECONDES TENUES"
                 rightOf: "Retirer 1 rep|Retirer 5 s"
                 leftOf: "Ajouter 1 rep|Ajouter 5 s"
-            - eraseText: 4
+            - waitForAnimationToEnd:
+                timeout: 1500
             - inputText: "25"
             - takeScreenshot: 21-reps-clavier
             - assertVisible: "25"
@@ -97,7 +98,7 @@ name: reps-sans-materiel
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "Ma régularité.*"
+    visible: "Aujourd.hui"
     timeout: 30000
 - waitForAnimationToEnd
 - tapOn:

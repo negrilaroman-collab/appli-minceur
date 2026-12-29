@@ -1067,7 +1067,19 @@ const tests = {
       await chercher.fill(mot);
       await page.getByLabel(`Ajouter ${nom}`).click();
     }
-    await page.getByLabel('Grammes de Bœuf haché 5 % cru').fill('500');
+    // Clavier ouvert (écran réduit) et 4 ingrédients déjà choisis : le résultat reste visible au-dessus du bouton.
+    const taille = page.viewportSize();
+    await page.setViewportSize({ width: taille.width, height: 480 });
+    await chercher.fill('riz');
+    await page.waitForTimeout(600);
+    const [riz, bouton] = await Promise.all([page.getByLabel('Ajouter Riz blanc cuit').last().boundingBox(), vu('Enregistrer la recette').boundingBox()]);
+    assert.ok(riz.y > 0 && riz.y + riz.height < bouton.y, `Résultat caché par le bas de la fenêtre : ${riz.y} / ${bouton.y}`);
+    await chercher.fill('');
+    await page.setViewportSize(taille);
+    // Toucher un poids le sélectionne : taper le remplace.
+    await page.getByLabel('Grammes de Bœuf haché 5 % cru').click();
+    await page.waitForTimeout(200);
+    await page.keyboard.type('500');
     await page.getByLabel('Grammes de Haricots rouges cuits').fill('400');
     // 625 + 460 + 100 + 60 = 1 245 kcal, en 4 parts.
     await vu('1 part = 311 kcal').waitFor();

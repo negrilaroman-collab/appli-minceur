@@ -47,7 +47,7 @@ name: verrou
 - inputText: "1234"
 - pressKey: Enter
 - extendedWaitUntil:
-    visible: "Ma régularité.*"
+    visible: "Aujourd.hui"
     timeout: 20000
 - takeScreenshot: 14-deverrouille
 - assertNotVisible: "Appli verrouillée"

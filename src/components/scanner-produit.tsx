@@ -340,7 +340,7 @@ function Fiche({ produit: p, depart, reste, regime, onAjouter, onAutre, onFermer
             );
           })}
         </View>
-        <Champ libelle={`QUANTITÉ (${unite.toUpperCase()})`} keyboardType="number-pad" value={grammes} onChangeText={setGrammes} />
+        <Champ libelle={`QUANTITÉ (${unite.toUpperCase()})`} keyboardType="number-pad" value={grammes} onChangeText={setGrammes} selectTextOnFocus />
         <View style={{ alignItems: 'center' }}>
           <Texte type="grosChiffre" couleur={C.accent}>
             {r.kcal}
