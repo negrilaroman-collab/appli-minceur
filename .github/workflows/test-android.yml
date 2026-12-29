@@ -17,8 +17,19 @@ concurrency:
 
 jobs:
   emulateur:
+    name: Émulateur (${{ matrix.version }})
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    # Deux versions en parallèle : celle de tout le monde, et « Minceur ESSAI » où les nouveautés
+    # pas encore validées sont visibles. Rien n'est publié : l'APK reste sur la machine de test.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: publique
+            essai: '0'
+          - version: essai
+            essai: '1'
     steps:
       - uses: actions/checkout@v4
 
@@ -55,11 +66,15 @@ jobs:
         run: npx expo prebuild --platform android --no-install
         env:
           CANAL_MAJ: qa
+          APPLI_ESSAI: ${{ matrix.essai }}
 
       # L'émulateur de GitHub est un PC (x86_64), pas un téléphone (arm64) : on construit pour lui.
       - name: Construire l'APK pour l'émulateur
         working-directory: android
         run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+        env:
+          CANAL_MAJ: qa
+          APPLI_ESSAI: ${{ matrix.essai }}
 
       - name: Activer l'accélération de l'émulateur (KVM)
         run: |
@@ -76,6 +91,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          APPLI_ESSAI: ${{ matrix.essai }}
         with:
           api-level: 34
           target: google_apis
@@ -97,6 +113,7 @@ jobs:
         run: |
           [ -d qa-sortie ] || exit 0
           DOSSIER="runs/${GITHUB_RUN_NUMBER}-${GITHUB_SHA::7}"
+          [ "${{ matrix.essai }}" = 1 ] && DOSSIER="$DOSSIER-essai"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin qa-captures || true
@@ -110,4 +127,9 @@ jobs:
           printf 'Branche %s, commit %s\n' "$GITHUB_REF_NAME" "$GITHUB_SHA" > "/tmp/qa/$DOSSIER/infos.txt"
           git -C /tmp/qa add -A
           git -C /tmp/qa commit -qm "Captures du test Android ${GITHUB_RUN_NUMBER} (${GITHUB_REF_NAME})"
-          git -C /tmp/qa push origin qa-captures
+          # Les deux versions finissent presque ensemble : si l'autre a déjà poussé, on repart de son résultat.
+          for i in 1 2 3 4 5; do
+            git -C /tmp/qa push origin qa-captures && exit 0
+            git -C /tmp/qa pull --rebase origin qa-captures
+          done
+          exit 1

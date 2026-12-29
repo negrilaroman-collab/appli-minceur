@@ -1,0 +1,109 @@
+appId: com.appliminceur.app
+name: reps-sans-materiel
+---
+# « Progresser sans matériel » : l'objectif, la saisie avec le clavier ouvert, le record, la courbe, puis le nouvel objectif.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "RESTANTES"
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn:
+    point: "70%,96%"
+- runFlow:
+    when:
+      visible: "RESTANTES"
+    commands:
+      - tapOn:
+          point: "70%,96%"
+# L'historique du fichier de sauvegarde a bien été restauré.
+- scrollUntilVisible:
+    element: ".*dernière fois 11 reps.*"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 21-reps-programme
+- scrollUntilVisible:
+    element: "▶ Démarrer la séance guidée|↻ Recommencer.*"
+    direction: UP
+    timeout: 60000
+- tapOn: "▶ Démarrer la séance guidée|↻ Recommencer.*"
+- scrollUntilVisible:
+    element: "Passer l’échauffement.*"
+    direction: DOWN
+    timeout: 60000
+- tapOn: "Passer l’échauffement.*"
+- extendedWaitUntil:
+    visible: "Squat au poids du corps"
+    timeout: 15000
+- takeScreenshot: 21-reps-premier-exercice
+# Toute la séance. À chaque exercice fini : 25 tapé au clavier, puis un seul appui sur « Juste bien », clavier ouvert.
+- repeat:
+    times: 20
+    while:
+      notVisible: "Séance terminée !"
+    commands:
+      - tapOn: "Série faite ✓|Dernière série faite ✓"
+      - runFlow:
+          when:
+            visible: "C’ÉTAIT COMMENT ?"
+          commands:
+            - takeScreenshot: 21-reps-saisie
+            - tapOn: "Ajouter 1 rep|Ajouter 5 s"
+            - tapOn:
+                below: "RÉPÉTITIONS|SECONDES TENUES"
+                rightOf: "Retirer 1 rep|Retirer 5 s"
+                leftOf: "Ajouter 1 rep|Ajouter 5 s"
+            - eraseText: 4
+            - inputText: "25"
+            - takeScreenshot: 21-reps-clavier
+            - assertVisible: "25"
+            - tapOn: "🙂 Juste bien"
+      - runFlow:
+          when:
+            visible: "Passer le repos"
+          commands:
+            - tapOn: "Passer le repos"
+      - runFlow:
+          when:
+            visible: "Dernière fois : 11 reps.*"
+          commands:
+            - takeScreenshot: 21-reps-objectif
+- takeScreenshot: 21-reps-fin
+- assertVisible: "🏆 Record ! Pompes \\(genoux si besoin\\) : 25 reps"
+- tapOn: "Fermer"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Progrès"
+    direction: UP
+    timeout: 60000
+- tapOn: "Progrès"
+- scrollUntilVisible:
+    element: "Pompes \\(genoux si besoin\\).*"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: 21-reps-records
+- tapOn: "Pompes \\(genoux si besoin\\).*"
+- extendedWaitUntil:
+    visible: "Courbe : 6 reps le .*25 reps le.*"
+    timeout: 10000
+- takeScreenshot: 21-reps-courbe
+- scrollUntilVisible:
+    element: "Un record battu"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 21-reps-trophee
+# Après un redémarrage, tout est gardé.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "RESTANTES"
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn:
+    point: "70%,96%"
+- scrollUntilVisible:
+    element: ".*dernière fois 25 reps.*"
+    direction: DOWN
+    timeout: 60000
+- takeScreenshot: 21-reps-relance

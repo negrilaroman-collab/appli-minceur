@@ -1,0 +1,113 @@
+appId: com.appliminceur.app
+name: recettes-maison
+---
+# « Mes recettes maison » : créer un plat avec le clavier ouvert, noter une part, puis noter au poids.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "RESTANTES"
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn:
+    point: "30%,96%"
+# Un appui trop tôt après le démarrage peut se perdre : on recommence si l'accueil est encore là.
+- runFlow:
+    when:
+      visible: "RESTANTES"
+    commands:
+      - tapOn:
+          point: "30%,96%"
+- tapOn: "Dîner"
+- tapOn: "Aliments"
+- scrollUntilVisible:
+    element: "\\+ Créer une recette"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+# La recette du fichier de sauvegarde a bien été restaurée.
+- assertVisible: "Curry de lentilles"
+- takeScreenshot: 20-recettes-carte
+- tapOn: "\\+ Créer une recette"
+- extendedWaitUntil:
+    visible: "Nouvelle recette"
+    timeout: 10000
+- takeScreenshot: 20-recettes-nouvelle
+# Rien de rempli : un message le dit.
+- tapOn: "Enregistrer la recette"
+- assertVisible: "Donne un nom à ta recette."
+- tapOn: "Chili maison"
+- inputText: "Chili test"
+- takeScreenshot: 20-recettes-clavier-nom
+# Clavier toujours ouvert : la recherche et ses résultats doivent rester à l'écran, et un seul appui suffit.
+- tapOn: "Chercher : poulet, riz, banane…"
+- waitForAnimationToEnd
+- takeScreenshot: 20-recettes-clavier-recherche
+- inputText: "haricots rouges"
+- waitForAnimationToEnd
+- takeScreenshot: 20-recettes-clavier-resultats
+- tapOn: "Ajouter Haricots rouges cuits"
+- waitForAnimationToEnd
+- takeScreenshot: 20-recettes-ingredient
+- assertVisible: "Grammes de Haricots rouges cuits"
+- tapOn: "Grammes de Haricots rouges cuits"
+- eraseText: 6
+- inputText: "800"
+- waitForAnimationToEnd
+- takeScreenshot: 20-recettes-clavier-grammes
+- assertVisible: "800"
+- tapOn: "Enregistrer la recette"
+- waitForAnimationToEnd
+- takeScreenshot: 20-recettes-enregistree
+- assertVisible: "Chili test"
+# Une part et demie
+- tapOn: "Manger Chili test"
+- waitForAnimationToEnd
+- tapOn: "1,5"
+- takeScreenshot: 20-recettes-part
+- tapOn: "Ajouter .* kcal"
+- extendedWaitUntil:
+    visible: ".*Ajouté : Chili test.*"
+    timeout: 10000
+- takeScreenshot: 20-recettes-part-ajoutee
+# Au poids, clavier ouvert
+- tapOn: "Manger Chili test"
+- waitForAnimationToEnd
+- tapOn: "Au poids"
+- tapOn: "Poids dans ton assiette"
+- eraseText: 6
+- inputText: "150"
+- waitForAnimationToEnd
+- takeScreenshot: 20-recettes-clavier-poids
+- tapOn: "Ajouter .* kcal"
+- extendedWaitUntil:
+    visible: ".*Ajouté : Chili test 150 g.*"
+    timeout: 10000
+# Retour du téléphone pendant une modification : on est prévenu avant de perdre la saisie.
+- tapOn: "Modifier la recette Chili test"
+- waitForAnimationToEnd
+- tapOn: "Facultatif"
+- inputText: "700"
+- waitForAnimationToEnd
+- takeScreenshot: 20-recettes-clavier-poids-cuit
+- hideKeyboard
+- back
+- extendedWaitUntil:
+    visible: "Quitter sans enregistrer .*"
+    timeout: 10000
+- takeScreenshot: 20-recettes-quitter
+- tapOn: "(?i)Continuer la recette"
+- tapOn: "Enregistrer la recette"
+- waitForAnimationToEnd
+# Supprimer, puis annuler
+- tapOn: "Modifier la recette Chili test"
+- waitForAnimationToEnd
+- takeScreenshot: 20-recettes-modifier
+- tapOn: "Supprimer cette recette"
+- extendedWaitUntil:
+    visible: "Recette supprimée : Chili test"
+    timeout: 10000
+- takeScreenshot: 20-recettes-supprimee
+- tapOn: "Annuler"
+- extendedWaitUntil:
+    visible: "Manger Chili test"
+    timeout: 10000
