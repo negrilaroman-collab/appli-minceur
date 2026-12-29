@@ -1,0 +1,67 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+
+Waiting for flows to complete...
+[Passed] 01-premier-lancement (53s)
+[Passed] 02-onglets (9s)
+[Passed] 03-sauvegarde (42s)
+[Passed] 04-restauration (17s)
+[Passed] 05-apres-restauration (12s)
+[Passed] 08-seance-guidee (2m 22s)
+[Passed] 10-modifier-repas (28s)
+[Passed] 07-defi (51s)
+[Failed] 09-rappels (1m 7s) (No visible element found: "Rappel : Noter le dîner")
+[Failed] 07-scanner (18s) (Element not found: Text matching regex: Scanner)
+
+2/10 Flows Failed
+
+
+Waiting for flows to complete...
+[Passed] recettes-maison (2m 8s)
+
+1/1 Flow Passed in 2m 8s
+
+
+Waiting for flows to complete...
+[Failed] reps-sans-materiel (7m 29s) (Assertion is false: "Courbe : 6 reps le .*25 reps le.*" is visible)
+
+1/1 Flow Failed
+
+Image partagée : 1000000019
+
+Waiting for flows to complete...
+[Passed] partage-photo (12s)
+
+1/1 Flow Passed in 12s
+
+
+Waiting for flows to complete...
+[Passed] partage-texte (1s)
+
+1/1 Flow Passed in 1s
+
+
+Waiting for flows to complete...
+[Passed] widgets (50s)
+
+1/1 Flow Passed in 50s
+
+
+Waiting for flows to complete...
+[Passed] pdf (27s)
+
+1/1 Flow Passed in 27s
+
+
+Waiting for flows to complete...
+[Passed] sante (49s)
+
+1/1 Flow Passed in 49s
+
+
+Waiting for flows to complete...
+[Passed] verrou (56s)
+
+1/1 Flow Passed in 56s
+
+Résultat Maestro : 1

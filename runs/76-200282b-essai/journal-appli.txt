@@ -1,0 +1,571 @@
+--------- beginning of system
+12-29 23:11:50.417 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService in 1000ms for connection
+12-29 23:11:50.418 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener in 10999ms for connection
+12-29 23:11:50.469 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 1096
+12-29 23:11:50.495 I/ActivityManager(  519): Force stopping com.google.android.apps.nexuslauncher appid=10169 user=0: from pid 4899
+12-29 23:11:50.500 I/ActivityManager(  519): Killing 0:com.google.android.apps.nexuslauncher/u0a169 (adj -10000): stop com.google.android.apps.nexuslauncher due to from pid 4899
+12-29 23:11:50.506 I/ActivityManager(  519):   Force stopping service ServiceRecord{6c01fa4 u0 com.google.android.apps.nexuslauncher/com.android.quickstep.TouchInteractionService}
+12-29 23:11:50.507 I/ActivityManager(  519):   Force stopping service ServiceRecord{51a8eb u0 com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener}
+12-29 23:11:50.527 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-29 23:11:50.566 W/ActivityManager(  519): ProcessRecord{2d424c6 0:com.google.android.apps.nexuslauncher/u0a169} start not valid, killing pid=4902, killedByAm=true;No entry in mProcessNames;pendingStart=false;
+12-29 23:11:50.567 W/ActivityManager(  519): No pending application record for pid 4902 (IApplicationThread android.app.IApplicationThread$Stub$Proxy@cea09ba); dropping process
+12-29 23:11:50.643 W/ActivityManager(  519): Slow operation: 110ms so far, now at startProcess: returned from zygote!
+12-29 23:11:50.643 W/ActivityManager(  519): Slow operation: 110ms so far, now at startProcess: done updating battery stats
+12-29 23:11:50.643 W/ActivityManager(  519): Slow operation: 110ms so far, now at startProcess: building log message
+12-29 23:11:50.643 I/ActivityManager(  519): Start proc 4916:com.google.android.apps.nexuslauncher/u0a169 for top-activity {com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+12-29 23:11:50.643 W/ActivityManager(  519): Slow operation: 110ms so far, now at startProcess: starting to update pids map
+12-29 23:11:50.644 W/ActivityManager(  519): Slow operation: 110ms so far, now at startProcess: done updating pids map
+12-29 23:11:50.767 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10169. pid: 4916
+12-29 23:11:52.096 W/ActivityManager(  519): Unable to start service Intent { act=com.google.android.play.core.splitinstall.BIND_SPLIT_INSTALL_SERVICE pkg=com.android.vending } U=0: not found
+--------- beginning of main
+12-29 23:11:54.228 I/ActivityTaskManager(  519): Displayed com.google.android.apps.nexuslauncher/.NexusLauncherActivity for user 0: +3s281ms
+12-29 23:11:57.025 W/ActivityManager(  519): Slow operation: 81ms so far, now at startProcess: returned from zygote!
+12-29 23:11:57.026 W/ActivityManager(  519): Slow operation: 81ms so far, now at startProcess: done updating battery stats
+12-29 23:11:57.026 W/ActivityManager(  519): Slow operation: 82ms so far, now at startProcess: building log message
+12-29 23:11:57.026 I/ActivityManager(  519): Start proc 5041:com.google.android.webview/u0a135 for broadcast {com.google.android.webview/com.google.android.libraries.phenotype.client.stable.PhenotypeUpdateBackgroundBroadcastReceiver}
+12-29 23:11:57.026 W/ActivityManager(  519): Slow operation: 82ms so far, now at startProcess: starting to update pids map
+12-29 23:11:57.026 W/ActivityManager(  519): Slow operation: 82ms so far, now at startProcess: done updating pids map
+12-29 23:11:57.653 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10135. pid: 5041
+12-29 23:11:58.609 I/ActivityManager(  519): Background started FGS: Allowed [callingPackage: com.google.android.inputmethod.latin; callingUid: 10140; uidState: IMPB; uidBFSL: n/a; intent: Intent { cmp=com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService }; code:CURRENT_INPUT_METHOD; tempAllowListReason:<null>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-29 23:11:58.730 W/ActivityManager(  519): Foreground service started from background can not have location/camera/microphone access: service com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService
+12-29 23:11:58.987 W/Zygote  (  333): forkRepeatedly terminated due to non-simple command
+12-29 23:12:04.031 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10193 user=0: start instr
+12-29 23:12:04.044 I/ActivityManager(  519): Start proc 5206:dev.mobile.maestro/u0a193 for added application dev.mobile.maestro
+12-29 23:12:04.908 W/ActivityManager(  519): Unable to start service Intent { act=android.settings.hats.START_SERVICE pkg=com.google.android.settings.intelligence (has extras) } U=0: not found
+12-29 23:12:04.969 E/ActivityManager(  519): Unable to freeze binder for 4274: -11
+12-29 23:12:04.977 I/ActivityManager(  519): Killing 4274:com.google.android.settings.intelligence/u0a118 (adj 0): change com.google.android.settings.intelligence
+12-29 23:12:04.978 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.RoutinesJobIntentService in 1000ms for connection
+12-29 23:12:04.978 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.settings.intelligence/.modules.routines.impl.PruneDatabaseJobService in 11000ms for connection
+12-29 23:12:05.020 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10193. pid: 5206
+12-29 23:12:05.548 I/ActivityManager(  519): Start proc 5242:com.google.android.settings.intelligence/u0a118 for service {com.google.android.settings.intelligence/com.google.android.settings.intelligence.modules.routines.impl.ComputeNewInferencesJobService}
+12-29 23:12:06.000 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10118. pid: 5242
+12-29 23:12:06.466 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: clear data
+12-29 23:12:06.480 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=-1: clearApplicationUserData
+12-29 23:12:09.081 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 5523
+12-29 23:12:09.227 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10193 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:12:09.326 W/ActivityManager(  519): Slow operation: 93ms so far, now at startProcess: done updating battery stats
+12-29 23:12:09.328 W/ActivityManager(  519): Slow operation: 95ms so far, now at startProcess: building log message
+12-29 23:12:09.329 I/ActivityManager(  519): Start proc 5538:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:12:09.329 W/ActivityManager(  519): Slow operation: 95ms so far, now at startProcess: starting to update pids map
+12-29 23:12:09.331 W/ActivityManager(  519): Slow operation: 98ms so far, now at startProcess: done updating pids map
+12-29 23:12:09.337 W/ActivityTaskManager(  519): takeTaskSnapshot: taskId=9 not found or not visible
+12-29 23:12:10.074 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 5538
+12-29 23:12:11.068 I/ReactNativeJS( 5538): Running "main"
+12-29 23:12:12.317 I/ActivityTaskManager(  519): Displayed com.appliminceur.app.essai/.MainActivity for user 0: +3s33ms
+12-29 23:12:13.166 I/ActivityManager(  519): Process com.android.externalstorage (pid 2862) early provider death
+12-29 23:12:13.166 I/ActivityManager(  519): Process com.android.externalstorage (pid 2862) has died: cch+99 CEM 
+12-29 23:12:13.498 I/ActivityTaskManager(  519): Activity reported stop, but no longer stopping: ActivityRecord{5e905e4 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t8} STOPPED
+12-29 23:12:14.411 W/ActivityManager(  519): Slow operation: 65ms so far, now at startProcess: returned from zygote!
+12-29 23:12:14.413 W/ActivityManager(  519): Slow operation: 66ms so far, now at startProcess: done updating battery stats
+12-29 23:12:14.413 W/ActivityManager(  519): Slow operation: 67ms so far, now at startProcess: building log message
+12-29 23:12:14.413 I/ActivityManager(  519): Start proc 5733:com.android.externalstorage/u0a84 for content provider {com.android.externalstorage/com.android.externalstorage.ExternalStorageProvider}
+12-29 23:12:14.413 W/ActivityManager(  519): Slow operation: 67ms so far, now at startProcess: starting to update pids map
+12-29 23:12:14.413 W/ActivityManager(  519): Slow operation: 67ms so far, now at startProcess: done updating pids map
+12-29 23:12:14.849 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10084. pid: 5733
+12-29 23:12:15.807 I/ActivityManager(  519): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10120; uidState: BFGS; uidBFSL: [BFSL]; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<null>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-29 23:12:19.744 I/ActivityManager(  519): Process com.google.android.gms (pid 1481) has died: fg  BFGS
+12-29 23:12:19.752 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.chimera.GmsIntentOperationService in 1000ms for start-requested
+12-29 23:12:19.752 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.chimera.container.ExternalFileApkService in 10999ms for start-requested
+12-29 23:12:19.833 I/ActivityManager(  519): Process com.google.android.gms.persistent (pid 1429) has died: fg  BFGS
+12-29 23:12:19.849 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.HardwareArProviderService in 20905ms for connection
+12-29 23:12:19.849 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.server.GoogleLocationService in 30902ms for start-requested
+12-29 23:12:19.850 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.nearby.sharing.ReceiveSurfaceService in 40902ms for start-requested
+12-29 23:12:19.873 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.thunderbird.EmergencyPersistentService in 50878ms for start-requested
+12-29 23:12:19.873 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.auth.setup.devicesignals.LockScreenService in 60878ms for start-requested
+12-29 23:12:19.873 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.nearby.exposurenotification.service.ExposureMatchingService in 70878ms for start-requested
+12-29 23:12:19.873 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentBoundBrokerService in 80878ms for connection
+12-29 23:12:19.873 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentDirectBootAwareApiService in 90878ms for connection
+12-29 23:12:19.873 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.common.stats.GmsCoreStatsService in 100878ms for start-requested
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.gcm.GcmService in 110878ms for start-requested
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.geotimezone.GeoTimeZoneService in 120878ms for connection
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.fused.FusedLocationService in 130878ms for connection
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.network.NetworkLocationService in 140878ms for connection
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.nearby.messages.service.NearbyMessagesService in 150878ms for start-requested
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentIntentOperationService in 160878ms for start-requested
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.location.persistent.LocationPersistentService in 170878ms for start-requested
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/com.google.android.contextmanager.service.ContextManagerService in 180878ms for start-requested
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.auth.account.authenticator.GoogleAccountAuthenticatorService in 190878ms for connection
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.location.geocode.GeocodeService in 200878ms for connection
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService in 210878ms for start-requested
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.gcm.nts.SchedulerService in 220878ms for start-requested
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.nearby.exposurenotification.service.ExposureNotificationInternalService in 230878ms for start-requested
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.chimera.PersistentApiService in 240878ms for connection
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.clearcut.debug.ClearcutDebugDumpService in 250878ms for start-requested
+12-29 23:12:19.874 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.deviceconnection.service.DeviceConnectionWatcherService in 260878ms for start-requested
+12-29 23:12:19.969 I/ActivityManager(  519): Start proc 5850:com.google.android.gms.persistent/u0a129 for service {com.google.android.gms/com.google.android.gms.chimera.PersistentBoundBrokerService}
+12-29 23:12:20.027 W/ActivityManager(  519): Rescheduling restart of crashed service com.google.android.gms/.chimera.GmsIntentOperationService in 725ms for other
+12-29 23:12:20.027 W/ActivityManager(  519): Rescheduling restart of crashed service com.google.android.gms/.chimera.container.ExternalFileApkService in 10725ms for other
+12-29 23:12:20.151 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10129. pid: 5850
+12-29 23:12:20.428 I/ActivityManager(  519): Start proc 5910:com.google.android.gms/u0a129 for content provider {com.google.android.gms/com.google.android.gms.people.service.galprovider.PeopleGalProvider}
+12-29 23:12:20.531 I/ActivityManager(  519): Process com.google.android.gms.ui (pid 4417) has died: fg  SVC 
+12-29 23:12:20.532 W/ActivityManager(  519): Scheduling restart of crashed service com.google.android.gms/.chimera.UiIntentOperationService in 1000ms for start-requested
+12-29 23:12:20.704 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10129. pid: 5910
+12-29 23:12:21.541 I/ActivityManager(  519): Start proc 6056:com.google.android.gms.ui/u0a129 for service {com.google.android.gms/com.google.android.gms.chimera.UiIntentOperationService}
+12-29 23:12:21.876 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10129. pid: 6056
+12-29 23:12:22.048 W/ActivityManager(  519): Unable to start service Intent { act=com.google.android.gms.home.service.START pkg=com.google.android.gms } U=0: not found
+12-29 23:12:22.049 W/ActivityManager(  519): Unbind failed: could not find connection for android.os.BinderProxy@bf934e9
+12-29 23:12:36.233 W/ActivityManager(  519): Unable to start service Intent { act=com.google.android.gms.drive.ApiService.RESET_AFTER_BOOT flg=0x4 cmp=com.google.android.gms/.drive.api.ApiService (has extras) } U=0: not found
+12-29 23:13:42.276 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.CHOOSER cmp=com.android.intentresolver/.ChooserActivity (has extras)} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-29 23:13:42.298 I/ActivityManager(  519): Start proc 6746:com.android.intentresolver/u0a92 for next-top-activity {com.android.intentresolver/com.android.intentresolver.ChooserActivity}
+12-29 23:13:42.447 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10092. pid: 6746
+12-29 23:13:42.993 I/ActivityTaskManager(  519): Displayed com.android.intentresolver/.ChooserActivity for user 0: +709ms
+12-29 23:13:52.495 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.OPEN_DOCUMENT cat=[android.intent.category.OPENABLE] typ=*/* cmp=com.google.android.documentsui/com.android.documentsui.picker.PickActivity (has extras)} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-29 23:13:52.706 I/ActivityManager(  519): Start proc 6840:com.google.android.apps.docs/u0a153 for content provider {com.google.android.apps.docs/com.google.android.apps.docs.common.storagebackend.StorageBackendContentProvider}
+12-29 23:13:52.855 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10153. pid: 6840
+12-29 23:13:53.434 I/ActivityTaskManager(  519): Displayed com.google.android.documentsui/com.android.documentsui.picker.PickActivity for user 0: +934ms
+12-29 23:14:07.330 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 7040
+12-29 23:14:07.331 I/ActivityManager(  519): Killing 5538:com.appliminceur.app.essai/u0a192 (adj 0): stop com.appliminceur.app.essai due to from pid 7040
+12-29 23:14:07.335 I/ActivityManager(  519): Killing 6746:com.android.intentresolver/u0a92 (adj 955): depends on provider com.appliminceur.app.essai/expo.modules.sharing.SharingFileProvider in dying proc com.appliminceur.app.essai (adj -10000)
+12-29 23:14:07.336 W/ActivityTaskManager(  519): Force removing ActivityRecord{b42a2e0 u0 com.appliminceur.app.essai/.MainActivity t9 f}}: app died, no saved state
+12-29 23:14:07.695 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 5538
+12-29 23:14:08.723 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 7237
+12-29 23:14:08.777 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10193 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:14:08.815 I/ActivityManager(  519): Start proc 7245:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:14:09.038 W/ActivityManager(  519): Slow operation: 165ms so far, now at attachApplicationLocked: immediately before bindApplication
+12-29 23:14:09.038 W/ActivityManager(  519): Slow operation: 166ms so far, now at attachApplicationLocked: immediately after bindApplication
+12-29 23:14:09.038 W/ActivityManager(  519): Slow operation: 166ms so far, now at attachApplicationLocked: after updateLruProcessLocked
+12-29 23:14:09.215 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 7245
+12-29 23:14:09.625 I/ReactNativeJS( 7245): Running "main"
+12-29 23:14:10.130 I/ActivityTaskManager(  519): Displayed com.appliminceur.app.essai/.MainActivity for user 0: +1s353ms
+12-29 23:14:19.077 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 7376
+12-29 23:14:19.078 I/ActivityManager(  519): Killing 7245:com.appliminceur.app.essai/u0a192 (adj 0): stop com.appliminceur.app.essai due to from pid 7376
+12-29 23:14:19.079 W/ActivityTaskManager(  519): Force removing ActivityRecord{19dfe17 u0 com.appliminceur.app.essai/.MainActivity t10 f}}: app died, no saved state
+12-29 23:14:19.466 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 7245
+12-29 23:14:20.223 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 7573
+12-29 23:14:20.250 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10193 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:14:20.263 I/ActivityManager(  519): Start proc 7581:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:14:20.641 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 7581
+12-29 23:14:20.953 I/ReactNativeJS( 7581): Running "main"
+12-29 23:14:21.333 I/ActivityTaskManager(  519): Displayed com.appliminceur.app.essai/.MainActivity for user 0: +1s87ms
+12-29 23:14:29.378 W/ActivityManager(  519): stopServiceToken startId 1499 is last, but have 1 remaining args
+12-29 23:15:43.480 I/ActivityTaskManager(  519): Activity reported stop, but no longer stopping: ActivityRecord{5e905e4 u0 com.google.android.apps.nexuslauncher/.NexusLauncherActivity t8} STOPPED
+12-29 23:16:40.707 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 7950
+12-29 23:16:40.709 I/ActivityManager(  519): Killing 7581:com.appliminceur.app.essai/u0a192 (adj 0): stop com.appliminceur.app.essai due to from pid 7950
+12-29 23:16:40.714 W/ActivityTaskManager(  519): Force removing ActivityRecord{812ba2a u0 com.appliminceur.app.essai/.MainActivity t11 f}}: app died, no saved state
+12-29 23:16:40.976 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 7581
+12-29 23:16:42.085 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 8147
+12-29 23:16:42.108 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10193 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:16:42.124 I/ActivityManager(  519): Start proc 8156:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:16:42.440 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 8156
+12-29 23:16:42.724 I/ReactNativeJS( 8156): Running "main"
+12-29 23:16:43.037 I/ActivityTaskManager(  519): Displayed com.appliminceur.app.essai/.MainActivity for user 0: +930ms
+12-29 23:17:08.292 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 8360
+12-29 23:17:08.295 I/ActivityManager(  519): Killing 8156:com.appliminceur.app.essai/u0a192 (adj 0): stop com.appliminceur.app.essai due to from pid 8360
+12-29 23:17:08.299 W/ActivityTaskManager(  519): Force removing ActivityRecord{ed608c5 u0 com.appliminceur.app.essai/.MainActivity t12 f}}: app died, no saved state
+12-29 23:17:08.514 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 8156
+12-29 23:17:09.251 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 8554
+12-29 23:17:09.278 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10193 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:17:09.299 I/ActivityManager(  519): Start proc 8562:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:17:09.724 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 8562
+12-29 23:17:10.039 I/ReactNativeJS( 8562): Running "main"
+12-29 23:17:10.603 I/ActivityTaskManager(  519): Displayed com.appliminceur.app.essai/.MainActivity for user 0: +1s277ms
+12-29 23:17:32.829 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.CHOOSER cat=[android.intent.category.DEFAULT] cmp=com.android.intentresolver/.ChooserActivity (has extras)} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-29 23:17:32.861 I/ActivityManager(  519): Start proc 8706:com.android.intentresolver/u0a92 for next-top-activity {com.android.intentresolver/com.android.intentresolver.ChooserActivity}
+12-29 23:17:33.113 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10092. pid: 8706
+12-29 23:17:33.518 I/ActivityTaskManager(  519): Displayed com.android.intentresolver/.ChooserActivity for user 0: +669ms
+12-29 23:17:39.887 I/ActivityManager(  519): Background started FGS: Allowed [callingPackage: com.google.android.inputmethod.latin; callingUid: 10140; uidState: BFGS; uidBFSL: [BFSL]; intent: Intent { cmp=com.google.android.inputmethod.latin/com.google.android.apps.inputmethod.libs.dataservice.superpacks.SuperpacksForegroundTaskService }; code:UID_VISIBLE; tempAllowListReason:<null>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-29 23:17:59.524 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 8830
+12-29 23:17:59.524 I/ActivityManager(  519): Killing 8562:com.appliminceur.app.essai/u0a192 (adj 0): stop com.appliminceur.app.essai due to from pid 8830
+12-29 23:17:59.525 W/ActivityTaskManager(  519): Force removing ActivityRecord{3a673d4 u0 com.appliminceur.app.essai/.MainActivity t13 f}}: app died, no saved state
+12-29 23:17:59.809 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 8844
+12-29 23:17:59.885 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 8562
+12-29 23:18:00.096 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10193 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:18:00.148 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: asking zygote to start proc
+12-29 23:18:00.167 W/ActivityManager(  519): Slow operation: 70ms so far, now at startProcess: returned from zygote!
+12-29 23:18:00.168 W/ActivityManager(  519): Slow operation: 71ms so far, now at startProcess: done updating battery stats
+12-29 23:18:00.168 W/ActivityManager(  519): Slow operation: 71ms so far, now at startProcess: building log message
+12-29 23:18:00.168 I/ActivityManager(  519): Start proc 8857:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:18:00.168 W/ActivityManager(  519): Slow operation: 71ms so far, now at startProcess: starting to update pids map
+12-29 23:18:00.168 W/ActivityManager(  519): Slow operation: 71ms so far, now at startProcess: done updating pids map
+12-29 23:18:00.315 W/ActivityTaskManager(  519): takeTaskSnapshot: taskId=14 not found or not visible
+12-29 23:18:00.689 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 8857
+12-29 23:18:01.029 I/ReactNativeJS( 8857): Running "main"
+--------- beginning of crash
+12-29 23:18:01.070 F/libc    ( 8857): Fatal signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0x715697b48000 in tid 8857 (nceur.app.essai), pid 8857 (nceur.app.essai)
+12-29 23:18:01.471 F/DEBUG   ( 8914): *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-29 23:18:01.471 F/DEBUG   ( 8914): Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys'
+12-29 23:18:01.471 F/DEBUG   ( 8914): Revision: '0'
+12-29 23:18:01.471 F/DEBUG   ( 8914): ABI: 'x86_64'
+12-29 23:18:01.471 F/DEBUG   ( 8914): Timestamp: 2026-12-29 23:18:01.148556219+0000
+12-29 23:18:01.471 F/DEBUG   ( 8914): Process uptime: 2s
+12-29 23:18:01.471 F/DEBUG   ( 8914): Cmdline: com.appliminceur.app.essai
+12-29 23:18:01.471 F/DEBUG   ( 8914): pid: 8857, tid: 8857, name: nceur.app.essai  >>> com.appliminceur.app.essai <<<
+12-29 23:18:01.471 F/DEBUG   ( 8914): uid: 10192
+12-29 23:18:01.471 F/DEBUG   ( 8914): signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0x0000715697b48000
+12-29 23:18:01.471 F/DEBUG   ( 8914):     rax 0000000000000001  rbx 0000000000000080  rcx 0000715697b47ff8  rdx 0000000000000000
+12-29 23:18:01.471 F/DEBUG   ( 8914):     r8  0000000000000400  r9  000071568f914140  r10 0000000000002000  r11 0000000000000246
+12-29 23:18:01.471 F/DEBUG   ( 8914):     r12 0000715697b47ff8  r13 000071568f9141a0  r14 0000715197bff350  r15 00007ffd45353f98
+12-29 23:18:01.471 F/DEBUG   ( 8914):     rdi 0000000000000000  rsi 0000715197bff300
+12-29 23:18:01.471 F/DEBUG   ( 8914):     rbp 0000715197bff340  rsp 0000715197bff300  rip 000071568f905d45
+12-29 23:18:01.471 F/DEBUG   ( 8914): 11 total frames
+12-29 23:18:01.471 F/DEBUG   ( 8914): backtrace:
+12-29 23:18:01.471 F/DEBUG   ( 8914):       #00 pc 00000000000cfd45  /apex/com.android.runtime/lib64/bionic/libc.so (android_unsafe_frame_pointer_chase+117) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-29 23:18:01.471 F/DEBUG   ( 8914):       #01 pc 0000000000051a77  /apex/com.android.runtime/lib64/bionic/libc.so (gwp_asan::AllocationMetadata::CallSiteInfo::RecordBacktrace(unsigned long (*)(unsigned long*, unsigned long))+87) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-29 23:18:01.471 F/DEBUG   ( 8914):       #02 pc 000000000005230c  /apex/com.android.runtime/lib64/bionic/libc.so (gwp_asan::GuardedPoolAllocator::deallocate(void*)+380) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-29 23:18:01.471 F/DEBUG   ( 8914):       #03 pc 000000000017b8cf  /data/app/~~F2Op4c2X7AInvvC4wxghvQ==/com.appliminceur.app.essai-2Fkj9ZiVKc5GQdPKcqg7ng==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-29 23:18:01.471 F/DEBUG   ( 8914):       #04 pc 00000000000e7210  /data/app/~~F2Op4c2X7AInvvC4wxghvQ==/com.appliminceur.app.essai-2Fkj9ZiVKc5GQdPKcqg7ng==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-29 23:18:01.471 F/DEBUG   ( 8914):       #05 pc 0000000000135e2f  /data/app/~~F2Op4c2X7AInvvC4wxghvQ==/com.appliminceur.app.essai-2Fkj9ZiVKc5GQdPKcqg7ng==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-29 23:18:01.471 F/DEBUG   ( 8914):       #06 pc 0000000000161c2f  /data/app/~~F2Op4c2X7AInvvC4wxghvQ==/com.appliminceur.app.essai-2Fkj9ZiVKc5GQdPKcqg7ng==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-29 23:18:01.471 F/DEBUG   ( 8914):       #07 pc 00000000001490aa  /data/app/~~F2Op4c2X7AInvvC4wxghvQ==/com.appliminceur.app.essai-2Fkj9ZiVKc5GQdPKcqg7ng==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-29 23:18:01.471 F/DEBUG   ( 8914):       #08 pc 000000000029413d  /data/app/~~F2Op4c2X7AInvvC4wxghvQ==/com.appliminceur.app.essai-2Fkj9ZiVKc5GQdPKcqg7ng==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-29 23:18:01.471 F/DEBUG   ( 8914):       #09 pc 00000000001bf753  /data/app/~~F2Op4c2X7AInvvC4wxghvQ==/com.appliminceur.app.essai-2Fkj9ZiVKc5GQdPKcqg7ng==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-29 23:18:01.471 F/DEBUG   ( 8914):       #10 pc 00000000000ce227  /data/app/~~F2Op4c2X7AInvvC4wxghvQ==/com.appliminceur.app.essai-2Fkj9ZiVKc5GQdPKcqg7ng==/base.apk!libhermesvm.so (offset 0x13b0000) (hoost_make_fcontext+55) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-29 23:18:01.489 W/ActivityTaskManager(  519):   Force finishing activity com.appliminceur.app.essai/.MainActivity
+12-29 23:18:01.557 I/ActivityManager(  519): Process com.appliminceur.app.essai (pid 8857) has died: fg  TOP 
+12-29 23:18:01.595 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 8857
+12-29 23:18:01.994 W/ActivityTaskManager(  519): Activity top resumed state loss timeout for ActivityRecord{f11c75a u0 com.appliminceur.app.essai/.MainActivity t-1 f}}
+12-29 23:19:24.843 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10193 user=-1: deletePackageX
+12-29 23:19:24.844 I/ActivityManager(  519): Killing 5206:dev.mobile.maestro/u0a193 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-29 23:19:24.845 W/ActivityManager(  519): Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-29 23:19:24.850 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10193 user=0: finished inst
+12-29 23:19:24.851 I/ActivityManager(  519): PendingStartActivityUids startActivity to updateOomAdj delay:82857ms, uid:10169
+12-29 23:19:25.050 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-29 23:19:25.084 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10193 user=0: pkg removed
+12-29 23:19:25.213 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10194 user=-1: deletePackageX
+12-29 23:19:25.280 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10194 user=0: pkg removed
+12-29 23:19:25.411 I/ActivityManager(  519): Process com.google.android.apps.docs (pid 6840) early provider death
+12-29 23:19:25.415 I/ActivityManager(  519): Process com.google.android.apps.docs (pid 6840) has died: cch+75 CEM 
+12-29 23:19:25.545 I/ActivityManager(  519): Start proc 9248:com.google.android.apps.docs/u0a153 for content provider {com.google.android.apps.docs/com.google.android.apps.docs.common.storagebackend.StorageBackendContentProvider}
+12-29 23:19:25.820 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10153. pid: 9248
+12-29 23:19:31.414 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10195 user=0: start instr
+12-29 23:19:31.422 I/ActivityManager(  519): Start proc 9433:dev.mobile.maestro/u0a195 for added application dev.mobile.maestro
+12-29 23:19:31.587 I/ActivityManager(  519): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10120; uidState: BTOP; uidBFSL: [BFSL]; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<null>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-29 23:19:31.809 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10195. pid: 9433
+12-29 23:19:32.357 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 9475
+12-29 23:19:33.234 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 9669
+12-29 23:19:33.279 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10195 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:19:33.317 I/ActivityManager(  519): Start proc 9677:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:19:33.415 W/ActivityTaskManager(  519): takeTaskSnapshot: taskId=15 not found or not visible
+12-29 23:19:33.714 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 9677
+12-29 23:19:34.022 I/ReactNativeJS( 9677): Running "main"
+12-29 23:19:34.448 I/ActivityTaskManager(  519): Displayed com.appliminceur.app.essai/.MainActivity for user 0: +1s178ms
+12-29 23:19:38.679 W/ActivityManager(  519): stopServiceToken startId 27 is last, but have 1 remaining args
+12-29 23:19:48.079 I/ActivityManager(  519): Process com.google.android.apps.wellbeing (pid 1582) has died: prev LAST
+12-29 23:21:09.979 I/ActivityManager(  519): Killing 3860:com.google.android.rkpdapp/u0a189 (adj 985): empty #17
+12-29 23:21:09.979 I/ActivityManager(  519): Killing 4401:com.google.android.apps.messaging/u0a132 (adj 935): empty #18
+12-29 23:21:09.980 I/ActivityManager(  519): Killing 1689:com.google.android.youtube/u0a139 (adj 945): empty #19
+12-29 23:21:09.981 I/ActivityManager(  519): Killing 4434:com.google.android.marvin.talkback/u0a138 (adj 945): empty #20
+12-29 23:21:09.981 I/ActivityManager(  519): Killing 4021:com.google.android.gm/u0a142 (adj 955): empty #21
+12-29 23:21:09.982 I/ActivityManager(  519): Killing 2122:com.google.android.contacts/u0a156 (adj 955): empty #22
+12-29 23:21:09.982 I/ActivityManager(  519): Killing 1673:com.google.android.apps.youtube.music/u0a155 (adj 965): empty #23
+12-29 23:21:09.984 I/ActivityManager(  519): Killing 5733:com.android.externalstorage/u0a84 (adj 999): empty #24
+12-29 23:21:09.984 I/ActivityManager(  519): Killing 2051:com.google.process.gapps/u0a129 (adj 999): empty #25
+12-29 23:21:09.984 I/ActivityManager(  519): Killing 3040:com.google.android.webview:webview_service/u0a135 (adj 999): empty #26
+12-29 23:21:09.984 I/ActivityManager(  519): Killing 2146:com.google.android.as.oss/u0a121 (adj 999): empty #27
+12-29 23:21:09.984 I/ActivityManager(  519): Killing 3881:com.google.android.configupdater/u0a130 (adj 965): empty #28
+12-29 23:21:09.984 I/ActivityManager(  519): Killing 2652:com.google.android.apps.wallpaper/u0a161 (adj 999): empty #29
+12-29 23:21:09.984 I/ActivityManager(  519): Killing 1055:com.android.settings/1000 (adj 999): empty #30
+12-29 23:21:09.984 I/ActivityManager(  519): Killing 2066:com.google.android.partnersetup/u0a124 (adj 975): empty #31
+12-29 23:21:09.984 I/ActivityManager(  519): Killing 5041:com.google.android.webview/u0a135 (adj 999): empty #32
+12-29 23:21:09.984 I/ActivityManager(  519): Killing 4423:com.google.android.healthconnect.controller/u0a183 (adj 999): empty #33
+12-29 23:21:09.984 I/ActivityManager(  519): Killing 4397:com.android.emergency/u0a162 (adj 999): empty #34
+12-29 23:21:09.984 I/ActivityManager(  519): Killing 1974:com.android.providers.calendar/u0a89 (adj 999): empty #35
+12-29 23:21:09.984 I/ActivityManager(  519): Killing 1885:com.google.android.devicelockcontroller/u0a179 (adj 999): empty #36
+12-29 23:21:09.985 I/ActivityManager(  519): Killing 3837:com.android.shell/2000 (adj 999): empty #37
+12-29 23:21:09.985 I/ActivityManager(  519): Killing 3720:com.android.dynsystem:dynsystem/1000 (adj 999): empty #38
+12-29 23:21:09.985 I/ActivityManager(  519): Killing 3677:com.android.dynsystem/1000 (adj 999): empty #39
+12-29 23:21:09.985 I/ActivityManager(  519): Killing 1759:com.android.managedprovisioning/u0a98 (adj 999): empty #40
+12-29 23:21:09.985 I/ActivityManager(  519): Killing 2660:com.android.imsserviceentitlement/u0a117 (adj 999): empty #41
+12-29 23:21:09.985 I/ActivityManager(  519): Killing 1309:com.google.android.cellbroadcastreceiver/u0a173 (adj 999): empty #42
+12-29 23:21:09.985 I/ActivityManager(  519): Killing 3591:com.android.camera2/u0a144 (adj 999): empty #43
+12-29 23:21:09.985 I/ActivityManager(  519): Killing 3535:com.google.android.onetimeinitializer/u0a126 (adj 999): empty #44
+12-29 23:21:09.985 I/ActivityManager(  519): Killing 3465:com.android.traceur/u0a116 (adj 999): empty #45
+12-29 23:21:09.985 I/ActivityManager(  519): Killing 2184:com.android.carrierdefaultapp/u0a106 (adj 999): empty #46
+12-29 23:21:09.985 I/ActivityManager(  519): Killing 1341:com.android.cellbroadcastreceiver/u0a91 (adj 999): empty #47
+12-29 23:21:09.985 I/ActivityManager(  519): Killing 1830:com.android.printspooler/u0a102 (adj 999): empty #48
+12-29 23:21:09.985 I/ActivityManager(  519): Killing 1737:com.google.android.googlesdksetup/u0a158 (adj 999): empty #49
+12-29 23:21:09.987 I/ActivityManager(  519): Killing 1451:com.android.carrierconfig/u0a164 (adj 999): empty #50
+12-29 23:21:09.987 I/ActivityManager(  519): Killing 2287:com.android.localtransport/1000 (adj 999): empty #51
+12-29 23:21:09.987 I/ActivityManager(  519): Killing 1104:com.android.bluetooth/1002 (adj 999): empty #52
+12-29 23:21:10.213 I/ActivityManager(  519): Killing 6056:com.google.android.gms.ui/u0a129 (adj 985): empty #17
+12-29 23:21:40.626 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10195 user=-1: deletePackageX
+12-29 23:21:40.626 I/ActivityManager(  519): Killing 9433:dev.mobile.maestro/u0a195 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-29 23:21:40.627 W/ActivityManager(  519): Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-29 23:21:40.628 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10195 user=0: finished inst
+12-29 23:21:40.783 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-29 23:21:40.818 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10195 user=0: pkg removed
+12-29 23:21:40.907 I/ActivityManager(  519): Start proc 10006:com.google.android.apps.wellbeing/u0a120 for broadcast {com.google.android.apps.wellbeing/com.google.android.apps.wellbeing.common.receiver.coalescedreceivers.PackageFullyRemovedCoalescedBroadcast_Receiver}
+12-29 23:21:40.914 I/ActivityManager(  519): Process com.google.android.apps.docs (pid 9248) early provider death
+12-29 23:21:40.923 I/ActivityManager(  519): Process com.google.android.apps.docs (pid 9248) has died: cch+5 CEM 
+12-29 23:21:40.928 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10196 user=-1: deletePackageX
+12-29 23:21:40.978 I/ActivityManager(  519): Start proc 10026:com.google.android.apps.docs/u0a153 for content provider {com.google.android.apps.docs/com.google.android.apps.docs.common.storagebackend.StorageBackendContentProvider}
+12-29 23:21:41.039 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10196 user=0: pkg removed
+12-29 23:21:41.116 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10120. pid: 10006
+12-29 23:21:41.271 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10153. pid: 10026
+12-29 23:21:41.361 I/ActivityManager(  519): Process com.google.process.gservices (pid 1736) early provider death
+12-29 23:21:41.361 I/ActivityManager(  519): Process com.google.process.gservices (pid 1736) has died: cch+15 CEM 
+12-29 23:21:41.367 W/ActivityManager(  519): ProcessRecord{e8714d9 0:com.google.process.gservices/u0a129} is attached to a previous process 1736
+12-29 23:21:41.375 I/ActivityManager(  519): Start proc 10138:com.google.process.gservices/u0a129 for content provider {com.google.android.gsf/com.google.android.gsf.gservices.GservicesProvider}
+12-29 23:21:41.499 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10129. pid: 10138
+12-29 23:21:47.003 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10197 user=0: start instr
+12-29 23:21:47.011 I/ActivityManager(  519): Start proc 10220:dev.mobile.maestro/u0a197 for added application dev.mobile.maestro
+12-29 23:21:47.408 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10197. pid: 10220
+12-29 23:21:47.949 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 10280
+12-29 23:21:47.951 I/ActivityManager(  519): Killing 9677:com.appliminceur.app.essai/u0a192 (adj 0): stop com.appliminceur.app.essai due to from pid 10280
+12-29 23:21:47.952 W/ActivityTaskManager(  519): Force removing ActivityRecord{674ca6b u0 com.appliminceur.app.essai/.MainActivity t15 f}}: app died, no saved state
+12-29 23:21:48.183 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 9677
+12-29 23:21:49.075 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 10481
+12-29 23:21:49.108 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10197 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:21:49.115 I/ActivityManager(  519): Start proc 10489:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:21:49.420 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 10489
+12-29 23:21:49.733 I/ReactNativeJS(10489): Running "main"
+12-29 23:21:50.107 I/ActivityTaskManager(  519): Displayed com.appliminceur.app.essai/.MainActivity for user 0: +1s2ms
+12-29 23:22:19.024 I/ActivityManager(  519): Killing 3004:com.google.android.tts/u0a150 (adj 975): empty #17
+12-29 23:22:42.692 I/ActivityManager(  519): Start proc 10654:com.google.android.tts/u0a150 for service {com.google.android.tts/com.google.android.apps.speech.tts.googletts.service.GoogleTtsService}
+12-29 23:22:43.365 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10150. pid: 10654
+12-29 23:29:16.866 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10197 user=-1: deletePackageX
+12-29 23:29:16.866 I/ActivityManager(  519): Killing 10220:dev.mobile.maestro/u0a197 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-29 23:29:16.867 W/ActivityManager(  519): Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-29 23:29:16.870 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10197 user=0: finished inst
+12-29 23:29:17.017 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10197 user=0: pkg removed
+12-29 23:29:17.049 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-29 23:29:17.049 I/ActivityManager(  519): Process com.google.android.apps.docs (pid 10026) early provider death
+12-29 23:29:17.052 I/ActivityManager(  519): Process com.google.android.apps.docs (pid 10026) has died: cch+45 CEM 
+12-29 23:29:17.192 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10198 user=-1: deletePackageX
+12-29 23:29:17.198 W/ActivityManager(  519): Slow operation: 73ms so far, now at startProcess: done updating battery stats
+12-29 23:29:17.198 W/ActivityManager(  519): Slow operation: 73ms so far, now at startProcess: building log message
+12-29 23:29:17.198 I/ActivityManager(  519): Start proc 11090:com.google.android.apps.docs/u0a153 for content provider {com.google.android.apps.docs/com.google.android.apps.docs.common.storagebackend.StorageBackendContentProvider}
+12-29 23:29:17.198 W/ActivityManager(  519): Slow operation: 73ms so far, now at startProcess: starting to update pids map
+12-29 23:29:17.199 W/ActivityManager(  519): Slow operation: 73ms so far, now at startProcess: done updating pids map
+12-29 23:29:17.212 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10198 user=0: pkg removed
+12-29 23:29:17.464 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10153. pid: 11090
+12-29 23:29:19.783 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 11249
+12-29 23:29:19.785 I/ActivityManager(  519): Killing 10489:com.appliminceur.app.essai/u0a192 (adj 0): stop com.appliminceur.app.essai due to from pid 11249
+12-29 23:29:19.786 W/ActivityTaskManager(  519): Force removing ActivityRecord{46ced0c u0 com.appliminceur.app.essai/.MainActivity t16 f}}: app died, no saved state
+12-29 23:29:19.926 W/ActivityTaskManager(  519): callingPackage for (uid=2000, pid=11255) has no WPC
+12-29 23:29:19.960 I/ActivityTaskManager(  519): Add Task{5e2c655 #16 type=standard A=10192:com.appliminceur.app.essai} to hidden list because adding Task{5b38c66 #17 type=standard A=10192:com.appliminceur.app.essai}
+12-29 23:29:19.961 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.SEND dat=content://media/... typ=image/png flg=0x10000001 cmp=com.appliminceur.app.essai/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:29:20.032 W/ActivityManager(  519): Slow operation: 54ms so far, now at startProcess: returned from zygote!
+12-29 23:29:20.032 W/ActivityManager(  519): Slow operation: 54ms so far, now at startProcess: done updating battery stats
+12-29 23:29:20.032 W/ActivityManager(  519): Slow operation: 54ms so far, now at startProcess: building log message
+12-29 23:29:20.032 I/ActivityManager(  519): Start proc 11264:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:29:20.032 W/ActivityManager(  519): Slow operation: 54ms so far, now at startProcess: starting to update pids map
+12-29 23:29:20.044 W/ActivityManager(  519): Slow operation: 66ms so far, now at startProcess: done updating pids map
+12-29 23:29:20.273 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 10489
+12-29 23:29:20.456 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 11264
+12-29 23:29:20.970 I/ReactNativeJS(11264): Running "main"
+12-29 23:29:21.698 I/ActivityTaskManager(  519): Displayed com.appliminceur.app.essai/.MainActivity for user 0: +1s832ms
+12-29 23:29:27.872 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10199 user=0: start instr
+12-29 23:29:27.883 I/ActivityManager(  519): Start proc 11438:dev.mobile.maestro/u0a199 for added application dev.mobile.maestro
+12-29 23:29:28.298 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10199. pid: 11438
+12-29 23:29:40.249 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10199 user=-1: deletePackageX
+12-29 23:29:40.250 I/ActivityManager(  519): Killing 11438:dev.mobile.maestro/u0a199 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-29 23:29:40.250 W/ActivityManager(  519): Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-29 23:29:40.265 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10199 user=0: finished inst
+12-29 23:29:40.369 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-29 23:29:40.432 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10199 user=0: pkg removed
+12-29 23:29:40.483 I/ActivityManager(  519): Process com.google.android.apps.docs (pid 11090) early provider death
+12-29 23:29:40.483 I/ActivityManager(  519): Process com.google.android.apps.docs (pid 11090) has died: cch+15 CEM 
+12-29 23:29:40.560 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10200 user=-1: deletePackageX
+12-29 23:29:40.591 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10200 user=0: pkg removed
+12-29 23:29:40.686 I/ActivityManager(  519): Start proc 11614:com.google.android.apps.docs/u0a153 for content provider {com.google.android.apps.docs/com.google.android.apps.docs.common.storagebackend.StorageBackendContentProvider}
+12-29 23:29:40.995 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10153. pid: 11614
+12-29 23:29:41.014 W/ActivityTaskManager(  519): callingPackage for (uid=2000, pid=11679) has no WPC
+12-29 23:29:41.021 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.SEND typ=text/plain flg=0x10000000 cmp=com.appliminceur.app.essai/.MainActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 2000 (BAL_ALLOW_PERMISSION) result code=3
+12-29 23:29:41.128 I/ActivityManager(  519): Process com.google.process.gservices (pid 10138) early provider death
+12-29 23:29:41.132 I/ActivityManager(  519): Process com.google.process.gservices (pid 10138) has died: cch+45 CEM 
+12-29 23:29:41.138 W/ActivityManager(  519): ProcessRecord{e68a51c 0:com.google.process.gservices/u0a129} is attached to a previous process 10138
+12-29 23:29:41.167 I/ActivityManager(  519): Start proc 11689:com.google.process.gservices/u0a129 for content provider {com.google.android.gsf/com.google.android.gsf.gservices.GservicesProvider}
+12-29 23:29:41.305 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10129. pid: 11689
+12-29 23:29:47.228 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10201 user=0: start instr
+12-29 23:29:47.238 I/ActivityManager(  519): Start proc 11765:dev.mobile.maestro/u0a201 for added application dev.mobile.maestro
+12-29 23:29:47.590 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10201. pid: 11765
+12-29 23:29:49.266 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10201 user=-1: deletePackageX
+12-29 23:29:49.271 I/ActivityManager(  519): Killing 11765:dev.mobile.maestro/u0a201 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-29 23:29:49.272 W/ActivityManager(  519): Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-29 23:29:49.292 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10201 user=0: finished inst
+12-29 23:29:49.297 W/ActivityManager(  519): Error shutting down UiAutomationConnection
+12-29 23:29:49.386 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-29 23:29:49.426 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10201 user=0: pkg removed
+12-29 23:29:49.538 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10202 user=-1: deletePackageX
+12-29 23:29:49.623 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10202 user=0: pkg removed
+12-29 23:29:55.810 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10203 user=0: start instr
+12-29 23:29:55.821 I/ActivityManager(  519): Start proc 11958:dev.mobile.maestro/u0a203 for added application dev.mobile.maestro
+12-29 23:29:56.118 I/ActivityManager(  519): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10120; uidState: BFGS; uidBFSL: [BFSL]; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<null>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-29 23:29:56.238 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10203. pid: 11958
+12-29 23:29:56.727 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 12017
+12-29 23:29:56.729 I/ActivityManager(  519): Killing 11264:com.appliminceur.app.essai/u0a192 (adj 0): stop com.appliminceur.app.essai due to from pid 12017
+12-29 23:29:56.731 W/ActivityTaskManager(  519): Force removing ActivityRecord{7e5acc1 u0 com.appliminceur.app.essai/.MainActivity t17 f}}: app died, no saved state
+12-29 23:29:57.029 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 11264
+12-29 23:29:57.978 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 12216
+12-29 23:29:58.013 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10203 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:29:58.042 I/ActivityManager(  519): Start proc 12224:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:29:58.374 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 12224
+12-29 23:29:58.873 I/ReactNativeJS(12224): Running "main"
+12-29 23:29:59.222 I/ActivityTaskManager(  519): Displayed com.appliminceur.app.essai/.MainActivity for user 0: +1s184ms
+12-29 23:30:19.697 I/ActivityManager(  519): Killing 4745:com.google.android.googlequicksearchbox/u0a131 (adj 985): empty #17
+12-29 23:30:31.014 I/ActivityTaskManager(  519): START u0 {act=android.content.pm.action.CONFIRM_PIN_APPWIDGET flg=0x10008000 cmp=com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-29 23:30:31.289 I/ActivityTaskManager(  519): Displayed com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity for user 0: +275ms
+12-29 23:30:35.826 I/ActivityTaskManager(  519): START u0 {act=android.content.pm.action.CONFIRM_PIN_APPWIDGET flg=0x10008000 cmp=com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity (has extras)} with LAUNCH_MULTIPLE from uid 1000 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-29 23:30:35.959 I/ActivityTaskManager(  519): Displayed com.google.android.apps.nexuslauncher/com.android.launcher3.dragndrop.AddItemActivity for user 0: +90ms
+12-29 23:30:38.925 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.HOME] flg=0x10000100 cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=2
+12-29 23:30:40.431 I/ActivityManager(  519): Start proc 12445:com.google.android.configupdater/u0a130 for broadcast {com.google.android.configupdater/com.google.android.configupdater.PhenotypeBroadcastReceiver}
+12-29 23:30:40.514 W/ActivityManager(  519): Slow operation: 115ms so far, now at startProcess: returned from zygote!
+12-29 23:30:40.516 W/ActivityManager(  519): Slow operation: 117ms so far, now at startProcess: done updating battery stats
+12-29 23:30:40.517 W/ActivityManager(  519): Slow operation: 117ms so far, now at startProcess: building log message
+12-29 23:30:40.517 I/ActivityManager(  519): Start proc 12460:com.google.android.apps.messaging/u0a132 for service {com.google.android.apps.messaging/androidx.work.impl.background.systemjob.SystemJobService}
+12-29 23:30:40.517 W/ActivityManager(  519): Slow operation: 117ms so far, now at startProcess: starting to update pids map
+12-29 23:30:40.517 W/ActivityManager(  519): Slow operation: 117ms so far, now at startProcess: done updating pids map
+12-29 23:30:40.555 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10130. pid: 12445
+12-29 23:30:40.800 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10132. pid: 12460
+12-29 23:30:43.872 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.VIEW dat=appliminceuressai://repas/... flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10192 (BAL_ALLOW_PERMISSION) result code=2
+12-29 23:30:46.819 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10203 user=-1: deletePackageX
+12-29 23:30:46.822 I/ActivityManager(  519): Killing 11958:dev.mobile.maestro/u0a203 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-29 23:30:46.823 W/ActivityManager(  519): Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-29 23:30:46.823 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10203 user=0: finished inst
+12-29 23:30:46.947 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10203 user=0: pkg removed
+12-29 23:30:47.020 I/ActivityManager(  519): Process com.google.android.apps.docs (pid 11614) early provider death
+12-29 23:30:47.020 I/ActivityManager(  519): Process com.google.android.apps.docs (pid 11614) has died: cch+15 CEM 
+12-29 23:30:47.092 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10204 user=-1: deletePackageX
+12-29 23:30:47.096 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-29 23:30:47.120 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10204 user=0: pkg removed
+12-29 23:30:47.168 I/ActivityManager(  519): Start proc 12610:com.google.android.apps.docs/u0a153 for content provider {com.google.android.apps.docs/com.google.android.apps.docs.common.storagebackend.StorageBackendContentProvider}
+12-29 23:30:47.384 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10153. pid: 12610
+12-29 23:30:53.453 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10205 user=0: start instr
+12-29 23:30:53.463 I/ActivityManager(  519): Start proc 12764:dev.mobile.maestro/u0a205 for added application dev.mobile.maestro
+12-29 23:30:53.723 I/ActivityManager(  519): Background started FGS: Allowed [callingPackage: com.google.android.apps.wellbeing; callingUid: 10120; uidState: BFGS; uidBFSL: [BFSL]; intent: Intent { cmp=com.google.android.apps.wellbeing/com.google.apps.tiktok.concurrent.InternalForegroundService (has extras) }; code:BACKGROUND_ACTIVITY_PERMISSION; tempAllowListReason:<null>; targetSdkVersion:33; callerTargetSdkVersion:33; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-29 23:30:53.861 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10205. pid: 12764
+12-29 23:30:54.367 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 12815
+12-29 23:30:54.369 I/ActivityManager(  519): Killing 12224:com.appliminceur.app.essai/u0a192 (adj 0): stop com.appliminceur.app.essai due to from pid 12815
+12-29 23:30:54.371 W/ActivityTaskManager(  519): Force removing ActivityRecord{30d1f6a u0 com.appliminceur.app.essai/.MainActivity t18 f}}: app died, no saved state
+12-29 23:30:54.603 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 12224
+12-29 23:30:55.544 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 13011
+12-29 23:30:55.579 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10205 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:30:55.615 I/ActivityManager(  519): Start proc 13019:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:30:56.074 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 13019
+12-29 23:30:56.811 I/ReactNativeJS(13019): Running "main"
+12-29 23:30:57.213 I/ActivityTaskManager(  519): Displayed com.appliminceur.app.essai/.MainActivity for user 0: +1s641ms
+12-29 23:31:17.040 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: returned from zygote!
+12-29 23:31:17.040 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: done updating battery stats
+12-29 23:31:17.040 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: building log message
+12-29 23:31:17.040 I/ActivityManager(  519): Start proc 13221:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {com.appliminceur.app.essai/org.chromium.content.app.SandboxedProcessService0:0}
+12-29 23:31:17.040 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: starting to update pids map
+12-29 23:31:17.040 W/ActivityManager(  519): Slow operation: 51ms so far, now at startProcess: done updating pids map
+12-29 23:31:17.080 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 99000. pid: 13221
+12-29 23:31:17.160 I/ActivityManager(  519): Start proc 13251:com.google.android.webview:webview_service/u0a135 for service {com.google.android.webview/org.chromium.android_webview.services.ComponentsProviderService}
+12-29 23:31:17.269 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10135. pid: 13251
+12-29 23:31:17.354 I/ActivityManager(  519): Start proc 13285:com.google.android.webview:webview_apk/u0a135 for service {com.google.android.webview/org.chromium.android_webview.nonembedded.AwComponentUpdateService}
+12-29 23:31:17.453 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10135. pid: 13285
+12-29 23:31:17.559 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.CHOOSER cmp=com.android.intentresolver/.ChooserActivity (has extras)} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-29 23:31:17.616 I/ActivityManager(  519): Killing 13221:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed
+12-29 23:31:18.024 I/ActivityTaskManager(  519): Displayed com.android.intentresolver/.ChooserActivity for user 0: +459ms
+12-29 23:31:20.932 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10205 user=-1: deletePackageX
+12-29 23:31:20.933 I/ActivityManager(  519): Killing 12764:dev.mobile.maestro/u0a205 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-29 23:31:20.934 W/ActivityManager(  519): Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-29 23:31:20.940 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10205 user=0: finished inst
+12-29 23:31:20.942 I/ActivityManager(  519): Killing 5242:com.google.android.settings.intelligence/u0a118 (adj 985): empty #17
+12-29 23:31:20.976 W/ActivityManager(  519): Error shutting down UiAutomationConnection
+12-29 23:31:21.064 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-29 23:31:21.134 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10205 user=0: pkg removed
+12-29 23:31:21.185 I/ActivityManager(  519): Killing 12610:com.google.android.apps.docs/u0a153 (adj 915): Sync transaction while in frozen state
+12-29 23:31:21.198 I/ActivityManager(  519): Process com.google.android.apps.docs (pid 12610) early provider death
+12-29 23:31:21.214 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10206 user=-1: deletePackageX
+12-29 23:31:21.306 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10206 user=0: pkg removed
+12-29 23:31:21.425 I/ActivityManager(  519): Start proc 13425:com.google.android.apps.docs/u0a153 for content provider {com.google.android.apps.docs/com.google.android.apps.docs.common.storagebackend.StorageBackendContentProvider}
+12-29 23:31:21.733 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10153. pid: 13425
+12-29 23:31:26.802 I/ActivityManager(  519): Killing 1502:android.process.acore/u0a87 (adj 985): empty #17
+12-29 23:31:27.540 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10207 user=0: start instr
+12-29 23:31:27.547 I/ActivityManager(  519): Start proc 13552:dev.mobile.maestro/u0a207 for added application dev.mobile.maestro
+12-29 23:31:27.944 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10207. pid: 13552
+12-29 23:31:28.477 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 13606
+12-29 23:31:28.479 I/ActivityManager(  519): Killing 13019:com.appliminceur.app.essai/u0a192 (adj 0): stop com.appliminceur.app.essai due to from pid 13606
+12-29 23:31:28.483 W/ActivityTaskManager(  519): Force removing ActivityRecord{f7d445c u0 com.appliminceur.app.essai/.MainActivity t21 f}}: app died, no saved state
+12-29 23:31:28.884 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 13019
+12-29 23:31:29.826 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 13804
+12-29 23:31:29.861 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10207 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:31:29.869 I/ActivityManager(  519): Start proc 13812:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:31:30.215 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 13812
+12-29 23:31:30.631 I/ReactNativeJS(13812): Running "main"
+12-29 23:31:30.947 I/ActivityTaskManager(  519): Displayed com.appliminceur.app.essai/.MainActivity for user 0: +1s80ms
+12-29 23:31:45.852 I/ActivityManager(  519): Killing 10654:com.google.android.tts/u0a150 (adj 975): empty #17
+12-29 23:32:03.034 I/ActivityTaskManager(  519): START u0 {act=android.content.pm.action.REQUEST_PERMISSIONS pkg=com.google.android.permissioncontroller cmp=com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity (has extras)} with LAUNCH_MULTIPLE from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-29 23:32:03.450 I/ActivityTaskManager(  519): START u0 {act=android.health.connect.action.REQUEST_HEALTH_PERMISSIONS flg=0x8000 cmp=com.google.android.healthconnect.controller/com.android.healthconnect.controller.permissions.request.PermissionsActivity (has extras)} with LAUNCH_MULTIPLE from uid 10178 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-29 23:32:03.506 W/ActivityManager(  519): Slow operation: 56ms so far, now at startProcess: returned from zygote!
+12-29 23:32:03.509 W/ActivityManager(  519): Slow operation: 59ms so far, now at startProcess: done updating battery stats
+12-29 23:32:03.509 W/ActivityManager(  519): Slow operation: 59ms so far, now at startProcess: building log message
+12-29 23:32:03.509 I/ActivityManager(  519): Start proc 13989:com.google.android.healthconnect.controller/u0a183 for next-top-activity {com.google.android.healthconnect.controller/com.android.healthconnect.controller.permissions.request.PermissionsActivity}
+12-29 23:32:03.509 W/ActivityManager(  519): Slow operation: 59ms so far, now at startProcess: starting to update pids map
+12-29 23:32:03.512 W/ActivityManager(  519): Slow operation: 61ms so far, now at startProcess: done updating pids map
+12-29 23:32:03.619 I/ActivityTaskManager(  519): Process com.google.android.healthconnect.controller restarted
+12-29 23:32:03.749 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10183. pid: 13989
+12-29 23:32:03.805 I/ActivityTaskManager(  519): START u0 {flg=0x4000000 cmp=com.google.android.healthconnect.controller/com.android.healthconnect.controller.onboarding.OnboardingActivity (has extras)} with LAUNCH_MULTIPLE from uid 10183 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-29 23:32:04.229 I/ActivityTaskManager(  519): Displayed com.google.android.healthconnect.controller/com.android.healthconnect.controller.onboarding.OnboardingActivity for user 0: +1s143ms
+12-29 23:32:06.924 I/ActivityTaskManager(  519): START u0 {act=android.health.connect.action.REQUEST_HEALTH_PERMISSIONS flg=0x808000 cmp=com.google.android.healthconnect.controller/com.android.healthconnect.controller.permissions.request.PermissionsActivity (has extras)} with LAUNCH_MULTIPLE from uid 10183 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-29 23:32:07.394 I/ActivityManager(  519): Killing 3287:com.google.android.gms.unstable/u0a129 (adj 975): empty #17
+12-29 23:32:07.396 I/ActivityManager(  519): Killing 12445:com.google.android.configupdater/u0a130 (adj 975): empty #18
+12-29 23:32:17.551 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10207 user=-1: deletePackageX
+12-29 23:32:17.552 I/ActivityManager(  519): Killing 13552:dev.mobile.maestro/u0a207 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-29 23:32:17.552 W/ActivityManager(  519): Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-29 23:32:17.575 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10207 user=0: finished inst
+12-29 23:32:17.737 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-29 23:32:17.763 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10207 user=0: pkg removed
+12-29 23:32:17.866 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10208 user=-1: deletePackageX
+12-29 23:32:17.880 I/ActivityManager(  519): Process com.google.android.apps.docs (pid 13425) early provider death
+12-29 23:32:17.880 I/ActivityManager(  519): Process com.google.android.apps.docs (pid 13425) has died: cch+15 CEM 
+12-29 23:32:17.923 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10208 user=0: pkg removed
+12-29 23:32:18.021 I/ActivityManager(  519): Start proc 14123:com.google.android.apps.docs/u0a153 for content provider {com.google.android.apps.docs/com.google.android.apps.docs.common.storagebackend.StorageBackendContentProvider}
+12-29 23:32:18.234 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10153. pid: 14123
+12-29 23:32:18.291 I/ActivityManager(  519): Process com.google.process.gservices (pid 11689) early provider death
+12-29 23:32:18.292 I/ActivityManager(  519): Process com.google.process.gservices (pid 11689) has died: cch+55 CEM 
+12-29 23:32:18.293 W/ActivityManager(  519): ProcessRecord{4a31cc1 0:com.google.process.gservices/u0a129} is attached to a previous process 11689
+12-29 23:32:18.322 I/ActivityManager(  519): Start proc 14197:com.google.process.gservices/u0a129 for content provider {com.google.android.gsf/com.google.android.gsf.gservices.GservicesProvider}
+12-29 23:32:18.436 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10129. pid: 14197
+12-29 23:32:24.991 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10209 user=0: start instr
+12-29 23:32:24.999 I/ActivityManager(  519): Start proc 14299:dev.mobile.maestro/u0a209 for added application dev.mobile.maestro
+12-29 23:32:25.348 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10209. pid: 14299
+12-29 23:32:25.856 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 14370
+12-29 23:32:25.860 I/ActivityManager(  519): Killing 13812:com.appliminceur.app.essai/u0a192 (adj 0): stop com.appliminceur.app.essai due to from pid 14370
+12-29 23:32:25.861 W/ActivityTaskManager(  519): Force removing ActivityRecord{a38597b u0 com.appliminceur.app.essai/.MainActivity t22 f}}: app died, no saved state
+12-29 23:32:25.906 W/ActivityManager(  519): ProcessRecord{3a0bfd6 0:com.appliminceur.app.essai/u0a192} is attached to a previous process 13812
+12-29 23:32:26.041 W/ActivityManager(  519): Slow operation: 133ms so far, now at startProcess: asking zygote to start proc
+12-29 23:32:26.067 W/ActivityManager(  519): Slow operation: 160ms so far, now at startProcess: returned from zygote!
+12-29 23:32:26.067 W/ActivityManager(  519): Slow operation: 160ms so far, now at startProcess: done updating battery stats
+12-29 23:32:26.068 W/ActivityManager(  519): Slow operation: 160ms so far, now at startProcess: building log message
+12-29 23:32:26.068 I/ActivityManager(  519): Start proc 14381:com.appliminceur.app.essai/u0a192 for content provider {com.appliminceur.app.essai/com.reactnativeandroidwidget.RNWidgetImageProvider}
+12-29 23:32:26.068 W/ActivityManager(  519): Slow operation: 160ms so far, now at startProcess: starting to update pids map
+12-29 23:32:26.068 W/ActivityManager(  519): Slow operation: 160ms so far, now at startProcess: done updating pids map
+12-29 23:32:26.123 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 13812
+12-29 23:32:26.526 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 14381
+12-29 23:32:27.253 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 14582
+12-29 23:32:27.254 I/ActivityManager(  519): Killing 14381:com.appliminceur.app.essai/u0a192 (adj 100): stop com.appliminceur.app.essai due to from pid 14582
+12-29 23:32:27.293 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10209 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:32:27.326 I/ActivityManager(  519): Start proc 14591:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:32:27.564 W/ActivityTaskManager(  519): takeTaskSnapshot: taskId=23 not found or not visible
+12-29 23:32:27.877 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 14591
+12-29 23:32:28.302 I/ReactNativeJS(14591): Running "main"
+12-29 23:32:28.737 I/ActivityTaskManager(  519): Displayed com.appliminceur.app.essai/.MainActivity for user 0: +1s446ms
+12-29 23:33:06.358 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 14789
+12-29 23:33:06.360 I/ActivityManager(  519): Killing 14591:com.appliminceur.app.essai/u0a192 (adj 0): stop com.appliminceur.app.essai due to from pid 14789
+12-29 23:33:06.361 W/ActivityTaskManager(  519): Force removing ActivityRecord{a45970f u0 com.appliminceur.app.essai/.MainActivity t23 f}}: app died, no saved state
+12-29 23:33:06.434 W/ActivityManager(  519): ProcessRecord{779f97a 0:com.appliminceur.app.essai/u0a192} is attached to a previous process 14591
+12-29 23:33:06.510 W/ActivityManager(  519): Slow operation: 75ms so far, now at startProcess: returned from zygote!
+12-29 23:33:06.510 W/ActivityManager(  519): Slow operation: 75ms so far, now at startProcess: done updating battery stats
+12-29 23:33:06.510 W/ActivityManager(  519): Slow operation: 75ms so far, now at startProcess: building log message
+12-29 23:33:06.510 I/ActivityManager(  519): Start proc 14796:com.appliminceur.app.essai/u0a192 for content provider {com.appliminceur.app.essai/com.reactnativeandroidwidget.RNWidgetImageProvider}
+12-29 23:33:06.510 W/ActivityManager(  519): Slow operation: 75ms so far, now at startProcess: starting to update pids map
+12-29 23:33:06.531 W/ActivityManager(  519): Slow operation: 97ms so far, now at startProcess: done updating pids map
+12-29 23:33:06.535 W/ActivityManager(  519): setHasOverlayUi called on unknown pid: 14591
+12-29 23:33:06.884 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 14796
+12-29 23:33:07.620 I/ActivityManager(  519): Force stopping com.appliminceur.app.essai appid=10192 user=0: from pid 15000
+12-29 23:33:07.622 I/ActivityManager(  519): Killing 14796:com.appliminceur.app.essai/u0a192 (adj 100): stop com.appliminceur.app.essai due to from pid 15000
+12-29 23:33:07.657 I/ActivityTaskManager(  519): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=com.appliminceur.app.essai cmp=com.appliminceur.app.essai/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10209 (BAL_ALLOW_PERMISSION) result code=0
+12-29 23:33:07.665 I/ActivityManager(  519): Start proc 15008:com.appliminceur.app.essai/u0a192 for next-top-activity {com.appliminceur.app.essai/com.appliminceur.app.essai.MainActivity}
+12-29 23:33:07.930 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10192. pid: 15008
+12-29 23:33:08.331 I/ReactNativeJS(15008): Running "main"
+12-29 23:33:09.431 I/ActivityTaskManager(  519): Displayed com.appliminceur.app.essai/.MainActivity for user 0: +1s735ms
+12-29 23:33:22.076 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10209 user=-1: deletePackageX
+12-29 23:33:22.077 I/ActivityManager(  519): Killing 14299:dev.mobile.maestro/u0a209 (adj 0): stop dev.mobile.maestro due to deletePackageX
+12-29 23:33:22.079 W/ActivityManager(  519): Crash of app dev.mobile.maestro running instrumentation ComponentInfo{dev.mobile.maestro.test/androidx.test.runner.AndroidJUnitRunner}
+12-29 23:33:22.079 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10209 user=0: finished inst
+12-29 23:33:22.198 W/ActivityManager(  519): Unable to start service Intent { cmp=com.google.android.apps.tachyon/.clientapi.ClientApiService } U=0: not found
+12-29 23:33:22.212 I/ActivityManager(  519): Force stopping dev.mobile.maestro appid=10209 user=0: pkg removed
+12-29 23:33:22.312 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10210 user=-1: deletePackageX
+12-29 23:33:22.337 I/ActivityManager(  519): Killing 14123:com.google.android.apps.docs/u0a153 (adj 925): Sync transaction while in frozen state
+12-29 23:33:22.401 I/ActivityManager(  519): Force stopping dev.mobile.maestro.test appid=10210 user=0: pkg removed
+12-29 23:33:22.436 I/ActivityManager(  519): Start proc 15209:com.google.android.apps.docs/u0a153 for content provider {com.google.android.apps.docs/com.google.android.apps.docs.common.storagebackend.StorageBackendContentProvider}
+12-29 23:33:22.610 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10153. pid: 15209
+12-29 23:33:22.681 I/ActivityManager(  519): Process com.google.process.gservices (pid 14197) early provider death
+12-29 23:33:22.682 I/ActivityManager(  519): Process com.google.process.gservices (pid 14197) has died: cch+45 CEM 
+12-29 23:33:22.691 W/ActivityManager(  519): ProcessRecord{6e836d6 0:com.google.process.gservices/u0a129} is attached to a previous process 14197
+12-29 23:33:22.698 I/ActivityManager(  519): Start proc 15298:com.google.process.gservices/u0a129 for content provider {com.google.android.gsf/com.google.android.gsf.gservices.GservicesProvider}
+12-29 23:33:22.760 I/ActivityManager(  519): Flag disabled. Ignoring finishAttachApplication from uid: 10129. pid: 15298
