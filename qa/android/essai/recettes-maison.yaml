@@ -5,7 +5,7 @@ name: recettes-maison
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "RESTANTES"
+    visible: "Ma régularité.*"
     timeout: 30000
 - waitForAnimationToEnd
 - tapOn:
@@ -13,7 +13,7 @@ name: recettes-maison
 # Un appui trop tôt après le démarrage peut se perdre : on recommence si l'accueil est encore là.
 - runFlow:
     when:
-      visible: "RESTANTES"
+      visible: "Ma régularité.*"
     commands:
       - tapOn:
           point: "30%,96%"

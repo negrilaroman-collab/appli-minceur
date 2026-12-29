@@ -5,14 +5,14 @@ name: reps-sans-materiel
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "RESTANTES"
+    visible: "Ma régularité.*"
     timeout: 30000
 - waitForAnimationToEnd
 - tapOn:
     point: "70%,96%"
 - runFlow:
     when:
-      visible: "RESTANTES"
+      visible: "Ma régularité.*"
     commands:
       - tapOn:
           point: "70%,96%"
@@ -97,7 +97,7 @@ name: reps-sans-materiel
 - stopApp
 - launchApp
 - extendedWaitUntil:
-    visible: "RESTANTES"
+    visible: "Ma régularité.*"
     timeout: 30000
 - waitForAnimationToEnd
 - tapOn:

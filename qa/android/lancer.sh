@@ -37,6 +37,9 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 
 GARDIEN=$!
 
 adb logcat -c
+# Journal gardé au fil de l'eau : la mémoire du téléphone n'en garde que la dernière minute.
+adb logcat -v time ActivityManager:I ActivityTaskManager:I AndroidRuntime:E DEBUG:F libc:F ReactNativeJS:V ReactNative:W Zygote:W '*:F' '*:S' > "$SORTIE/journal-appli.txt" 2>&1 &
+JOURNAL=$!
 EXCLURE=()
 if [ -z "${GEMINI_API_KEY:-}" ]; then EXCLURE=(--exclude-tags ia); fi
 
@@ -77,12 +80,15 @@ jouer telephone/verrou
 adb shell locksettings clear --old 1234
 kill "$GARDIEN" 2>/dev/null || true
 
-# Erreurs de l'appli (plantages JS ou natifs) pendant les tests.
-adb logcat -d -v time ReactNativeJS:V AndroidRuntime:E '*:F' '*:S' > "$SORTIE/journal-appli.txt" || true
+kill "$JOURNAL" 2>/dev/null || true
 # Toutes les captures, où que Maestro les ait rangées.
 mkdir -p "$SORTIE/captures"
 # (sauf les captures d'échec du parcours de la clé Gemini : la clé pourrait y être visible)
-find "$SORTIE" -name '*.png' -not -path "$SORTIE/captures/*" -not -name '*06-cle-gemini*' -exec cp {} "$SORTIE/captures/" \;
+find "$SORTIE" -name '*.png' -not -path "$SORTIE/captures/*" -not -name '*06-cle-gemini*' -not -name 'step-*' -exec cp {} "$SORTIE/captures/" \;
+# Captures d'échec : le même nom revient d'un parcours à l'autre, on met celui du parcours devant.
+find "$SORTIE/maestro" -name 'step-*.png' -not -path '*06-cle-gemini*' | while read -r f; do
+  cp "$f" "$SORTIE/captures/echec-$(echo "${f#"$SORTIE/maestro/"}" | tr '/ ' '__')"
+done
 find "$SORTIE/maestro" -name '*.png' -path '*06-cle-gemini*' -delete 2>/dev/null || true
 echo "Résultat Maestro : $RESULTAT" | tee -a "$SORTIE/maestro.log"
 exit 0
