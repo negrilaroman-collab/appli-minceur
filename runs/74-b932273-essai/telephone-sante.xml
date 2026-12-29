@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="66.632" timestamp="2026-12-29T22:12:14">
+    <testcase id="sante" name="sante" classname="sante" file="parcours/telephone/sante.yaml" time="66.614" timestamp="2026-12-29T22:12:14" status="ERROR">
+      <failure>No visible element found: "Envoyer vers Health Connect"</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

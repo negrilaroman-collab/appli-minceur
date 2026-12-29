@@ -1,0 +1,17 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="10" failures="1" time="494.055" timestamp="2026-12-29T21:59:44">
+    <testcase id="01-premier-lancement" name="01-premier-lancement" classname="01-premier-lancement" file="parcours/flows/01-premier-lancement.yaml" time="49.729" timestamp="2026-12-29T21:59:44" status="SUCCESS"/>
+    <testcase id="02-onglets" name="02-onglets" classname="02-onglets" file="parcours/flows/02-onglets.yaml" time="10.627" timestamp="2026-12-29T22:00:34" status="SUCCESS"/>
+    <testcase id="03-sauvegarde" name="03-sauvegarde" classname="03-sauvegarde" file="parcours/flows/03-sauvegarde.yaml" time="44.571" timestamp="2026-12-29T22:00:45" status="SUCCESS"/>
+    <testcase id="04-restauration" name="04-restauration" classname="04-restauration" file="parcours/flows/04-restauration.yaml" time="23.407" timestamp="2026-12-29T22:01:29" status="SUCCESS"/>
+    <testcase id="05-apres-restauration" name="05-apres-restauration" classname="05-apres-restauration" file="parcours/flows/05-apres-restauration.yaml" time="16.36" timestamp="2026-12-29T22:01:53" status="SUCCESS"/>
+    <testcase id="08-seance-guidee" name="08-seance-guidee" classname="08-seance-guidee" file="parcours/flows/08-seance-guidee.yaml" time="146.677" timestamp="2026-12-29T22:02:09" status="SUCCESS"/>
+    <testcase id="10-modifier-repas" name="10-modifier-repas" classname="10-modifier-repas" file="parcours/flows/10-modifier-repas.yaml" time="33.327" timestamp="2026-12-29T22:04:36" status="ERROR">
+      <failure>Assertion is false: "RESTANTES" is visible</failure>
+    </testcase>
+    <testcase id="07-defi" name="07-defi" classname="07-defi" file="parcours/flows/07-defi.yaml" time="60.527" timestamp="2026-12-29T22:05:09" status="SUCCESS"/>
+    <testcase id="09-rappels" name="09-rappels" classname="09-rappels" file="parcours/flows/09-rappels.yaml" time="50.447" timestamp="2026-12-29T22:06:10" status="SUCCESS"/>
+    <testcase id="07-scanner" name="07-scanner" classname="07-scanner" file="parcours/flows/07-scanner.yaml" time="58.305" timestamp="2026-12-29T22:07:00" status="SUCCESS"/>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="34.45" timestamp="2026-12-29T22:08:09">
+    <testcase id="recettes-maison" name="recettes-maison" classname="recettes-maison" file="parcours/essai/recettes-maison.yaml" time="34.425" timestamp="2026-12-29T22:08:09" status="ERROR">
+      <failure>Assertion is false: "RESTANTES" is visible</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
