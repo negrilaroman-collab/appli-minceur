@@ -12,6 +12,7 @@ import { alternatives, CATALOGUE } from '@/lib/catalogue';
 import { ECHAUFFEMENT, ETIREMENTS, minutesCircuit, segmentsCardio, segmentsCircuit, type Circuit } from '@/lib/circuits';
 import { aEviter, GENES, type Gene } from '@/lib/genes';
 import { datesSeances, kcalEffort, MET_CARDIO, MET_CIRCUIT, MET_MUSCU, serieSemaines } from '@/lib/journal-sport';
+import { texteReps } from '@/lib/reps';
 import { garderSeanceEnCours, lireSeanceEnCours, type SeanceEnCours } from '@/lib/seance-en-cours';
 import { aujourdhui, cleSeance, semaineEnCours, useStore } from '@/lib/store';
 import { avecRepos, dureeEstimee, genererProgramme, versionExpress, type Lieu, type Seance } from '@/lib/training';
@@ -41,6 +42,7 @@ export default function SportScreen() {
   useEffect(() => {
     if (!ouverte) lireSeanceEnCours().then(setArretee);
   }, [ouverte]);
+  const { historiqueReps } = useStore();
   const lieu = lieuJour ?? profil?.lieuSport ?? 'maison';
   const programme = useMemo(
     () => (profil ? genererProgramme({ niveau: profil.niveauSport, lieu, joursParSemaine: profil.joursSport, remplacements, genes }) : []),
@@ -80,6 +82,11 @@ export default function SportScreen() {
   const kcal = (met: number, min: number) => kcalEffort(met, profil.poidsKg, min);
   const muscles = [...new Set(seance.exercices.flatMap((e) => CATALOGUE[e.nom]?.muscles.split(', ') ?? []))].slice(0, 4).join(', ');
   const serie = serieSemaines(datesSeances(journalSport ?? [], seancesFaites, jour), jour);
+
+  const derniereSerie = (nom: string) => {
+    const p = historiqueReps?.[nom]?.at(-1);
+    return p ? ` · dernière fois ${texteReps(nom, p.n)}` : '';
+  };
 
   const allerSemaine = (n: number) => {
     setChoisie(Math.min(12, Math.max(1, n)));
@@ -299,7 +306,7 @@ export default function SportScreen() {
                   <LigneExercice
                     key={e.original ?? e.nom}
                     nom={e.nom}
-                    detail={`repos ${e.reposS} s${e.adapte ? ' · adapté' : e.original ? ' · remplacé' : ''}`}
+                    detail={`repos ${e.reposS} s${derniereSerie(e.nom)}${e.adapte ? ' · adapté' : e.original ? ' · remplacé' : ''}`}
                     droite={`${e.series} × ${e.reps}`}
                     reposS={e.reposS}
                     remplacement={{

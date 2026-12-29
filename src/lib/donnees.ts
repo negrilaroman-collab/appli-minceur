@@ -7,6 +7,7 @@ import type { TourTaille } from './seance-guidee.ts';
 import type { CircuitPerso } from './circuits.ts';
 import type { Mensurations } from './progres.ts';
 import type { Gene } from './genes.ts';
+import type { HistoriqueReps } from './reps.ts';
 import type { Rappels } from './rappels.ts';
 import type { CoachPerso } from './coach-perso.ts';
 import type { RepasFavori } from './repas-rapides.ts';
@@ -63,6 +64,7 @@ export interface Donnees {
   mensurations?: Mensurations; // poitrine, hanches, cuisse, bras
   charges?: Record<string, ChargeExo>; // dernière charge notée par exercice (séance guidée)
   historiqueCharges?: Record<string, PointCharge[]>; // toutes les charges notées, par exercice
+  historiqueReps?: HistoriqueReps; // exercices sans charge : meilleure série de chaque jour
   journalSport?: SeanceNotee[]; // séances et activités faites, avec durée et kcal
   remplacements?: Record<string, string>; // exercice prévu → exercice choisi à la place
   circuitsPerso?: CircuitPerso[]; // séances créées par l'utilisateur
@@ -94,9 +96,9 @@ export interface ChargeExo {
 
 /** Garde seulement les données (sans les fonctions du store) : c'est ce qui part dans la sauvegarde. */
 export function extraireDonnees(d: Donnees): Donnees {
-  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach, accueilMasque, mensurations, voixSport, recettesMaison } = d;
+  const { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, historiqueReps, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach, accueilMasque, mensurations, voixSport, recettesMaison } = d;
   // `Required` : si on ajoute une donnée plus haut sans la mettre ici, TypeScript le signale.
-  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach, accueilMasque, mensurations, voixSport, recettesMaison };
+  const toutes: { [K in keyof Required<Donnees>]: Donnees[K] } = { profil, repas, pesees, bilans, seancesFaites, eauMl, pas, santeConnectee, derniereSauvegarde, amisDefi, tourTaille, charges, historiqueCharges, historiqueReps, journalSport, remplacements, circuitsPerso, semaineSport, sansEchauffement, favoris, rappels, produitsScannes, restos, demarrage, genes, reposSport, coach, accueilMasque, mensurations, voixSport, recettesMaison };
   return toutes;
 }
 

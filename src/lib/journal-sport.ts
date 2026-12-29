@@ -141,7 +141,7 @@ export interface Trophee {
   but: number;
 }
 
-export function trophees(nbSeances: number, serie: number, minutes: number, recordsBattus: number): Trophee[] {
+export function trophees(nbSeances: number, serie: number, minutes: number, recordsBattus: number, titreRecord = 'Une charge en hausse'): Trophee[] {
   return [
     { icone: '🌱', titre: 'Première séance', fait: nbSeances, but: 1 },
     { icone: '💪', titre: '10 séances', fait: nbSeances, but: 10 },
@@ -149,6 +149,6 @@ export function trophees(nbSeances: number, serie: number, minutes: number, reco
     { icone: '🏆', titre: '50 séances', fait: nbSeances, but: 50 },
     { icone: '🔥', titre: '4 semaines de suite', fait: serie, but: 4 },
     { icone: '⏱', titre: '10 heures de sport', fait: Math.floor(minutes / 60), but: 10 },
-    { icone: '📈', titre: 'Une charge en hausse', fait: recordsBattus, but: 1 },
+    { icone: '📈', titre: titreRecord, fait: recordsBattus, but: 1 },
   ];
 }

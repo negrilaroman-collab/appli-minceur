@@ -9,6 +9,7 @@ import { CATALOGUE } from './catalogue.ts';
 import type { PointCharge, SeanceNotee } from './journal-sport.ts';
 import { lireMensurations } from './progres.ts';
 import { lireGenes } from './genes.ts';
+import { lireReps } from './reps.ts';
 import { lireProduitsGardes } from './produit.ts';
 import { lireRappels } from './rappels.ts';
 import { lireRecettes } from './recettes.ts';
@@ -92,6 +93,8 @@ function lireSport(d: Record<string, unknown>, donnees: Donnees): void {
     }
     if (Object.keys(historique).length) donnees.historiqueCharges = historique;
   }
+  const reps = lireReps(d.historiqueReps);
+  if (Object.keys(reps).length) donnees.historiqueReps = reps;
   if (estObjet(d.remplacements)) {
     const choix = Object.entries(d.remplacements).filter((r): r is [string, string] => r[0] in CATALOGUE && typeof r[1] === 'string' && r[1] in CATALOGUE);
     if (choix.length) donnees.remplacements = Object.fromEntries(choix);
