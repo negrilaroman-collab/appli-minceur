@@ -634,6 +634,101 @@ const tests = {
     await page.getByText('Prénom (facultatif)').filter({ visible: true }).waitFor();
     return { ctx, erreurs };
   },
+  async 'Sport : progresser sans matériel (répétitions, objectif, records)'() {
+    const { ctx, page, photo, erreurs, onglet } = await iphone();
+    const donnees = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const essai = process.env.APPLI_ESSAI === '1';
+    await page.goto(URL_APPLI);
+    await page.evaluate((essai) => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      const jour = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE');
+      d.sansEchauffement = true;
+      if (essai) d.historiqueReps = {
+        'Pompes (genoux si besoin)': [[21, 6], [14, 8], [7, 9], [3, 11]].map(([n, r]) => ({ date: jour(n), n: r, ressenti: 'bien' })),
+        'Squat au poids du corps': [{ date: jour(3), n: 18, ressenti: 'facile' }],
+      };
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    }, essai);
+    await page.reload();
+    await onglet('Sport');
+    await vu('▶ Démarrer la séance guidée').waitFor();
+    if (essai) {
+      await vu('repos 60 s · dernière fois 11 reps').scrollIntoViewIfNeeded();
+      await photo('reps-01-programme');
+    }
+    await vu('▶ Démarrer la séance guidée').click();
+    if (essai) await vu(/18 reps\. 15 reps suffisent cette semaine/).waitFor();
+    const champ = page.getByLabel('RÉPÉTITIONS').or(page.getByRole('textbox')).filter({ visible: true }).first();
+    const exos = ['Squat au poids du corps', 'Pompes (genoux si besoin)', 'Fentes alternées', 'Rowing avec une serviette ou sous une table', 'Gainage planche'];
+    for (const [k, nom] of exos.entries()) {
+      await vu(nom, { exact: true }).waitFor();
+      if (essai && k === 1) {
+        await vu('Dernière fois : 11 reps · vise 12 reps').waitFor();
+        await page.waitForTimeout(500);
+        await photo('reps-02-objectif');
+      }
+      await vu(/érie faite ✓/).click();
+      await vu('Passer le repos').click();
+      await vu(/érie faite ✓/).click();
+      if (essai) {
+        await vu(`${nom} : fini ✓`).waitFor();
+        if (k === 1) {
+          assert.equal(await champ.inputValue(), '12'); // proposé : l'objectif
+          await page.getByRole('button', { name: 'Ajouter 1 rep' }).click();
+          await page.waitForTimeout(300);
+          await photo('reps-03-saisie');
+          await vu('🙂 Juste bien').click();
+        } else if (k === 2) {
+          // Vide : impossible de valider ; puis tapé à la main.
+          await champ.fill('');
+          assert.ok(await page.getByRole('button', { name: /Trop dur/ }).isDisabled());
+          await champ.fill('9');
+          await vu('🥵 Trop dur').click();
+        } else if (k === 4) {
+          await vu('j’aurais pu tenir plus longtemps').waitFor();
+          await page.getByRole('button', { name: 'Ajouter 5 s' }).click();
+          await vu('😎 Facile').click();
+        } else await vu('Passer (sans noter)').click();
+      }
+      if (k < 4) await vu('Passer le repos').click();
+    }
+    await vu('Séance terminée !').waitFor();
+    const d = await donnees();
+    assert.equal(d.seancesFaites.length, 1);
+    if (!essai) {
+      // Pas encore validée : rien ne change dans la version de tout le monde.
+      assert.equal(d.historiqueReps, undefined);
+      await vu('Fermer', { exact: true }).click();
+      await vu('Progrès', { exact: true }).click();
+      await vu(/^Avec des haltères ou à la salle/).waitFor();
+      await vu('Une charge en hausse').waitFor();
+      return { ctx, erreurs };
+    }
+    await vu('🏆 Record ! Pompes (genoux si besoin) : 13 reps').waitFor();
+    await photo('reps-04-fin');
+    const h = Object.entries(d.historiqueReps).map(([nom, l]) => [nom, l.length, l.at(-1).n, l.at(-1).ressenti]);
+    assert.deepEqual(h, [['Pompes (genoux si besoin)', 5, 13, 'bien'], ['Squat au poids du corps', 1, 18, 'facile'], ['Fentes alternées', 1, 9, 'dur'], ['Gainage planche', 1, 25, 'facile']]);
+    await vu('Fermer', { exact: true }).click();
+    await vu('Progrès', { exact: true }).click();
+    await page.getByRole('button', { name: /^Pompes \(genoux/ }).click();
+    await page.getByLabel(/^Courbe : 6 reps le .*, 13 reps le/).waitFor();
+    await vu('Fentes alternées', { exact: true }).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await photo('reps-05-courbe');
+    await vu('Un record battu').waitFor();
+    await vu('Un record battu').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await photo('reps-06-trophees');
+    const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(large <= 0, `Progrès déborde de ${large} px`);
+    // Relance : la prochaine fois, l'objectif part de la nouvelle série.
+    await page.reload();
+    await onglet('Sport');
+    await vu('Programme', { exact: true }).click();
+    await vu(/dernière fois 13 reps/).waitFor();
+    return { ctx, erreurs };
+  },
   async 'Sport : échauffement, séance, remplacement et progrès'() {
     const { ctx, page, photo, erreurs, onglet } = await iphone();
     const donnees = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
@@ -704,6 +799,8 @@ const tests = {
         // Pompes : pas de charge. Dernier exercice (rowing haltère) : on passe la saisie.
         if (serie === 8) await vu('Passer (sans noter de charge)').click();
       }
+      // Sans charge (pompes, pont fessier) : l'appli d'essai demande les répétitions.
+      if (process.env.APPLI_ESSAI === '1' && (serie === 4 || serie === 6)) await vu('Passer (sans noter)').click();
       if (serie < 8) await vu('Passer le repos').click();
     }
     await vu('Séance terminée !').waitFor();

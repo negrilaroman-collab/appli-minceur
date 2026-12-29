@@ -8,13 +8,15 @@ import { BoutonVoix, useAnnonce } from '@/components/voix-seance';
 import { animationExercice } from '@/lib/animations-exercices';
 import { consigneExercice, formatMinuteur } from '@/lib/exercices';
 import { avecCharge, etapesSeance, kgTexte, prochaineCharge, type Ressenti } from '@/lib/seance-guidee';
+import { enSecondes, fourchette, objectifReps, repsValides, texteObjectif, texteReps } from '@/lib/reps';
 import { useEcranAllume } from '@/lib/ecran-allume';
+import { disponible } from '@/lib/essai';
 import { preparerSignal, signaler } from '@/lib/signal';
 import { aujourdhui, useStore } from '@/lib/store';
 import type { Lieu, Seance } from '@/lib/training';
 import { direRepos, direSerie } from '@/lib/voix-texte';
 
-type Phase = 'effort' | 'charge' | 'repos' | 'fin';
+type Phase = 'effort' | 'charge' | 'reps' | 'repos' | 'fin';
 
 type Props = {
   seance: Seance | null;
@@ -38,7 +40,7 @@ export function SeanceGuidee(props: Props) {
 
 function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements, reprise, onAvance }: Props & { seance: Seance }) {
   useEcranAllume();
-  const { charges, historiqueCharges, noterCharge } = useStore();
+  const { charges, historiqueCharges, noterCharge, historiqueReps, noterReps } = useStore();
   const etapes = etapesSeance(seance.exercices);
   const [i, setI] = useState(() => Math.min(reprise?.etape ?? 0, etapes.length - 1));
   const [phase, setPhase] = useState<Phase>('effort');
@@ -47,6 +49,9 @@ function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements, rep
   const etape = etapes[i];
   const exo = seance.exercices[etape.exo];
   const suivante = etapes[i + 1];
+  // Sans charge à noter, on progresse en répétitions (ou en secondes).
+  const compteReps = disponible('reps-sans-materiel') && !avecCharge(exo.nom, lieu);
+  const objectif = compteReps ? objectifReps(exo.nom, historiqueReps?.[exo.nom], exo.reps) : null;
   useAnnonce(
     phase === 'effort'
       ? direSerie(exo.nom, etape.serie, etape.totalSeries, exo.reps)
@@ -70,6 +75,7 @@ function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements, rep
     // Dernière série : la place reste gardée tant que la charge n'est pas notée.
     onAvance(Math.min(i + 1, etapes.length - 1), etapes.length, Date.now() - debut);
     if (etape.derniereDeLExo && avecCharge(exo.nom, lieu)) setPhase('charge');
+    else if (etape.derniereDeLExo && compteReps) setPhase('reps');
     else if (etape.derniere) finir();
     else setPhase('repos');
   };
@@ -131,6 +137,11 @@ function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements, rep
                   )}
                 </View>
               </View>
+              {objectif && (
+                <Texte type="gras" couleur={C.orange}>
+                  {texteObjectif(exo.nom, objectif)}
+                </Texte>
+              )}
               {animationExercice(exo.nom) && <AnimationExercice animation={animationExercice(exo.nom)!} />}
               <Texte type="petit" couleur={C.text}>
                 {consigneExercice(exo.nom)}
@@ -156,6 +167,20 @@ function Deroule({ seance, numero, lieu, onFermer, onTerminee, onEtirements, rep
                 const max = Math.max(...avant);
                 if (max > 0 && kg > max) setBilan((b) => ({ ...b, records: [...b.records, `${exo.nom} : ${kgTexte(kg)} kg`] }));
                 noterCharge(exo.nom, { kg, prochaineKg, date: aujourdhui() });
+                apresCharge();
+              }}
+              onPasser={apresCharge}
+            />
+          )}
+
+          {phase === 'reps' && (
+            <SaisieReps
+              nom={exo.nom}
+              defaut={objectif?.vise ?? fourchette(exo.reps)[0]}
+              onValider={(n, ressenti) => {
+                const max = Math.max(0, ...(historiqueReps?.[exo.nom] ?? []).map((p) => p.n));
+                if (max > 0 && n > max) setBilan((b) => ({ ...b, records: [...b.records, `${exo.nom} : ${texteReps(exo.nom, n)}`] }));
+                noterReps(exo.nom, { n, ressenti, date: aujourdhui() });
                 apresCharge();
               }}
               onPasser={apresCharge}
@@ -233,10 +258,10 @@ function Repos({ secondes, ensuite, onFini }: { secondes: number; ensuite: strin
   );
 }
 
-const RESSENTIS: { valeur: Ressenti; texte: string; detail: string }[] = [
-  { valeur: 'facile', texte: '😎 Facile', detail: 'toutes les reps sans forcer' },
-  { valeur: 'bien', texte: '🙂 Juste bien', detail: 'les dernières reps étaient dures' },
-  { valeur: 'dur', texte: '🥵 Trop dur', detail: 'à fond ou reps ratées' },
+const RESSENTIS: { valeur: Ressenti; texte: string; detail: string; tenu: string }[] = [
+  { valeur: 'facile', texte: '😎 Facile', detail: 'toutes les reps sans forcer', tenu: 'j’aurais pu tenir plus longtemps' },
+  { valeur: 'bien', texte: '🙂 Juste bien', detail: 'les dernières reps étaient dures', tenu: 'les dernières secondes étaient dures' },
+  { valeur: 'dur', texte: '🥵 Trop dur', detail: 'à fond ou reps ratées', tenu: 'à fond, ou lâché avant la fin' },
 ];
 
 function SaisieCharge({ nom, defaut, onValider, onPasser }: { nom: string; defaut?: number; onValider: (kg: number, r: Ressenti) => void; onPasser: () => void }) {
@@ -249,19 +274,70 @@ function SaisieCharge({ nom, defaut, onValider, onPasser }: { nom: string; defau
       <Texte type="petit">Note la charge utilisée : la prochaine fois, je te dirai quoi mettre.</Texte>
       <Champ libelle="CHARGE UTILISÉE (KG)" keyboardType="decimal-pad" value={kg} onChangeText={setKg} placeholder="ex. 12,5" />
       <Texte type="label">C’ÉTAIT COMMENT ?</Texte>
-      {RESSENTIS.map((r) => (
-        <Pressable
-          key={r.valeur}
-          disabled={!ok}
-          onPress={() => onValider(valeur, r.valeur)}
-          style={({ pressed }) => ({ backgroundColor: C.backgroundSelected, borderRadius: 14, padding: 14, opacity: !ok ? 0.4 : pressed ? 0.7 : 1 })}>
-          <Texte type="gras">{r.texte}</Texte>
-          <Texte type="petit">{r.detail}</Texte>
-        </Pressable>
-      ))}
+      <ChoixRessenti ok={ok} onChoisir={(r) => onValider(valeur, r)} />
       <Pressable onPress={onPasser} hitSlop={8} style={{ alignSelf: 'center', paddingVertical: 6 }}>
         <Texte type="gras" couleur={C.textSecondary}>
           Passer (sans noter de charge)
+        </Texte>
+      </Pressable>
+    </View>
+  );
+}
+
+function ChoixRessenti({ ok, tenu, onChoisir }: { ok: boolean; /** Exercice tenu en secondes. */ tenu?: boolean; onChoisir: (r: Ressenti) => void }) {
+  return RESSENTIS.map((r) => (
+    <Pressable
+      key={r.valeur}
+      accessibilityRole="button"
+      disabled={!ok}
+      onPress={() => onChoisir(r.valeur)}
+      style={({ pressed }) => ({ backgroundColor: C.backgroundSelected, borderRadius: 14, padding: 14, opacity: !ok ? 0.4 : pressed ? 0.7 : 1 })}>
+      <Texte type="gras">{r.texte}</Texte>
+      <Texte type="petit">{tenu ? r.tenu : r.detail}</Texte>
+    </Pressable>
+  ));
+}
+
+/** Meilleure série d'un exercice sans charge : − / + autour de l'objectif, puis le ressenti valide. */
+function SaisieReps({ nom, defaut, onValider, onPasser }: { nom: string; defaut: number; onValider: (n: number, r: Ressenti) => void; onPasser: () => void }) {
+  const [texte, setTexte] = useState(String(defaut));
+  const n = Number(texte);
+  const secondes = enSecondes(nom);
+  const pas = secondes ? 5 : 1;
+  const changer = (delta: number) => setTexte(String(Math.min(secondes ? 600 : 200, Math.max(pas, (Number.isFinite(n) ? n : 0) + delta))));
+  const bouton = (signe: string, delta: number) => (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${delta > 0 ? 'Ajouter' : 'Retirer'} ${texteReps(nom, pas)}`}
+      onPress={() => changer(delta)}
+      style={({ pressed }) => ({ width: 56, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: C.backgroundSelected, opacity: pressed ? 0.7 : 1 })}>
+      <Texte type="chiffre">{signe}</Texte>
+    </Pressable>
+  );
+  return (
+    <View style={{ gap: 12 }}>
+      <Texte type="chiffre">{nom} : fini ✓</Texte>
+      <Texte type="petit">Note ta meilleure série : la prochaine fois, je te dirai combien viser.</Texte>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+        {bouton('−', -pas)}
+        <View style={{ flex: 1 }}>
+          <Champ
+            libelle={secondes ? 'SECONDES TENUES' : 'RÉPÉTITIONS'}
+            keyboardType="number-pad"
+            value={texte}
+            onChangeText={(t) => setTexte(t.replace(/\D/g, ''))}
+            selectTextOnFocus
+            maxLength={3}
+            style={{ textAlign: 'center' }}
+          />
+        </View>
+        {bouton('+', pas)}
+      </View>
+      <Texte type="label">C’ÉTAIT COMMENT ?</Texte>
+      <ChoixRessenti ok={repsValides(nom, n)} tenu={secondes} onChoisir={(r) => onValider(n, r)} />
+      <Pressable onPress={onPasser} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'center', paddingVertical: 6 }}>
+        <Texte type="gras" couleur={C.textSecondary}>
+          Passer (sans noter)
         </Texte>
       </Pressable>
     </View>

@@ -11,6 +11,7 @@ import { ajouterPointCharge, type SeanceNotee } from './journal-sport';
 import { CLE_DONNEES, dateLocale } from './jour';
 import type { Zone } from './progres';
 import type { Gene } from './genes';
+import { ajouterReps, type PointReps } from './reps';
 import { rappelsParDefaut, type CleRappel, type Rappel } from './rappels';
 import { garderProduit, type ProduitGarde } from './produit';
 import { basculerFavori, garderResto, type RepasFavori } from './repas-rapides';
@@ -37,6 +38,8 @@ interface Store extends Donnees {
   ajouterMensuration: (zone: Zone, m: TourTaille) => void;
   supprimerMensuration: (zone: Zone, date: string) => void;
   noterCharge: (exercice: string, c: ChargeExo) => void;
+  /** Note la meilleure série d'un exercice sans charge. */
+  noterReps: (exercice: string, p: PointReps) => void;
   enregistrerBilan: (b: BilanEnregistre) => void;
   /** Coche (et note dans le journal) ou décoche une séance du programme. */
   basculerSeance: (cle: string, notee: Omit<SeanceNotee, 'id' | 'cle'>) => void;
@@ -155,6 +158,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             historiqueCharges: { ...(d.historiqueCharges ?? {}), [exercice]: ajouterPointCharge(liste, { date: c.date, kg: c.kg }) },
           };
         }),
+      noterReps: (exercice, p) =>
+        setDonnees((d) => ({ ...d, historiqueReps: { ...d.historiqueReps, [exercice]: ajouterReps(d.historiqueReps?.[exercice] ?? [], p) } })),
       enregistrerBilan: (b) =>
         setDonnees((d) => ({
           ...d,
