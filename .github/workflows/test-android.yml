@@ -87,6 +87,15 @@ jobs:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
+      # Le téléchargement de l'émulateur rate parfois : on réessaie ici plutôt que de perdre tout le test.
+      - name: Installer l'émulateur
+        run: |
+          for i in 1 2 3 4; do
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install platform-tools emulator "platforms;android-34" "system-images;android-34;google_apis;x86_64" --channel=0 > /dev/null && exit 0
+            sleep 20
+          done
+          exit 1
+
       - name: Jouer les parcours sur l'émulateur
         uses: reactivecircus/android-emulator-runner@v2
         env:

@@ -55,6 +55,20 @@ name: recettes-maison
 - waitForAnimationToEnd
 - takeScreenshot: 20-recettes-clavier-grammes
 - assertVisible: "800"
+# Avec plusieurs ingrédients, la recherche descend : ses résultats doivent rester au-dessus du clavier.
+- tapOn: "Chercher : poulet, riz, banane…"
+- inputText: "tomates conc"
+- tapOn: "Ajouter Tomates concassées en boîte"
+- tapOn: "Chercher : poulet, riz, banane…"
+- inputText: "oignon"
+- tapOn: "Ajouter Oignon.*"
+- tapOn: "Chercher : poulet, riz, banane…"
+- inputText: "riz"
+- waitForAnimationToEnd
+- takeScreenshot: 20-recettes-clavier-4-ingredients
+- tapOn: "Ajouter Riz.*"
+- waitForAnimationToEnd
+- takeScreenshot: 20-recettes-4-ingredients
 - tapOn: "Enregistrer la recette"
 - waitForAnimationToEnd
 - takeScreenshot: 20-recettes-enregistree
