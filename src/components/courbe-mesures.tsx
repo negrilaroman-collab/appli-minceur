@@ -1,20 +1,22 @@
-// Petite courbe d'une mesure en cm (tour de taille, hanches…), sans réglage.
+// Petite courbe d'une mesure (tour de taille, hanches, charge, répétitions…), sans réglage.
 import { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Path, Text as SvgText } from 'react-native-svg';
 
 import { C } from '@/components/ui';
 import { virgule } from '@/lib/progres';
-import type { TourTaille } from '@/lib/seance-guidee';
+import { kgTexte, type TourTaille } from '@/lib/seance-guidee';
 import { ecartJours } from '@/lib/suivi';
 
 const H = 90;
 const BORD = 22;
 const court = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
-export function CourbeMesures({ liste }: { liste: TourTaille[] }) {
+export function CourbeMesures({ liste, unite = 'cm' }: { liste: TourTaille[]; unite?: string }) {
   const [largeur, setLargeur] = useState(0);
   if (liste.length < 2) return null;
+  // « 80,0 » pour des cm, mais « 12 » répétitions ou « 12,5 » kg.
+  const texte = (v: number) => (unite === 'cm' ? virgule(v) : kgTexte(v));
   const premier = liste[0];
   const dernier = liste[liste.length - 1];
   const min = Math.min(...liste.map((m) => m.cm));
@@ -25,7 +27,7 @@ export function CourbeMesures({ liste }: { liste: TourTaille[] }) {
   const y = (cm: number) => (max - min < 0.5 ? H / 2 : 24 + ((max - cm) / (max - min)) * (H - 52));
   return (
     <View
-      accessibilityLabel={`Courbe : ${virgule(premier.cm)} cm le ${court(premier.date)}, ${virgule(dernier.cm)} cm le ${court(dernier.date)}`}
+      accessibilityLabel={`Courbe : ${texte(premier.cm)} ${unite} le ${court(premier.date)}, ${texte(dernier.cm)} ${unite} le ${court(dernier.date)}`}
       onLayout={(e) => setLargeur(e.nativeEvent.layout.width)}
       style={{ height: H }}>
       {largeur > 0 && (
@@ -36,7 +38,7 @@ export function CourbeMesures({ liste }: { liste: TourTaille[] }) {
           ))}
           {[premier, dernier].map((m, i) => (
             <SvgText key={i} x={x(m.date)} y={y(m.cm) - 9} fill={C.text} fontSize={11} fontWeight="700" textAnchor="middle">
-              {virgule(m.cm)}
+              {texte(m.cm)}
             </SvgText>
           ))}
           {[premier, dernier].map((m, i) => (

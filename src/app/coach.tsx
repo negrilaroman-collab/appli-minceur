@@ -37,6 +37,7 @@ const platsDe = (m: Message) => (m.role === 'coach' && !m.erreur ? m.plats ?? pl
 export default function CoachScreen() {
   const { profil, repas, pesees, ajouterRepas, supprimerRepas, seancesFaites, semaineSport, journalSport, historiqueCharges, charges, remplacements, genes, coach, modifierCoach } = useStore();
   const [planning, modifierPlanning] = usePlanning();
+  const { historiqueReps } = useStore();
   const [messages, setMessages] = useState<Message[]>([]);
   const [charge, setCharge] = useState(false);
   // Plat du coach en train d'être ajouté au journal.
@@ -146,6 +147,7 @@ export default function CoachScreen() {
       journal: journalSport,
       historique: historiqueCharges,
       charges,
+      reps: historiqueReps,
       genes,
       jour: aujourdhui(),
     });
