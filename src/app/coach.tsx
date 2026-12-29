@@ -153,7 +153,7 @@ export default function CoachScreen() {
 
   const contexte = () => {
     const auj = aujourdhui();
-    const semaine = bilanSemaine(pesees, repas, decalerJour(auj, -1), obj?.kcal ?? 2000, () => obj?.kcal ?? 2000);
+    const semaine = bilanSemaine(pesees, repas, auj, obj?.kcal ?? 2000, () => obj?.kcal ?? 2000);
     return {
       objectifKcal: obj?.kcal ?? 2000,
       proteinesG: obj?.proteinesG ?? 120,

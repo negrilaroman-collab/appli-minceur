@@ -49,6 +49,19 @@ export function ideesPour(reste: number, moment: Moment, regime?: string): Idee[
   return choix.slice(0, 3);
 }
 
+const ENCAS = [
+  { nom: 'un fruit', ingredients: [] },
+  { nom: 'un yaourt nature', ingredients: ['yaourt'] },
+  { nom: 'quelques amandes', ingredients: ['amande'] },
+];
+
+/** « un fruit, un yaourt nature ou quelques amandes », sans ce que la personne ne peut pas manger. */
+function encasPermis(regime?: string): string {
+  const familles = famillesInterdites(regime);
+  const noms = ENCAS.filter((e) => !alertesRepas(e, familles).length).map((e) => e.nom);
+  return noms.length > 1 ? `${noms.slice(0, -1).join(', ')} ou ${noms.at(-1)}` : noms[0];
+}
+
 /** Réponse simple, sans IA, à partir de la question et de la journée. */
 export function reponseHorsLigne(question: string, c: ContexteCoach, heure: number = new Date().getHours()): string {
   const q = question.toLowerCase();
@@ -67,7 +80,7 @@ export function reponseHorsLigne(question: string, c: ContexteCoach, heure: numb
     lignes.push(
       'Contre la faim entre les repas :',
       '- Un grand verre d’eau ou un thé, puis attends 10 minutes.',
-      '- Si la faim reste : un fruit, un yaourt nature ou quelques amandes.',
+      `- Si la faim reste : ${encasPermis(c.regime)}.`,
       '- Aux repas, mets plus de protéines et de légumes : ça cale plus longtemps.',
     );
   } else if (/combien|kcal|calorie/.test(q) && !/reste|ce soir|manger/.test(q)) {

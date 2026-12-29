@@ -19,7 +19,6 @@ const ETIQUETTES: Record<string, string[]> = {
   lupin: ['lupin'],
   sulfites: ['sulphur-dioxide-and-sulphites'],
 };
-const EN_PLUS: [RegExp, string][] = [[/moutarde/, 'moutarde'], [/c[ée]leri/, 'céleri'], [/lupin/, 'lupin'], [/sulfite/, 'sulfites']];
 const NOMS: Record<string, string> = { oeuf: 'œuf', boeuf: 'bœuf', noix: 'fruits à coque' };
 const nom = (f: string) => NOMS[f] ?? f;
 
@@ -36,7 +35,7 @@ export interface AvisAllergies {
 export function verifierAllergies(p: Pick<Produit, 'nom' | 'allergenes' | 'traces' | 'ingredients' | 'vegetarien'>, regime?: string): AvisAllergies | null {
   const texte = (regime ?? '').toLowerCase().replace(/œ/g, 'oe');
   if (!texte.trim()) return null;
-  const familles = [...famillesInterdites(texte), ...EN_PLUS.filter(([motif]) => motif.test(texte)).map(([, f]) => f)];
+  const familles = famillesInterdites(texte);
   const avis: AvisAllergies = { contient: [], traces: [], absent: [], inconnu: [] };
   // « beurre de cacao » n'est pas du lait, « vinaigre de vin » ou « d'alcool » n'est pas de l'alcool.
   const morceaux = p.ingredients.toLowerCase().replace(/vinaigre (de vin|d['’]alcool)( rouge| blanc)?/g, 'vinaigre').replace(/beurre de (cacao|karité)/g, 'cacao').split(/[,;()[\]]/);
