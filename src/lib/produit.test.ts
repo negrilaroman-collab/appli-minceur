@@ -26,6 +26,7 @@ const nutella = {
 const skyr = {
   status: 1,
   product: {
+    ingredients_text_fr: 'Lait écrémé, ferments lactiques',
     product_name: 'Skyr nature',
     brands: 'Siggi’s',
     nutriments: { 'energy-kcal_100g': 63, proteins_100g: 11, carbohydrates_100g: 4, fat_100g: 0.2 },

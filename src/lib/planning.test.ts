@@ -70,7 +70,7 @@ test('planning : écart à l’objectif du jour', () => {
 
 test('régime : familles devinées depuis le texte libre', () => {
   assert.deepEqual(famillesInterdites('pas de porc, allergie aux noix').sort(), ['noix', 'porc']);
-  assert.deepEqual(famillesInterdites('Je mange halal'), ['porc']);
+  assert.deepEqual(famillesInterdites('Je mange halal'), ['porc', 'alcool']);
   assert.ok(famillesInterdites('végétarien').includes('viande'));
   assert.ok(famillesInterdites('végétarien').includes('poisson'));
   assert.ok(!famillesInterdites('pescétarien').includes('poisson'));

@@ -18,7 +18,7 @@ import { sportPourCoach } from '@/lib/coach-sport';
 import { avancement, listeCourses, menusPourCoach, prochainPrevu } from '@/lib/courses';
 import { objectifMacros } from '@/lib/nutrition';
 import { choisirImage } from '@/lib/photo';
-import { LIBELLES_MOMENT, planningEnCours } from '@/lib/planning';
+import { alertesRepas, famillesInterdites, LIBELLES_MOMENT, planningEnCours } from '@/lib/planning';
 import { aujourdhui, cleSeance, semaineEnCours, useStore } from '@/lib/store';
 import { bilanSemaine, decalerJour, vitesseHebdo } from '@/lib/suivi';
 import { genererProgramme } from '@/lib/training';
@@ -133,6 +133,7 @@ export default function CoachScreen() {
   const reste = Math.round((obj?.kcal ?? 2000) - duJour.reduce((s, r) => s + r.kcal, 0));
 
   const idsJournal = new Set(repas.map((r) => r.id));
+  const familles = famillesInterdites(regimeComplet(profil?.regime, coach?.souvenirs));
 
   const sport = () => {
     if (!profil) return undefined;
@@ -390,6 +391,7 @@ export default function CoachScreen() {
                     <PlatDuCoach
                       key={i}
                       plat={p}
+                      alertes={alertesRepas({ nom: p.nom, ingredients: [] }, familles)}
                       ajoute={ajoute}
                       onAjouter={() => {
                         Keyboard.dismiss();

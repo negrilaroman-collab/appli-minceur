@@ -106,7 +106,7 @@ export function reponseHorsLigne(question: string, c: ContexteCoach, heure: numb
     const moment = momentDe(heure);
     const idees = ideesPour(reste, moment, c.regime);
     if (idees.length) {
-      lignes.push('Quelques idées qui rentrent dans ton budget :');
+      lignes.push(idees.every((i) => i.kcal <= reste) ? 'Quelques idées qui rentrent dans ton budget :' : 'Les idées les plus proches (elles dépassent ce qu’il te reste, prends une plus petite part) :');
       for (const i of idees) lignes.push(`- ${i.nom} : environ ${i.kcal} kcal, ${i.proteinesG} g de protéines`);
     }
   }

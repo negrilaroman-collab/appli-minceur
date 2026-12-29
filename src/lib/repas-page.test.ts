@@ -114,7 +114,7 @@ test('allergies : contient, traces, absent, à vérifier', () => {
   assert.deepEqual(verifierAllergies(fiche({ ingredients_text_fr: 'Soja, oignons hachés', ingredients_analysis_tags: ['en:vegetarian'], allergens_tags: ['en:soybeans'] }), 'végétarien')?.contient, []);
   assert.deepEqual(verifierAllergies(fiche({ ingredients_text_fr: 'Eau, vinaigre de vin' }), 'sans alcool')?.absent, ['alcool']);
   // Régime non reconnu : aucune liste, l'appli le dit.
-  assert.deepEqual(verifierAllergies(pate, 'kiwi'), { contient: [], traces: [], absent: [], inconnu: [] });
+  assert.deepEqual(verifierAllergies(pate, 'flexitarien'), { contient: [], traces: [], absent: [], inconnu: [] });
 });
 
 test('produits scannés et restaurants : sans doublon, gardés dans la sauvegarde', () => {

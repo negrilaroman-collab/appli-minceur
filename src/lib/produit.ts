@@ -132,7 +132,8 @@ export function lireProduit(code: string, json: unknown): Produit | null {
     .map((t) => t.replace(/^[a-z]{2}:/, '').toUpperCase());
   const etiquettes = (v: unknown) => (Array.isArray(v) ? v : []).filter((t): t is string => typeof t === 'string').map((t) => t.replace(/^[a-z]{2}:/, ''));
   const analyse = etiquettes(p.ingredients_analysis_tags);
-  const ingredients = [p.ingredients_text_fr, p.ingredients_text].find((x) => typeof x === 'string' && x.trim()) as string | undefined;
+  // Une liste dans une autre langue ne peut pas être vérifiée : on la dit inconnue plutôt que « rien trouvé ».
+  const ingredients = [p.ingredients_text_fr, !p.lang || p.lang === 'fr' ? p.ingredients_text : ''].find((x) => typeof x === 'string' && x.trim()) as string | undefined;
   const lv = (p.nutrient_levels ?? {}) as Record<string, unknown>;
   const labels = Array.isArray(p.labels_tags) ? (p.labels_tags as unknown[]) : [];
   const unite = typeof p.product_quantity_unit === 'string' ? p.product_quantity_unit.toLowerCase() : '';
@@ -201,7 +202,8 @@ export function evaluer(p: Produit): Evaluation {
   if (p.niveaux.graissesSaturees === 'eleve') moins.push('Beaucoup de graisses saturées');
   if (p.niveaux.sel === 'eleve') moins.push('Très salé');
   else if (p.niveaux.sel === 'bas' && p.niveaux.sucres !== 'eleve') plus.push('Peu salé');
-  if (p.additifs.length === 0) plus.push('Sans additif');
+  const additifsConnus = p.additifs.length > 0 || !!p.ingredients;
+  if (additifsConnus && p.additifs.length === 0) plus.push('Sans additif');
   if (additifsRisque.length > 0) moins.push(`${additifsRisque.length} additif${additifsRisque.length > 1 ? 's' : ''} à risque`);
   if (p.nova === 4) moins.push('Ultra-transformé');
   else if (p.nova === 1) plus.push('Pas ou peu transformé');
@@ -209,7 +211,7 @@ export function evaluer(p: Produit): Evaluation {
 
   if (!p.nutriScore) return { note: 'inconnu', score: null, plus, moins, additifsRisque };
 
-  const pointsAdditifs = Math.max(0, 30 - 10 * additifsRisque.length - 2 * autres);
+  const pointsAdditifs = !additifsConnus ? 15 : Math.max(0, 30 - 10 * additifsRisque.length - 2 * autres);
   const pointsNova = p.nova === 4 ? 0 : p.nova === 3 ? 5 : p.nova ? 10 : 5;
   let score = POINTS_NUTRI[p.nutriScore] + pointsAdditifs + pointsNova;
   if (p.bio) score += 5;

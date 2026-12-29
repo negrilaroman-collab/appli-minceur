@@ -185,7 +185,9 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
     }
   };
 
-  const jour = planning?.jours.find((j) => j.date === jourChoisi) ?? planning?.jours[0];
+  // Revérifié à chaque affichage : une allergie ajoutée après la préparation doit se voir sur les menus déjà faits.
+  const jourBrut = planning?.jours.find((j) => j.date === jourChoisi) ?? planning?.jours[0];
+  const jour = jourBrut && verifierPlanning([jourBrut], regime)[0];
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onFermer}>
@@ -222,7 +224,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
             {(aJour || recettes.length > 0) && <Segments options={VUES} valeur={vue} onChange={onVue} />}
 
             {vue === 'recettes' && (aJour || recettes.length > 0) ? (
-              <RecettesPreferees recettes={recettes} idsJournal={idsJournal} onManger={(r) => manger(aujourdhui(), r)} onAnnuler={supprimerRepas} onRetirer={preferer} onCuisiner={setCuisine} />
+              <RecettesPreferees recettes={verifierPlanning([{ date: '', repas: recettes }], regime)[0].repas} idsJournal={idsJournal} onManger={(r) => manger(aujourdhui(), r)} onAnnuler={supprimerRepas} onRetirer={preferer} onCuisiner={setCuisine} />
             ) : !aJour || !planning || !jour ? (
               <Preparation
                 obj={obj}
@@ -623,6 +625,7 @@ function RecettesPreferees(props: {
                 <Texte type="petit">
                   {fmt(r.kcal)} kcal · {r.proteinesG} g protéines · {ouverte === r.nom ? 'Fermer ▲' : 'Recette ▼'}
                 </Texte>
+                {r.alertes?.length ? <Texte couleur={C.orange}>⚠️ Contient peut-être : {r.alertes.join(', ')}.</Texte> : null}
               </Pressable>
               <Coeur nom={r.nom} actif onPress={() => props.onRetirer(r)} />
             </View>

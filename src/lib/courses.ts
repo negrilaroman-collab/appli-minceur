@@ -19,7 +19,9 @@ const cleArticle = (rayon: string, nom: string) => `${rayon}|${nom}`.toLowerCase
 
 /** Ingrédients des recettes arrivées après la préparation : la liste d'origine ne les connaît pas. */
 function ingredientsChanges(p: Pick<Planning, 'jours'>): string[] {
-  return p.jours.flatMap((j) => j.repas.filter((r) => r.remplace).flatMap((r) => r.ingredients));
+  const nombre = new Map<string, number>();
+  for (const i of p.jours.flatMap((j) => j.repas.filter((r) => r.remplace).flatMap((r) => r.ingredients))) nombre.set(i, (nombre.get(i) ?? 0) + 1);
+  return [...nombre].map(([i, n]) => (n > 1 ? `${i} (×${n})` : i));
 }
 
 /** La liste complète, rayon par rayon, avec l'état de chaque case. */
@@ -113,7 +115,8 @@ export function prochainPrevu(p: Planning | null, date: string, heure: number, i
 
 /** Durée d'un minuteur à proposer pour une étape (« 10 à 12 min » → 10 minutes), en secondes. */
 export function dureeEtape(etape: string): number | undefined {
-  const heures = etape.match(/(\d+)\s*h(?:eures?)?\s*(\d{1,2})?(?![\p{L}\d])/iu);
+  if (/(?<!\d)1\/2\s*h/i.test(etape)) return 1800;
+  const heures = etape.match(/(?<![\d/.,])(\d+)\s*h(?:eures?)?\s*(\d{1,2})?(?![\p{L}\d])/iu);
   if (heures) return Number(heures[1]) * 3600 + Number(heures[2] ?? 0) * 60;
   const m = etape.match(/(\d+)(?:\s*(?:à|-|–|ou)\s*\d+)?\s*(min(?:ute)?s?|s(?:ec(?:onde)?s?)?)(?![\p{L}\d])/iu);
   if (!m) return undefined;

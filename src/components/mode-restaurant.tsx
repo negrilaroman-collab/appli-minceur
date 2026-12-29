@@ -354,6 +354,7 @@ function CartePlat({
           </Texte>
         )}
       </View>
+      {plat.alertes?.length ? <Texte couleur={C.orange}>⚠️ Contient peut-être : {plat.alertes.join(', ')}. Demande au serveur.</Texte> : null}
       {plat.pourquoi ? <Texte type="petit" couleur={C.text}>{plat.pourquoi}</Texte> : null}
       {plat.astuce ? <Texte type="petit">💡 {plat.astuce}</Texte> : null}
 
