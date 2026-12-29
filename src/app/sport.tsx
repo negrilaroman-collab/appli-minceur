@@ -28,7 +28,7 @@ const LIEUX: { valeur: Lieu; texte: string }[] = [
 ];
 
 export default function SportScreen() {
-  const { profil, enregistrerProfil, seancesFaites, semaineSport, choisirSemaine, basculerSeance, journalSport, noterSeance, remplacements, remplacerExercice, sansEchauffement, definirEchauffement, genes = SANS_GENE, basculerGene, reposSport = 'normal', definirRepos } = useStore();
+  const { jour, profil, enregistrerProfil, seancesFaites, semaineSport, choisirSemaine, basculerSeance, journalSport, noterSeance, remplacements, remplacerExercice, sansEchauffement, definirEchauffement, genes = SANS_GENE, basculerGene, reposSport = 'normal', definirRepos } = useStore();
   const [onglet, setOnglet] = useState<'programme' | 'bonus' | 'progres'>('programme');
   const [choisie, setChoisie] = useState<number | null>(null); // semaine affichée
   const [seanceVue, setSeanceVue] = useState<number | null>(null); // séance affichée dans la semaine
@@ -61,7 +61,6 @@ export default function SportScreen() {
     );
   }
 
-  const jour = aujourdhui();
   const actuelle = semaineEnCours({ profil, seancesFaites, semaineSport }, programme);
   const seanceFaite = (n: number, i: number) => seancesFaites.includes(cleSeance(profil.debutProgramme, n, i));
   const semaineFinie = (n: number) => programme[n - 1].seances.every((_, i) => seanceFaite(n, i));

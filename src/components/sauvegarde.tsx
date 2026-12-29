@@ -37,12 +37,11 @@ const CLE_REPORT = 'appli-minceur/sauvegarde-reportee';
 
 /** Rappel sur l'accueil quand la dernière sauvegarde a plus de 14 jours. « Plus tard » le cache 3 jours. */
 export function BandeauSauvegarde() {
-  const { repas, derniereSauvegarde } = useStore();
+  const { jour, repas, derniereSauvegarde } = useStore();
   const exporterDonnees = useExport();
   const [reporte, setReporte] = useState<string | null>(null); // null = pas encore lu
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState('');
-  const jour = aujourdhui();
 
   useEffect(() => {
     AsyncStorage.getItem(CLE_REPORT).then((v) => setReporte(v ?? ''), () => setReporte(''));
@@ -85,7 +84,7 @@ export function BandeauSauvegarde() {
 
 export function CarteSauvegarde() {
   const store = useStore();
-  const { profil, repas, pesees, derniereSauvegarde, restaurer } = store;
+  const { jour, profil, repas, pesees, derniereSauvegarde, restaurer } = store;
   const exporterDonnees = useExport();
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState<Message>(null);
@@ -94,7 +93,7 @@ export function CarteSauvegarde() {
   const actuelles = extraireDonnees(store);
   const resumeActuel = resumer(actuelles);
   const rienASauver = !profil && !repas.length && !pesees.length;
-  const enRetard = !rienASauver && (!derniereSauvegarde || derniereSauvegarde < decalerJour(aujourdhui(), -7));
+  const enRetard = !rienASauver && (!derniereSauvegarde || derniereSauvegarde < decalerJour(jour, -7));
 
   const exporter = async () => {
     setOccupe(true);

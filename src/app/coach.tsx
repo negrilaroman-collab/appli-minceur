@@ -35,7 +35,7 @@ type Limite = { jusqua: number; parJour: boolean };
 const platsDe = (m: Message) => (m.role === 'coach' && !m.erreur ? m.plats ?? platsDuTexte(m.texte) : []);
 
 export default function CoachScreen() {
-  const { profil, repas, pesees, ajouterRepas, supprimerRepas, seancesFaites, semaineSport, journalSport, historiqueCharges, charges, remplacements, genes, coach, modifierCoach } = useStore();
+  const { jour, profil, repas, pesees, ajouterRepas, supprimerRepas, seancesFaites, semaineSport, journalSport, historiqueCharges, charges, remplacements, genes, coach, modifierCoach } = useStore();
   const [planning, modifierPlanning] = usePlanning();
   const [messages, setMessages] = useState<Message[]>([]);
   const [charge, setCharge] = useState(false);
@@ -129,7 +129,7 @@ export default function CoachScreen() {
   }, [messages, charge, attente]);
 
   const obj = profil ? objectifMacros(profil) : null;
-  const duJour = repas.filter((r) => r.date === aujourdhui());
+  const duJour = repas.filter((r) => r.date === jour);
   const reste = Math.round((obj?.kcal ?? 2000) - duJour.reduce((s, r) => s + r.kcal, 0));
 
   const idsJournal = new Set(repas.map((r) => r.id));
@@ -266,8 +266,8 @@ export default function CoachScreen() {
   const messageOuvert = aAjouter && messages.find((m) => m.id === aAjouter.message);
   const platOuvert = messageOuvert ? platsDe(messageOuvert)[aAjouter.numero] : null;
   const dernier = messages[messages.length - 1];
-  const prevu = prochainPrevu(planning, aujourdhui(), new Date().getHours(), idsJournal);
-  const courses = planningEnCours(planning, aujourdhui()) ? avancement(listeCourses(planning!)) : null;
+  const prevu = prochainPrevu(planning, jour, new Date().getHours(), idsJournal);
+  const courses = planningEnCours(planning, jour) ? avancement(listeCourses(planning!)) : null;
   const aAcheter = courses ? courses.total - courses.faits : 0;
   const ouvrirMenus = (vue: VuePlanning) => {
     setVueMenus(vue);

@@ -67,10 +67,11 @@ type Props = {
 };
 
 export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modifier }: Props) {
-  const { profil, enregistrerProfil, repas, ajouterRepas, supprimerRepas, coach, modifierCoach } = useStore();
+  const { jour: auj, profil, enregistrerProfil, repas, ajouterRepas, supprimerRepas, coach, modifierCoach } = useStore();
   const [attente, setAttente] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [jourChoisi, setJourChoisi] = useState(aujourdhui());
+  const [choisi, setJourChoisi] = useState<string | null>(null);
+  const jourChoisi = choisi ?? auj;
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [change, setChange] = useState<string | null>(null);
   const [refaire, setRefaire] = useState(false);
@@ -90,7 +91,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
   const preferer = (r: RepasPlanifie) => modifierCoach((c) => ({ recettes: basculerRecette(c.recettes ?? [], r) }));
 
   const obj = profil ? objectifMacros(profil) : null;
-  const aJour = planningEnCours(planning, aujourdhui()) && !refaire;
+  const aJour = planningEnCours(planning, auj) && !refaire;
 
   const contexte = (dates: string[]): ContextePlanning => ({
     prenom: profil?.prenom,
@@ -268,7 +269,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
                             }}
                             style={{ alignItems: 'center', width: 54, paddingVertical: 8, borderRadius: 14, backgroundColor: actif ? C.accent : C.backgroundSelected }}>
                             <Texte type="petit" couleur={actif ? C.accentText : C.textSecondary}>
-                              {j.date === aujourdhui() ? 'Auj.' : nomJourCourt(j.date)}
+                              {j.date === auj ? 'Auj.' : nomJourCourt(j.date)}
                             </Texte>
                             <Texte type="gras" couleur={actif ? C.accentText : C.text}>
                               {Number(j.date.slice(8))}

@@ -1,12 +1,15 @@
 // État de l'appli (profil, repas, pesées), sauvegardé sur le téléphone.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
+import { DonneesIllisibles } from '@/components/donnees-illisibles';
 import type { BlocAccueil } from './accueil';
 import { fusionnerCode, type CodeDefi } from './defi';
 import { DONNEES_VIDES, type BilanEnregistre, type ChargeExo, type Donnees, type Pesee, type ProfilComplet, type Repas } from './donnees';
 import type { CoachPerso } from './coach-perso';
 import type { CircuitPerso } from './circuits';
+import { chargerDonnees } from './lecture-donnees';
 import { ajouterPointCharge, type SeanceNotee } from './journal-sport';
 import { CLE_DONNEES, dateLocale } from './jour';
 import type { Zone } from './progres';
@@ -21,6 +24,11 @@ export type { BilanEnregistre, ChargeExo, Donnees, Pesee, ProfilComplet, Repas }
 
 interface Store extends Donnees {
   pret: boolean;
+  /**
+   * Date du téléphone (YYYY-MM-DD), mise à jour au retour dans l'appli et à minuit. À utiliser dans l'affichage :
+   * `aujourdhui()` appelé pendant le rendu est gardé en mémoire par le React Compiler, donc figé au premier jour.
+   */
+  jour: string;
   enregistrerProfil: (p: ProfilComplet) => void;
   /** Masque la liste « Pour bien démarrer ». */
   finirDemarrage: () => void;
@@ -97,14 +105,34 @@ export const aujourdhui = (): string => dateLocale();
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [donnees, setDonnees] = useState<Donnees>(DONNEES_VIDES);
   const [pret, setPret] = useState(false);
+  const [probleme, setProbleme] = useState<'illisible' | 'abime' | null>(null);
+  const [essai, setEssai] = useState(0);
+  const [jour, setJour] = useState(dateLocale);
 
   useEffect(() => {
-    AsyncStorage.getItem(CLE_DONNEES)
-      .then((brut) => {
-        if (brut) setDonnees({ ...DONNEES_VIDES, ...JSON.parse(brut) });
-      })
-      .catch(() => {})
-      .finally(() => setPret(true));
+    let annule = false;
+    chargerDonnees(AsyncStorage, CLE_DONNEES).then((r) => {
+      if (annule) return;
+      if (r.etat === 'ok') {
+        setDonnees(r.donnees);
+        setProbleme(null);
+        setPret(true);
+      } else setProbleme(r.etat); // `pret` reste faux : rien n'est réenregistré par-dessus
+    });
+    return () => {
+      annule = true;
+    };
+  }, [essai]);
+
+  // Le jour change pendant que l'appli dort en arrière-plan, ou sous les yeux de la personne à minuit.
+  useEffect(() => {
+    const verifier = () => setJour(dateLocale());
+    const abo = AppState.addEventListener('change', (e) => e === 'active' && verifier());
+    const minuteur = setInterval(verifier, 30_000);
+    return () => {
+      abo.remove();
+      clearInterval(minuteur);
+    };
   }, []);
 
   useEffect(() => {
@@ -115,6 +143,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({
       ...donnees,
       pret,
+      jour,
       enregistrerProfil: (profil) => setDonnees((d) => ({ ...d, profil, demarrage: d.profil ? d.demarrage : true })),
       finirDemarrage: () => setDonnees((d) => ({ ...d, demarrage: undefined })),
       ajouterRepas: (r) => {
@@ -227,8 +256,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       modifierCoach: (f) => setDonnees((d) => ({ ...d, coach: { ...d.coach, ...f(d.coach ?? {}) } })),
       definirRappel: (cle, r) => setDonnees((d) => ({ ...d, rappels: { ...(d.rappels ?? rappelsParDefaut(d.profil?.joursSport)), [cle]: r } })),
     }),
-    [donnees, pret],
+    [donnees, pret, jour],
   );
+
+  if (probleme) {
+    return (
+      <DonneesIllisibles
+        abime={probleme === 'abime'}
+        onReessayer={() => setEssai((n) => n + 1)}
+        onRepartir={() => {
+          setProbleme(null);
+          setPret(true);
+        }}
+      />
+    );
+  }
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

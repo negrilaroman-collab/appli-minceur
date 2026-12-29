@@ -19,7 +19,7 @@ import { copierRepas, estFavori, repasRecents, type RepasFavori } from '@/lib/re
 import { libelleMoment, MOMENTS, momentParDefaut, repasHabituels } from '@/lib/moments';
 import { objectifMacros } from '@/lib/nutrition';
 import { lirePartage, type PartageRecu } from '@/lib/partage-recu';
-import { aujourdhui, useStore, type Repas } from '@/lib/store';
+import { useStore, type Repas } from '@/lib/store';
 import { decalerJour, kcalParJour } from '@/lib/suivi';
 import { toucher } from '@/lib/toucher';
 
@@ -33,7 +33,7 @@ const MODES = [
 type Mode = (typeof MODES)[number]['valeur'];
 
 export default function RepasScreen() {
-  const { profil, repas, favoris = [], basculerFavori, ajouterRepas, supprimerRepas, remettreRepas, modifierRepas } = useStore();
+  const { jour: auj, profil, repas, favoris = [], basculerFavori, ajouterRepas, supprimerRepas, remettreRepas, modifierRepas } = useStore();
   const [enEdition, setEnEdition] = useState<Repas | null>(null);
   const [resto, setResto] = useState(false);
   const [momentChoisi, setMoment] = useState<Repas['moment'] | null>(null);
@@ -44,7 +44,6 @@ export default function RepasScreen() {
   const [aRefaire, setARefaire] = useState<RepasFavori | null>(null);
   const [annulable, setAnnulable] = useState<ActionAnnulable | null>(null);
 
-  const auj = aujourdhui();
   const [choisi, setChoisi] = useState<string | null>(null);
   // Raccourcis de l'accueil (« Repas », « Scanner ») : ouvrent directement le bon mode.
   const { mode: modeDemande, t, partage: partageDemande } = useLocalSearchParams<{ mode?: Mode; t?: string; partage?: string }>();
