@@ -11,10 +11,12 @@ import { ModeRestaurant } from '@/components/mode-restaurant';
 import { ModifierRepas } from '@/components/modifier-repas';
 import { PortionRepas } from '@/components/portion-repas';
 import { SaisieManuelle } from '@/components/saisie-manuelle';
+import { RecettesMaison } from '@/components/recettes-maison';
 import { ScannerProduit } from '@/components/scanner-produit';
 import { C, Carte, Choix, Ecran, Segments, Texte } from '@/components/ui';
 import type { Ingredient } from '@/lib/aliments';
 import { finSemaineAffichee } from '@/lib/budget-repas';
+import { disponible } from '@/lib/essai';
 import { copierRepas, estFavori, repasRecents, type RepasFavori } from '@/lib/repas-rapides';
 import { libelleMoment, MOMENTS, momentParDefaut, repasHabituels } from '@/lib/moments';
 import { objectifMacros } from '@/lib/nutrition';
@@ -252,7 +254,10 @@ export default function RepasScreen() {
           }}
         />
       ) : mode === 'aliments' ? (
-        <Assiette assiette={assiette} onChange={setAssiette} dejaNotes={[...favoris, ...repasRecents(repas, favoris, Infinity)]} onRefaire={setARefaire} onValider={ajouter} />
+        <>
+          {disponible('recettes-maison') && <RecettesMaison detail={`${libelleMoment(moment)}, ${libelleJour}`} onValider={ajouter} onSupprimee={setAnnulable} />}
+          <Assiette assiette={assiette} onChange={setAssiette} dejaNotes={[...favoris, ...repasRecents(repas, favoris, Infinity)]} onRefaire={setARefaire} onValider={ajouter} />
+        </>
       ) : mode === 'manuel' ? (
         <SaisieManuelle key={String(etiquette)} etiquette={etiquette} onValider={ajouter} />
       ) : null}
