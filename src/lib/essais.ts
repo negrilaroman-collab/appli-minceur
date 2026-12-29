@@ -6,7 +6,7 @@ export const VALIDATIONS_MINIMUM = 10;
  * Pas encore validées : seulement dans l'appli d'essai (voir `disponible`).
  * Une modification reprise après un 👎 reçoit un nouvel `id` (« -2 »), pour repartir sans avis.
  */
-export const EN_ATTENTE: string[] = [];
+export const EN_ATTENTE: string[] = ['recettes-maison'];
 
 export interface Essai {
   id: string;
@@ -25,7 +25,19 @@ export interface Theme {
   sorti?: boolean;
   essais: Essai[];
 }
-export const THEMES: Theme[] = [];
+export const THEMES: Theme[] = [
+  {
+    cle: 'repas',
+    nom: 'Repas',
+    essais: [
+      {
+        id: 'recettes-maison',
+        titre: 'Mes recettes maison',
+        comment: 'Repas, Aliments, « Créer une recette » : mets les ingrédients et le nombre de parts, puis touche la recette pour noter ta part.',
+      },
+    ],
+  },
+];
 
 export const ESSAIS: Essai[] = THEMES.flatMap((t) => t.essais);
 

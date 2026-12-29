@@ -16,6 +16,7 @@ import type { Zone } from './progres';
 import type { Gene } from './genes';
 import { rappelsParDefaut, type CleRappel, type Rappel } from './rappels';
 import { garderProduit, type ProduitGarde } from './produit';
+import { enregistrerRecette, type Recette } from './recettes';
 import { basculerFavori, garderResto, type RepasFavori } from './repas-rapides';
 import { semaineRythme, type ReglageRepos, type Semaine } from './training';
 import { ajouterMesure, type TourTaille } from './seance-guidee';
@@ -70,6 +71,9 @@ interface Store extends Donnees {
   basculerFavori: (r: RepasFavori) => void;
   noterProduit: (g: ProduitGarde) => void;
   noterResto: (lieu: string) => void;
+  /** Ajoute une recette maison, ou remplace celle qui a le même `id`. */
+  enregistrerRecette: (r: Omit<Recette, 'id'> & { id?: string }) => void;
+  supprimerRecette: (id: string) => void;
   definirRappel: (cle: CleRappel, r: Rappel) => void;
   /** Change ce que le coach garde (ton, souvenirs, réponses et recettes gardées). */
   modifierCoach: (f: (c: CoachPerso) => Partial<CoachPerso>) => void;
@@ -261,6 +265,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       basculerFavori: (r) => setDonnees((d) => ({ ...d, favoris: basculerFavori(d.favoris ?? [], r) })),
       noterProduit: (g) => setDonnees((d) => ({ ...d, produitsScannes: garderProduit(d.produitsScannes ?? [], g) })),
       noterResto: (lieu) => setDonnees((d) => ({ ...d, restos: garderResto(d.restos ?? [], lieu) })),
+      enregistrerRecette: (r) => {
+        const recette = { ...r, id: r.id ?? nouvelId() };
+        setDonnees((d) => ({ ...d, recettesMaison: enregistrerRecette(d.recettesMaison ?? [], recette) }));
+      },
+      supprimerRecette: (id) => setDonnees((d) => ({ ...d, recettesMaison: (d.recettesMaison ?? []).filter((r) => r.id !== id) })),
       modifierCoach: (f) => setDonnees((d) => ({ ...d, coach: { ...d.coach, ...f(d.coach ?? {}) } })),
       definirRappel: (cle, r) => setDonnees((d) => ({ ...d, rappels: { ...(d.rappels ?? rappelsParDefaut(d.profil?.joursSport)), [cle]: r } })),
     }),

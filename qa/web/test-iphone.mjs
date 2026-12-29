@@ -936,6 +936,88 @@ const tests = {
     await vu('Revenir à aujourd’hui').click();
     return { ctx, erreurs };
   },
+  async 'Repas : recettes maison (créer, noter une part, au poids, modifier, supprimer)'() {
+    const { ctx, page, erreurs, photo, dialogue } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const donnees = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
+    await page.goto(`${URL_APPLI}repas`);
+    await vu('Dîner', { exact: true }).click();
+    await vu('Aliments', { exact: true }).click();
+    await vu('Compose ton assiette').waitFor();
+    // Pas encore validée : absente de la version de tout le monde.
+    if (process.env.APPLI_ESSAI !== '1') {
+      assert.equal(await page.getByText('Mes recettes maison').count(), 0);
+      return { ctx, erreurs };
+    }
+    // Un produit déjà scanné sert d'ingrédient.
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      const produit = { code: '1', nom: 'Épices chili', marque: 'Test', image: null, kcal100g: 300, proteines100g: 10, glucides100g: 40, lipides100g: 10, sucres100g: null, sel100g: null, graissesSaturees100g: null, portionG: null, portionTexte: null, nutriScore: null, nova: null, additifs: [], niveaux: {}, bio: false, liquide: false, allergenes: [], traces: [], ingredients: '', vegetarien: null };
+      d.produitsScannes = [{ produit, grammes: 20 }];
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await vu('Dîner', { exact: true }).click();
+    await vu('Aliments', { exact: true }).click();
+    await page.waitForTimeout(400);
+    await photo('recettes-01-vide');
+    await vu('+ Créer une recette').click();
+    await vu('Enregistrer la recette').click();
+    await vu('Donne un nom à ta recette.').waitFor();
+    await page.getByLabel('Nom du plat').fill('Chili maison');
+    const chercher = page.getByLabel('Chercher un aliment').last();
+    for (const [mot, nom] of [['boeuf hache 5', 'Bœuf haché 5 % cru'], ['haricots rouges', 'Haricots rouges cuits'], ['tomates conc', 'Tomates concassées en boîte'], ['epices', 'Épices chili (Test)']]) {
+      await chercher.fill(mot);
+      await page.getByLabel(`Ajouter ${nom}`).click();
+    }
+    await page.getByLabel('Grammes de Bœuf haché 5 % cru').fill('500');
+    await page.getByLabel('Grammes de Haricots rouges cuits').fill('400');
+    // 625 + 460 + 100 + 60 = 1 245 kcal, en 4 parts.
+    await vu('1 part = 311 kcal').waitFor();
+    await page.waitForTimeout(400);
+    await photo('recettes-02-creer');
+    assert.ok(await vu('Enregistrer la recette').boundingBox().then((b) => b.y + b.height < 740), 'Enregistrer doit être visible sans défiler');
+    // Fermer sans enregistrer prévient, et ne perd rien si on continue.
+    await page.getByLabel('Fermer la fenêtre').click();
+    await dialogue.getByRole('button', { name: 'Continuer la recette' }).click();
+    await vu('Enregistrer la recette').click();
+    await vu('311 kcal la part · 4 parts').waitFor();
+    // Une part et demie au dîner.
+    await page.getByRole('button', { name: 'Manger Chili maison' }).click();
+    await vu('1,5', { exact: true }).click();
+    await page.waitForTimeout(400);
+    await photo('recettes-03-part');
+    await vu('Ajouter 467 kcal').click();
+    await vu(/^✓ Ajouté : Chili maison \(×1,5\)/).waitFor();
+    // Plat cuit pesé : 1 000 g, donc 200 g = 249 kcal.
+    await page.getByRole('button', { name: 'Modifier la recette Chili maison' }).click();
+    await page.getByLabel('Poids du plat cuit').fill('1000');
+    await vu('Enregistrer la recette').click();
+    await page.reload();
+    await vu('Dîner', { exact: true }).click();
+    await vu('Aliments', { exact: true }).click();
+    await page.getByRole('button', { name: 'Manger Chili maison' }).click();
+    await vu('Au poids', { exact: true }).click();
+    assert.equal(await page.getByLabel('Poids dans ton assiette').inputValue(), '250');
+    await page.getByLabel('Poids dans ton assiette').fill('200');
+    await vu('Ajouter 249 kcal').click();
+    await vu(/^✓ Ajouté : Chili maison 200 g/).waitFor();
+    await page.waitForTimeout(400);
+    await photo('recettes-04-liste');
+    const d = await donnees();
+    assert.deepEqual(d.repas.slice(1).map((r) => [r.nom, r.moment, r.kcal]), [['Chili maison (×1,5)', 'diner', 467], ['Chili maison 200 g', 'diner', 249]]);
+    assert.deepEqual(d.recettesMaison.map((r) => [r.nom, r.parts, r.poidsCuitG, r.ingredients.length]), [['Chili maison', 4, 1000, 4]]);
+    // Supprimer, puis annuler ; les repas notés restent.
+    await page.getByRole('button', { name: 'Modifier la recette Chili maison' }).click();
+    await vu('Supprimer cette recette').click();
+    await page.getByRole('button', { name: 'Manger Chili maison' }).waitFor({ state: 'detached' });
+    await vu('Annuler', { exact: true }).click();
+    await page.getByRole('button', { name: 'Manger Chili maison' }).waitFor();
+    assert.equal((await donnees()).repas.length, 3);
+    const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(large <= 0, `Recettes déborde de ${large} px`);
+    return { ctx, erreurs };
+  },
   async 'Photo d’un repas : part mangée, grammes, aliment oublié ; restaurant retenu'() {
     const { ctx, page, erreurs, photo } = await iphone();
     const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
