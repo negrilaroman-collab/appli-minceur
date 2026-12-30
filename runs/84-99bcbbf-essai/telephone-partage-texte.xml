@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="0" time="1.392" timestamp="2026-12-30T04:13:17">
+    <testcase id="partage-texte" name="partage-texte" classname="partage-texte" file="parcours/telephone/partage-texte.yaml" time="1.382" timestamp="2026-12-30T04:13:17" status="SUCCESS"/>
+  </testsuite>
+</testsuites>
