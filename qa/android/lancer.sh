@@ -7,6 +7,18 @@ APK="$1"
 
 adb install -r "$APK"
 
+# Contrôle mémoire GWP-ASan d'Android 14 (actif sur ~1 démarrage sur 128) : coupé, car il ferme l'appli au démarrage
+# sur l'émulateur. Le code système x86_64 garde dans rbp l'adresse de ses compteurs, puis la prend pour une adresse de
+# pile. Sur la pile normale un garde-fou l'arrête ; sur la pile à part où Hermes exécute le JavaScript, non.
+# Ce n'est pas facebook/hermes#2225 : sa correction est déjà dans notre Hermes. Les téléphones sont en arm64, où ce
+# registre (x29) reste réservé à la pile : pas concernés d'après le code, pas mesuré sur un vrai téléphone.
+# Même effet que android:gwpAsanMode="never", sans toucher à l'APK. Pour mesurer : qa/android/demarrages.sh.
+adb root >/dev/null 2>&1; adb wait-for-device
+adb shell setprop persist.device_config.memory_safety_native.gwp_asan_recoverable_apps false
+echo "GWP-ASan (applis) : $(adb shell getprop persist.device_config.memory_safety_native.gwp_asan_recoverable_apps)" | tee "$SORTIE/gwp-asan.txt"
+# Retour au compte normal : en root, adb ne peut plus prêter une photo à l'appli (parcours partage-photo).
+adb unroot >/dev/null 2>&1; adb wait-for-device
+
 # Fichier de sauvegarde d'exemple dans « Téléchargements » pour le test de restauration.
 node qa/sauvegarde-exemple.ts /tmp/appli-minceur-sauvegarde-test.json
 adb push /tmp/appli-minceur-sauvegarde-test.json /sdcard/Download/appli-minceur-sauvegarde-test.json
