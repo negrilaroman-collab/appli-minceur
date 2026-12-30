@@ -1,0 +1,1 @@
+com.appliminceur.app force : 100 démarrages, 77 fermetures, 100 avec GWP-ASan actif, 78 plantages natifs, 75 dans la remontée de pile
