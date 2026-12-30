@@ -1,0 +1,81 @@
+--------- beginning of crash
+12-30 01:33:43.377 10588 10588 F libc    : Fatal signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0x7286ac6c3000 in tid 10588 (ppliminceur.app), pid 10588 (ppliminceur.app)
+12-30 01:33:43.846 10643 10643 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-30 01:33:43.846 10643 10643 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys'
+12-30 01:33:43.846 10643 10643 F DEBUG   : Revision: '0'
+12-30 01:33:43.846 10643 10643 F DEBUG   : ABI: 'x86_64'
+12-30 01:33:43.846 10643 10643 F DEBUG   : Timestamp: 2026-12-30 01:33:43.422762978+0000
+12-30 01:33:43.846 10643 10643 F DEBUG   : Process uptime: 2s
+12-30 01:33:43.846 10643 10643 F DEBUG   : Cmdline: com.appliminceur.app
+12-30 01:33:43.846 10643 10643 F DEBUG   : pid: 10588, tid: 10588, name: ppliminceur.app  >>> com.appliminceur.app <<<
+12-30 01:33:43.847 10643 10643 F DEBUG   : uid: 10192
+12-30 01:33:43.847 10643 10643 F DEBUG   : signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0x00007286ac6c3000
+12-30 01:33:43.847 10643 10643 F DEBUG   :     rax 0000000000000001  rbx 0000000000000080  rcx 00007286ac6c2ff8  rdx 0000000000000000
+12-30 01:33:43.847 10643 10643 F DEBUG   :     r8  0000000000000400  r9  000072868e501140  r10 0000000000002000  r11 0000000000000246
+12-30 01:33:43.847 10643 10643 F DEBUG   :     r12 00007286ac6c2ff8  r13 000072868e5011a0  r14 00007281b59f8fd0  r15 00007ffe6e1f3028
+12-30 01:33:43.847 10643 10643 F DEBUG   :     rdi 0000000000000000  rsi 00007281b59f8f80
+12-30 01:33:43.847 10643 10643 F DEBUG   :     rbp 00007281b59f8fc0  rsp 00007281b59f8f80  rip 000072868e4f2d45
+12-30 01:33:43.847 10643 10643 F DEBUG   : 14 total frames
+12-30 01:33:43.847 10643 10643 F DEBUG   : backtrace:
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #00 pc 00000000000cfd45  /apex/com.android.runtime/lib64/bionic/libc.so (android_unsafe_frame_pointer_chase+117) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #01 pc 0000000000051a77  /apex/com.android.runtime/lib64/bionic/libc.so (gwp_asan::AllocationMetadata::CallSiteInfo::RecordBacktrace(unsigned long (*)(unsigned long*, unsigned long))+87) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #02 pc 000000000005230c  /apex/com.android.runtime/lib64/bionic/libc.so (gwp_asan::GuardedPoolAllocator::deallocate(void*)+380) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #03 pc 00000000001342ae  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #04 pc 0000000000135025  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #05 pc 0000000000134ea1  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #06 pc 0000000000137d75  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #07 pc 000000000015d9b1  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #08 pc 00000000001492c2  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #09 pc 0000000000161b52  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #10 pc 00000000001490aa  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #11 pc 000000000029413d  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #12 pc 00000000001bf753  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:33:43.847 10643 10643 F DEBUG   :       #13 pc 00000000000ce227  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (hoost_make_fcontext+55) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.142  1636  1636 F libc    : Fatal signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0x7286ac6c3000 in tid 1636 (ppliminceur.app), pid 1636 (ppliminceur.app)
+12-30 01:48:04.314  1777  1777 F DEBUG   : *** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***
+12-30 01:48:04.314  1777  1777 F DEBUG   : Build fingerprint: 'google/sdk_gphone64_x86_64/emu64xa:14/UE1A.230829.050/12077443:userdebug/dev-keys'
+12-30 01:48:04.314  1777  1777 F DEBUG   : Revision: '0'
+12-30 01:48:04.314  1777  1777 F DEBUG   : ABI: 'x86_64'
+12-30 01:48:04.314  1777  1777 F DEBUG   : Timestamp: 2026-12-30 01:48:04.169603567+0000
+12-30 01:48:04.314  1777  1777 F DEBUG   : Process uptime: 2s
+12-30 01:48:04.314  1777  1777 F DEBUG   : Cmdline: com.appliminceur.app
+12-30 01:48:04.314  1777  1777 F DEBUG   : pid: 1636, tid: 1636, name: ppliminceur.app  >>> com.appliminceur.app <<<
+12-30 01:48:04.314  1777  1777 F DEBUG   : uid: 10192
+12-30 01:48:04.314  1777  1777 F DEBUG   : signal 11 (SIGSEGV), code 2 (SEGV_ACCERR), fault addr 0x00007286ac6c3000
+12-30 01:48:04.314  1777  1777 F DEBUG   :     rax 0000000000000001  rbx 0000000000000080  rcx 00007286ac6c2ff8  rdx 0000000000000000
+12-30 01:48:04.314  1777  1777 F DEBUG   :     r8  0000000000000400  r9  000072868e501140  r10 0000000000002000  r11 0000000000000246
+12-30 01:48:04.314  1777  1777 F DEBUG   :     r12 00007286ac6c2ff8  r13 000072868e5011a0  r14 00007281b8ffdfa0  r15 00007ffe6e1f3028
+12-30 01:48:04.314  1777  1777 F DEBUG   :     rdi 0000000000000000  rsi 00007281b8ffdf50
+12-30 01:48:04.314  1777  1777 F DEBUG   :     rbp 00007281b8ffdf90  rsp 00007281b8ffdf50  rip 000072868e4f2d45
+12-30 01:48:04.314  1777  1777 F DEBUG   : 30 total frames
+12-30 01:48:04.315  1777  1777 F DEBUG   : backtrace:
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #00 pc 00000000000cfd45  /apex/com.android.runtime/lib64/bionic/libc.so (android_unsafe_frame_pointer_chase+117) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #01 pc 0000000000051a77  /apex/com.android.runtime/lib64/bionic/libc.so (gwp_asan::AllocationMetadata::CallSiteInfo::RecordBacktrace(unsigned long (*)(unsigned long*, unsigned long))+87) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #02 pc 000000000005230c  /apex/com.android.runtime/lib64/bionic/libc.so (gwp_asan::GuardedPoolAllocator::deallocate(void*)+380) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #03 pc 0000000000045384  /apex/com.android.runtime/lib64/bionic/libc.so ((anonymous namespace)::gwp_asan_realloc(void*, unsigned long)+132) (BuildId: fa337969c798946280caa45e2d71a2e7)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #04 pc 00000000000d71fd  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #05 pc 00000000000d1fe1  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #06 pc 00000000001345d1  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #07 pc 0000000000134d7b  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #08 pc 000000000013df4c  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #09 pc 000000000013de67  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #10 pc 000000000011a4b7  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #11 pc 0000000000119ca5  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #12 pc 000000000011bf54  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #13 pc 000000000011b293  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #14 pc 000000000011a0c2  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #15 pc 0000000000123ba2  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #16 pc 00000000001227ce  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #17 pc 0000000000123906  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #18 pc 000000000012263c  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #19 pc 0000000000123906  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #20 pc 000000000012aa14  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #21 pc 0000000000114d91  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #22 pc 0000000000114ce6  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #23 pc 0000000000113d7c  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #24 pc 0000000000113e38  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #25 pc 000000000016198b  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #26 pc 00000000001490aa  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #27 pc 000000000029413d  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #28 pc 00000000001bf753  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)
+12-30 01:48:04.315  1777  1777 F DEBUG   :       #29 pc 00000000000ce227  /data/app/~~XxCiCfOaLi_iKbY58ICugQ==/com.appliminceur.app-aWxWfgQ3_zyFqqOeEt4gTg==/base.apk!libhermesvm.so (offset 0x13b0000) (hoost_make_fcontext+55) (BuildId: dfce53c7b4868a1e94920e7b2e494edb8ff6dc4a)

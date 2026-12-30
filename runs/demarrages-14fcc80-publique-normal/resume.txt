@@ -1,0 +1,1 @@
+com.appliminceur.app normal : 400 démarrages, 2 fermetures, 2 avec GWP-ASan actif, 2 plantages natifs, 2 dans la remontée de pile
