@@ -1060,6 +1060,10 @@ const tests = {
     await vu('C’est prévu').click();
     await vu(/^Gros repas demain soir : 900 kcal en plus ce jour-là/).waitFor();
     assert.equal(await total(), base);
+    // Un deuxième gros repas : les jours déjà allégés ne le sont pas deux fois.
+    await vu(/^Gros repas demain soir/).click();
+    await vu(/^Tes autres jours ne sont pas allégés davantage : ce serait trop bas/).waitFor();
+    await page.getByRole('button', { name: 'Fermer la fenêtre' }).click();
     // L'accueil le rappelle ; enregistrer le Profil ne l'efface pas et montre l'objectif habituel.
     await onglet("Aujourd'hui");
     await vu(/^Gros repas demain soir/).waitFor();

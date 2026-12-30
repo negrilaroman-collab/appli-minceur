@@ -168,7 +168,7 @@ function Apercu({ apres, choix, jour }: { apres: ProfilComplet; choix: GrosRepas
           ? `${choix.parJourKcal} kcal de moins pendant ${choix.joursLegers.length} jour${choix.joursLegers.length > 1 ? 's' : ''}, à partir ${choix.joursLegers[0] === decalerJour(jour, 1) ? 'de demain' : `du ${jourCourt(choix.joursLegers[0])}`}. `
           : ''}
         {reste > 0
-          ? `${choix.joursLegers.length ? `Les ${reste} kcal qui restent ne sont pas rattrapées` : 'On n’allège pas tes autres jours'} : ton objectif est déjà assez bas, et un repas ne change pas ton parcours.`
+          ? `${choix.joursLegers.length ? `Les ${reste} kcal qui restent ne sont pas rattrapées` : 'Tes autres jours ne sont pas allégés davantage'} : ce serait trop bas, et un repas ne change pas ton parcours.`
           : 'Ta moyenne ne bouge pas.'}{' '}
         Garde tes repas habituels, même le jour J.
       </Texte>
