@@ -7,6 +7,7 @@ import { BandeauAnnuler, type ActionAnnulable } from '@/components/bandeau-annul
 import { CarteBoissons } from '@/components/boissons';
 import { BudgetRepas } from '@/components/budget-repas';
 import { EstimationRepas } from '@/components/estimation-repas';
+import { LigneGrosRepas } from '@/components/gros-repas';
 import { ModeRestaurant } from '@/components/mode-restaurant';
 import { ModifierRepas } from '@/components/modifier-repas';
 import { PortionRepas } from '@/components/portion-repas';
@@ -176,7 +177,7 @@ export default function RepasScreen() {
           </View>
         )}
       </View>
-      <BudgetRepas duJour={duJour} objectif={objectif} moment={moment} estAujourdhui={estAujourdhui} habituels={repasHabituels(profil)} />
+      <BudgetRepas profil={profil} jour={jour} duJour={duJour} objectif={objectif} moment={moment} estAujourdhui={estAujourdhui} habituels={repasHabituels(profil)} />
       <Choix valeur={moment} onChange={setMoment} options={MOMENTS} />
       {moment === 'boisson' && <CarteBoissons jour={jour} onAjoute={annoncerAjout} />}
       <Segments
@@ -287,6 +288,7 @@ export default function RepasScreen() {
           <Texte type="gras" couleur={C.orange}>›</Texte>
         </Pressable>
       )}
+      {estAujourdhui && disponible('gros-repas') && <LigneGrosRepas />}
       <ModeRestaurant visible={resto} onFermer={() => setResto(false)} />
 
       {MOMENTS.map((m) => {

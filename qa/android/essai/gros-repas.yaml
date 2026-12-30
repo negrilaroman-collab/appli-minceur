@@ -1,0 +1,71 @@
+appId: com.appliminceur.app
+name: gros-repas
+---
+# « Gros repas prévu ? » : annoncer une fête pour demain, le retrouver sur l'accueil après un redémarrage, puis annuler.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Aujourd.hui"
+    timeout: 30000
+- waitForAnimationToEnd
+- tapOn:
+    point: "30%,96%"
+# Un appui trop tôt après le démarrage peut se perdre : on recommence si l'accueil est encore là.
+- runFlow:
+    when:
+      visible: "Aujourd.hui"
+    commands:
+      - tapOn:
+          point: "30%,96%"
+- scrollUntilVisible:
+    element: "Gros repas prévu .*Prépare ta semaine"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- tapOn: "Gros repas prévu .*Prépare ta semaine"
+- extendedWaitUntil:
+    visible: "Quel jour .*"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: 22-gros-repas-fenetre
+- tapOn: "Demain"
+- tapOn: "Fête"
+- assertVisible: "\\+900 kcal.*"
+- takeScreenshot: 22-gros-repas-fete
+- scrollUntilVisible:
+    element: "(?i)C.est prévu"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "(?i)C.est prévu"
+- extendedWaitUntil:
+    visible: "Gros repas demain soir : 900 kcal en plus ce jour-là.*"
+    timeout: 10000
+- takeScreenshot: 22-gros-repas-enregistre
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Aujourd.hui"
+    timeout: 30000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Gros repas demain soir.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
+- takeScreenshot: 22-gros-repas-accueil
+- tapOn: "Gros repas demain soir.*"
+- extendedWaitUntil:
+    visible: "Annuler : demain soir"
+    timeout: 10000
+- waitForAnimationToEnd
+- tapOn: "Annuler : demain soir"
+- extendedWaitUntil:
+    visible: "(?i)Oui, annuler"
+    timeout: 10000
+- takeScreenshot: 22-gros-repas-annuler
+- tapOn: "(?i)Oui, annuler"
+- waitForAnimationToEnd
+- tapOn: "Fermer la fenêtre"
+- waitForAnimationToEnd
+- assertNotVisible: "Gros repas demain soir.*"
+- takeScreenshot: 22-gros-repas-annule

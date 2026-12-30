@@ -3,16 +3,18 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Bouton, C, Carte, Texte } from '@/components/ui';
-import { ajusterObjectif, enPause, objectifKcal } from '@/lib/nutrition';
+import { ajusterObjectif, enPause, objectifKcal, sansGrosRepas } from '@/lib/nutrition';
 import { useStore } from '@/lib/store';
 import { datesSeances } from '@/lib/journal-sport';
 import { joursNotes, signe, statsSemaine } from '@/lib/progres';
 import { bilanSemaine, decalerJour, ecartJours } from '@/lib/suivi';
 
 export function BilanSemaine({ jour }: { jour: string }) {
-  const { profil, pesees, repas, bilans, seancesFaites, journalSport, enregistrerBilan } = useStore();
+  const { profil: complet, pesees, repas, bilans, seancesFaites, journalSport, enregistrerBilan } = useStore();
   const [ouvert, setOuvert] = useState(false);
-  if (!profil) return null;
+  if (!complet) return null;
+  // Le bilan règle l'objectif habituel, pas celui d'un jour de gros repas.
+  const profil = sansGrosRepas(complet);
 
   // Pendant une pause, pas de bilan : l'objectif est de tenir, pas de perdre.
   if (enPause(profil, jour)) {

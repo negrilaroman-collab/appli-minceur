@@ -16,6 +16,7 @@ import { platsDuTexte, suggestionsDuMoment } from '@/lib/coach-plats';
 import { demanderCoach, ErreurAnalyse, quandCaRemarche, type MessageCoach, type ModeCoach, type ReponseCoach } from '@/lib/ia';
 import { sportPourCoach } from '@/lib/coach-sport';
 import { avancement, listeCourses, menusPourCoach, prochainPrevu } from '@/lib/courses';
+import { phraseGrosRepas } from '@/lib/gros-repas';
 import { objectifMacros } from '@/lib/nutrition';
 import { choisirImage } from '@/lib/photo';
 import { alertesRepas, famillesInterdites, LIBELLES_MOMENT, planningEnCours } from '@/lib/planning';
@@ -177,6 +178,7 @@ export default function CoachScreen() {
       souvenirs: coach?.souvenirs,
       menus: menusPourCoach(planning, auj, idsJournal),
       sport: sport(),
+      grosRepas: (profil && phraseGrosRepas(profil, auj)) ?? undefined,
       heure: `${new Date().getHours()} h ${String(new Date().getMinutes()).padStart(2, '0')}`,
     };
   };

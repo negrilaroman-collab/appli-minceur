@@ -60,6 +60,7 @@ jouer() {
 if [ "${APPLI_ESSAI:-}" = 1 ]; then
   jouer essai/recettes-maison
   jouer essai/reps-sans-materiel
+  jouer essai/gros-repas
 fi
 adb push assets/images/icon.png /sdcard/Pictures/plat-test.png >/dev/null
 adb shell content call --uri content://media --method scan_volume --arg external_primary >/dev/null 2>&1 || true

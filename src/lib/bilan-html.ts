@@ -1,5 +1,5 @@
 // Page du bilan PDF (30 jours), à montrer à un médecin, un coach ou à garder. Sans React, pour pouvoir la tester.
-import { depenseTotale, objectifMacros } from './nutrition.ts';
+import { depenseTotale, objectifMacros, sansGrosRepas } from './nutrition.ts';
 import type { Donnees } from './donnees.ts';
 import { datesSeances, lundiDe } from './journal-sport.ts';
 import { ZONES, joursNotes, objectifDuJour, signe, statsSemaine, virgule } from './progres.ts';
@@ -37,7 +37,7 @@ export function bilanHtml(d: Donnees, jour: string): string | null {
   const pesees = d.pesees.filter((p) => dedans(p.date));
   const jours = joursNotes(d.repas);
   const seances = datesSeances(d.journalSport ?? [], d.seancesFaites, jour);
-  const objectif = objectifMacros(profil, jour);
+  const objectif = objectifMacros(sansGrosRepas(profil), jour);
 
   const lundis: string[] = [];
   for (let l = lundiDe(debut); l <= jour; l = decalerJour(l, 7)) lundis.push(l);

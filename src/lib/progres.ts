@@ -1,7 +1,7 @@
 // Écran « Mon suivi » : chemin parcouru, semaines comparées, habitudes, mensurations, trophées.
 // Pas de React ici pour pouvoir tester avec `npm test`.
 import type { BilanEnregistre, Pesee, Repas } from './donnees.ts';
-import { depenseTotale, enPause, moyenne7Jours, objectifKcal, type Profil } from './nutrition.ts';
+import { avecGrosRepas, depenseTotale, enPause, moyenne7Jours, objectifKcal, type Profil } from './nutrition.ts';
 import type { TourTaille } from './seance-guidee.ts';
 import { decalerJour, ecartJours } from './suivi.ts';
 
@@ -56,14 +56,14 @@ export function joursNotes(repas: Repas[]): Map<string, JourNote> {
 
 /** Objectif actuel, ou maintien si la date tombe pendant la pause : mettre en pause ne change pas les jours passés. */
 export function objectifSelonPause(profil: Profil, date: string): number {
-  return enPause(profil, date) && profil.poidsCibleKg < profil.poidsKg ? Math.round(depenseTotale(profil) / 10) * 10 : objectifKcal({ ...profil, pause: undefined });
+  return enPause(profil, date) && profil.poidsCibleKg < profil.poidsKg ? Math.round(depenseTotale(profil) / 10) * 10 : objectifKcal({ ...profil, pause: undefined }, date);
 }
 
 /** Objectif kcal qui valait ce jour-là, d'après les bilans enregistrés et la pause en cours. */
 export function objectifDuJour(profil: Profil, bilans: BilanEnregistre[], date: string): number {
   if (enPause(profil, date)) return objectifSelonPause(profil, date);
   const suivant = bilans.filter((b) => b.date > date).sort((a, b) => a.date.localeCompare(b.date))[0];
-  return suivant ? suivant.kcalAvant : objectifSelonPause(profil, date);
+  return suivant ? avecGrosRepas(profil, suivant.kcalAvant, date) : objectifSelonPause(profil, date);
 }
 
 export type EtatJour = 'vide' | 'bien' | 'dessus' | 'peu';

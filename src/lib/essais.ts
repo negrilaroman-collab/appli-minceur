@@ -6,7 +6,7 @@ export const VALIDATIONS_MINIMUM = 10;
  * Pas encore validées : seulement dans l'appli d'essai (voir `disponible`).
  * Une modification reprise après un 👎 reçoit un nouvel `id` (« -2 »), pour repartir sans avis.
  */
-export const EN_ATTENTE: string[] = ['recettes-maison', 'reps-sans-materiel'];
+export const EN_ATTENTE: string[] = ['recettes-maison', 'reps-sans-materiel', 'gros-repas'];
 
 export interface Essai {
   id: string;
@@ -34,6 +34,11 @@ export const THEMES: Theme[] = [
         id: 'recettes-maison',
         titre: 'Mes recettes maison',
         comment: 'Repas, Aliments, « Créer une recette » : mets les ingrédients et le nombre de parts, puis touche la recette pour noter ta part.',
+      },
+      {
+        id: 'gros-repas',
+        titre: 'Gros repas prévu',
+        comment: 'Repas, « Gros repas prévu ? » : choisis le jour et la taille. Ce jour-là tu as plus de kcal, et les jours autour sont un peu allégés. L’accueil te le rappelle.',
       },
     ],
   },

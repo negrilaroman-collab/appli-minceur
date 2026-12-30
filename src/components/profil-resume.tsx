@@ -2,7 +2,7 @@
 import { Alert, View } from 'react-native';
 
 import { Bouton, C, Carte, Texte } from '@/components/ui';
-import { depenseTotale, enPause, objectifKcal } from '@/lib/nutrition';
+import { depenseTotale, enPause, objectifKcal, sansGrosRepas } from '@/lib/nutrition';
 import { poidsMinimum } from '@/lib/profil';
 import { cheminParcouru, signe, virgule } from '@/lib/progres';
 import { dateFr } from '@/lib/sauvegarde';
@@ -54,7 +54,7 @@ export function CartePause({ modifie }: { modifie: boolean }) {
   if (!profil || profil.poidsCibleKg >= profil.poidsKg) return null;
   const active = enPause(profil, jour);
   const maintien = Math.round(depenseTotale(profil) / 10) * 10;
-  const normal = objectifKcal({ ...profil, pause: undefined });
+  const normal = objectifKcal({ ...sansGrosRepas(profil), pause: undefined });
 
   const changer = (pause: { debut: string; fin: string } | undefined) => {
     enregistrerProfil({ ...profil, pause });

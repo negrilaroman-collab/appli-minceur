@@ -11,7 +11,7 @@ import type { ModifierPlanning } from '@/hooks/use-planning';
 import { basculerRecette, estPreferee, regimeComplet, type PreferencesMenus } from '@/lib/coach-perso';
 import { echanger, estMange, persoRestants } from '@/lib/courses';
 import { ErreurAnalyse, lireCleApi } from '@/lib/ia-commun';
-import { objectifMacros } from '@/lib/nutrition';
+import { objectifMacros, sansGrosRepas } from '@/lib/nutrition';
 import {
   cleMange,
   ecartJour,
@@ -90,7 +90,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
   const idsJournal = new Set(repas.map((r) => r.id));
   const preferer = (r: RepasPlanifie) => modifierCoach((c) => ({ recettes: basculerRecette(c.recettes ?? [], r) }));
 
-  const obj = profil ? objectifMacros(profil, auj) : null;
+  const obj = profil ? objectifMacros(sansGrosRepas(profil), auj) : null;
   const aJour = planningEnCours(planning, auj) && !refaire;
 
   const contexte = (dates: string[]): ContextePlanning => ({

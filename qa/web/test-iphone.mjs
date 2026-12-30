@@ -1033,6 +1033,76 @@ const tests = {
     await vu('Revenir à aujourd’hui').click();
     return { ctx, erreurs };
   },
+  async 'Repas : gros repas prévu (annoncer, accueil, jour J, profil, annuler)'() {
+    const { ctx, page, erreurs, photo, dialogue, onglet } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const profil = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).profil);
+    const midi = new Date();
+    midi.setHours(12, 0, 0, 0);
+    await page.clock.install({ time: midi });
+    await page.goto(`${URL_APPLI}repas`);
+    await vu('Au restaurant ? Le coach t’aide à choisir').waitFor();
+    // Pas encore validée : absente de la version de tout le monde.
+    if (process.env.APPLI_ESSAI !== '1') {
+      assert.equal(await page.getByText(/Gros repas/).count(), 0);
+      return { ctx, erreurs };
+    }
+    const total = async () => Number((await vu(/^\d+ \/ \d+ kcal/i).textContent()).match(/\/ (\d+)/)[1]);
+    const base = await total();
+    await vu('Gros repas prévu ? Prépare ta semaine').click();
+    await vu('TON OBJECTIF, JOUR PAR JOUR').waitFor();
+    await page.clock.runFor(600);
+    await photo('gros-repas-01-fenetre');
+    await vu('Demain', { exact: true }).click();
+    await vu('Fête', { exact: true }).click();
+    await vu(/^150 kcal de moins pendant 6 jours.*Ta moyenne ne bouge pas/).waitFor();
+    await photo('gros-repas-02-fete');
+    await vu('C’est prévu').click();
+    await vu(/^Gros repas demain soir : 900 kcal en plus ce jour-là/).waitFor();
+    assert.equal(await total(), base);
+    // L'accueil le rappelle ; enregistrer le Profil ne l'efface pas et montre l'objectif habituel.
+    await onglet("Aujourd'hui");
+    await vu(/^Gros repas demain soir/).waitFor();
+    await page.clock.runFor(2000);
+    await page.waitForTimeout(500);
+    await photo('gros-repas-03-accueil');
+    await onglet('Profil');
+    await vu(new RegExp(`^Objectif : ${base} kcal`)).waitFor();
+    await page.getByPlaceholder('Roman').filter({ visible: true }).fill('Sam');
+    await vu('Enregistrer', { exact: true }).click();
+    await vu('Salut Sam 👋').waitFor();
+    assert.equal((await profil()).grosRepas.length, 1);
+    // Le jour J, puis un jour allégé.
+    const aller = async (n) => {
+      const d = new Date(midi);
+      d.setDate(d.getDate() + n);
+      await page.clock.setSystemTime(d);
+      await page.goto(`${URL_APPLI}repas`);
+      await vu('Dîner', { exact: true }).click();
+    };
+    await aller(1);
+    await vu(/^Gros repas ce soir : 900 kcal en plus aujourd’hui/).waitFor();
+    assert.equal(await total(), base + 900);
+    await photo('gros-repas-04-jour-j');
+    const dinerPrevu = Number((await vu(/Au dîner, vise environ/).textContent()).match(/(\d+) kcal/)[1]);
+    await vu('Déjeuner', { exact: true }).click();
+    const midiPrevu = Number((await vu(/Au déjeuner, vise environ/).textContent()).match(/(\d+) kcal/)[1]);
+    assert.ok(dinerPrevu > 1300 && midiPrevu < base * 0.6, `${dinerPrevu} / ${midiPrevu}`);
+    await aller(2);
+    await vu(/^Gros repas hier soir : 150 kcal de moins aujourd’hui/).waitFor();
+    assert.equal(await total(), base - 150);
+    await photo('gros-repas-05-lendemain');
+    // Arrêter : l'objectif habituel revient, hier garde le sien.
+    await vu(/^Gros repas hier soir/).click();
+    await page.getByRole('button', { name: 'Arrêter : hier soir' }).click();
+    await dialogue.getByText('Arrêter', { exact: true }).click();
+    await page.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+    await vu('Gros repas prévu ? Prépare ta semaine').waitFor();
+    assert.equal(await total(), base);
+    await page.getByLabel('Jour précédent').click();
+    assert.equal(await total(), base + 900);
+    return { ctx, erreurs };
+  },
   async 'Repas : recettes maison (créer, noter une part, au poids, modifier, supprimer)'() {
     const { ctx, page, erreurs, photo, dialogue } = await iphone();
     const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();

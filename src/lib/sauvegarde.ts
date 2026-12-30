@@ -9,6 +9,7 @@ import { CATALOGUE } from './catalogue.ts';
 import type { PointCharge, SeanceNotee } from './journal-sport.ts';
 import { lireMensurations } from './progres.ts';
 import { lireGenes } from './genes.ts';
+import { lireGrosRepas } from './gros-repas.ts';
 import { lireReps } from './reps.ts';
 import { lireProduitsGardes } from './produit.ts';
 import { lireRappels } from './rappels.ts';
@@ -145,6 +146,12 @@ export function lireSauvegarde(texte: string): Lecture {
     (b): b is Donnees['bilans'][number] => estObjet(b) && estDate(b.date) && estNombre(b.kcalAvant) && estNombre(b.kcalApres),
   );
   const profil = estObjet(d.profil) && estNombre(d.profil.poidsKg) && estNombre(d.profil.tailleCm) ? (d.profil as unknown as Donnees['profil']) : null;
+
+  if (profil) {
+    const grosRepas = lireGrosRepas(profil.grosRepas);
+    if (grosRepas.length) profil.grosRepas = grosRepas;
+    else delete profil.grosRepas;
+  }
 
   const donnees: Donnees = {
     ...DONNEES_VIDES,

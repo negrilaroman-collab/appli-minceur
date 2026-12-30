@@ -19,6 +19,7 @@ import {
   metabolismeDeBase,
   objectifMacros,
   perteHebdoAttendue,
+  sansGrosRepas,
   type NiveauActivite,
   type Rythme,
   type Sexe,
@@ -84,6 +85,7 @@ export default function ProfilScreen() {
     prenom: prenom.trim() || undefined,
     regime: regime.trim() || undefined,
     pause: profil?.pause,
+    grosRepas: profil?.grosRepas,
     repasHabituels: mesRepas.length ? repasHabituels({ repasHabituels: mesRepas }) : undefined,
   };
   const valide = mesuresValides(brouillon);
@@ -108,11 +110,11 @@ export default function ProfilScreen() {
     router.navigate('/');
   };
 
-  const macros = valide ? objectifMacros(brouillon, jour) : null;
-  const kcalEnregistre = profil ? objectifMacros(profil, jour).kcal : null;
-  const modifie = !!profil && (Object.keys(brouillon) as (keyof ProfilComplet)[]).some((k) => k !== 'pause' && String(brouillon[k] ?? '') !== String(profil[k] ?? ''));
+  const macros = valide ? objectifMacros(sansGrosRepas(brouillon), jour) : null;
+  const kcalEnregistre = profil ? objectifMacros(sansGrosRepas(profil), jour).kcal : null;
+  const modifie = !!profil && (Object.keys(brouillon) as (keyof ProfilComplet)[]).some((k) => k !== 'pause' && k !== 'grosRepas' && String(brouillon[k] ?? '') !== String(profil[k] ?? ''));
   // La pause met la perte à zéro : la vitesse affichée est celle d'après.
-  const perte = valide ? perteHebdoAttendue({ ...brouillon, pause: undefined }, objectifMacros({ ...brouillon, pause: undefined }).kcal) : 0;
+  const perte = valide ? perteHebdoAttendue({ ...brouillon, pause: undefined }, objectifMacros({ ...sansGrosRepas(brouillon), pause: undefined }).kcal) : 0;
 
   return (
     <Ecran titre="Mon profil">

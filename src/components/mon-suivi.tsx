@@ -11,7 +11,7 @@ import { Bouton, C, Carte, Champ, Choix, Segments, Texte } from '@/components/ui
 import { bilanHtml } from '@/lib/bilan-html';
 import { partagerPdf, PDF_POSSIBLE } from '@/lib/bilan-pdf';
 import { datesSeances, lundiDe } from '@/lib/journal-sport';
-import { objectifMacros } from '@/lib/nutrition';
+import { objectifMacros, sansGrosRepas } from '@/lib/nutrition';
 import { dateCourte, lireDate } from '@/lib/photos-progression';
 import {
   ZONES,
@@ -218,7 +218,7 @@ function Semaines({ profil, jour }: { profil: ProfilComplet; jour: string }) {
   const avant = stats(decalerJour(s.lundi, -7));
   const premier = [...jours.keys(), ...pesees.map((p) => p.date), ...seances].sort()[0] ?? jour;
   const plusAncienne = s.lundi <= lundiDe(premier);
-  const cible = objectif(s.lundi);
+  const cible = objectifDuJour(sansGrosRepas(profil), bilans, s.lundi);
   const max = Math.max(cible * 1.2, ...s.parJour.map((k) => k ?? 0));
   const difficile = jourDifficile(jours, jour);
   const macros = objectifMacros(profil);

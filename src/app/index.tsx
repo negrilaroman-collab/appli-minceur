@@ -10,6 +10,7 @@ import { objectifEauMl } from '@/lib/eau';
 import { CourbePoids } from '@/components/courbe-poids';
 import { CarteDefiAmis } from '@/components/defi-amis';
 import { CartePhotosProgression } from '@/components/photos-progression';
+import { LigneGrosRepas } from '@/components/gros-repas';
 import { FeteObjectifs, useFeteObjectifs } from '@/components/fete-objectifs';
 import { ObjectifsDuJour } from '@/components/objectifs-du-jour';
 import { PersonnaliserAccueil } from '@/components/personnaliser-accueil';
@@ -23,7 +24,7 @@ import { ModeRestaurant } from '@/components/mode-restaurant';
 import { Anneau, Bouton, C, Carte, Champ, Ecran, MiniBarre, Raccourci, Repli, Segments, Texte } from '@/components/ui';
 import { useRegularite } from '@/hooks/use-regularite';
 import type { BlocAccueil } from '@/lib/accueil';
-import { ESSAI } from '@/lib/essai';
+import { disponible, ESSAI } from '@/lib/essai';
 import { regimeComplet } from '@/lib/coach-perso';
 import { medaille } from '@/lib/defi';
 import { classement, place } from '@/lib/defi-groupe';
@@ -148,6 +149,8 @@ export default function AujourdhuiScreen() {
         </View>
         {restant < 0 && <Texte type="petit">Pas grave : c’est la moyenne de la semaine qui compte. Demain, on reprend normalement.</Texte>}
       </Carte>
+
+      {disponible('gros-repas') && <LigneGrosRepas rappel />}
 
       {/* 2. Raccourcis : ce qu'on fait le plus souvent, en un geste */}
       <View style={{ flexDirection: 'row', gap: 8 }}>
