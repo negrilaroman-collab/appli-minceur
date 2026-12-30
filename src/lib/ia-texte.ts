@@ -136,6 +136,8 @@ export interface ContexteCoach {
   souvenirs?: string[];
   /** Repas prévus aujourd'hui dans les menus de la semaine. */
   menus?: string[];
+  /** Gros repas prévu cette semaine, en une phrase (voir gros-repas.ts). */
+  grosRepas?: string;
 }
 
 const STYLES: Record<TonCoach, string> = {
@@ -152,6 +154,7 @@ function suivi(c: ContexteCoach): string {
   }
   if (c.semaine?.joursNotes) lignes.push(`7 jours précédents : ${c.semaine.moyenneKcal} kcal par jour en moyenne (${c.semaine.joursNotes} jour(s) noté(s)).`);
   if (c.kgParSemaine !== undefined) lignes.push(`Évolution du poids : ${c.kgParSemaine > 0 ? '+' : ''}${c.kgParSemaine.toFixed(1).replace('.', ',')} kg par semaine.`);
+  if (c.grosRepas) lignes.push(`Gros repas prévu, déjà compté dans l'objectif du jour : ${c.grosRepas} N'invite jamais à sauter un repas pour compenser.`);
   return lignes.map((l) => `\n- ${l}`).join('');
 }
 

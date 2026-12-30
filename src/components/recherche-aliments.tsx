@@ -11,6 +11,8 @@ export function RechercheAliments({
   dejaNotes = [],
   onRefaire,
   onAutre,
+  liste = ALIMENTS,
+  onResultats,
 }: {
   onChoisir: (a: Aliment) => void;
   /** Repas de l'historique, cherchés en même temps. */
@@ -18,11 +20,15 @@ export function RechercheAliments({
   onRefaire?: (r: RepasFavori) => void;
   /** Demande à l'IA un aliment qui n'est pas dans la liste. */
   onAutre?: (nom: string) => void;
+  /** Où chercher, si ce n'est pas seulement dans les aliments courants. */
+  liste?: Aliment[];
+  /** Les résultats viennent de changer : hauteur de la recherche dans la page, pour la garder au-dessus du clavier. */
+  onResultats?: (y: number) => void;
 }) {
   const [texte, setTexte] = useState('');
   const [rayon, setRayon] = useState<Rayon | null>(null);
   const tape = texte.trim().length > 0;
-  const aliments = tape ? chercher(ALIMENTS, texte) : rayon ? ALIMENTS.filter((a) => a.rayon === rayon) : [];
+  const aliments = tape ? chercher(liste, texte) : rayon ? liste.filter((a) => a.rayon === rayon) : [];
   const repas = tape && onRefaire ? chercher(dejaNotes, texte, 5) : [];
 
   const ligne = (cle: string, nom: string, detail: string, label: string, onPress: () => void) => (
@@ -45,7 +51,7 @@ export function RechercheAliments({
   );
 
   return (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 10 }} onLayout={(e) => tape && onResultats?.(e.nativeEvent.layout.y)}>
       <Champ value={texte} onChangeText={setTexte} placeholder="Chercher : poulet, riz, banane…" accessibilityLabel="Chercher un aliment" autoCorrect={false} />
       {!tape && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">

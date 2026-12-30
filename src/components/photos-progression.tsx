@@ -39,9 +39,11 @@ function useAlbum() {
   const [pret, setPret] = useState(false);
   useEffect(() => {
     stockageAlbum.getItem(CLE)
-      .then((brut) => setAlbum(lireAlbum(brut)))
-      .catch(() => {})
-      .finally(() => setPret(true));
+      .then((brut) => {
+        setAlbum(lireAlbum(brut));
+        setPret(true);
+      })
+      .catch(() => {}); // lecture ratée : la carte reste cachée, sinon la photo suivante effacerait l'album
   }, []);
   const changer = (f: (a: AlbumPhotos) => AlbumPhotos) =>
     setAlbum((a) => {
@@ -213,7 +215,7 @@ function Ajout({ uri, jour, changer, setVue, pesees, poidsSecours, album }: Prop
   const [angle, setAngle] = useState<Angle>(derniereAngle);
   const [dateTexte, setDateTexte] = useState(dateCourte(jour));
   const date = lireDate(dateTexte);
-  const poids = date ? (poidsALaDate(pesees, date) ?? poidsSecours) : null;
+  const poids = date ? (poidsALaDate(pesees, date) ?? (date === jour ? poidsSecours : null)) : null;
 
   const enregistrer = () => {
     if (!date || date > jour) {

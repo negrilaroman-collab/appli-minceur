@@ -4,6 +4,7 @@ import type { ChargeExo } from './donnees.ts';
 import { GENES, type Gene } from './genes.ts';
 import { records, type PointCharge, type SeanceNotee } from './journal-sport.ts';
 import { ecartJours } from './suivi.ts';
+import { recordsReps, texteReps, type HistoriqueReps } from './reps.ts';
 import type { Lieu, Niveau, Semaine } from './training.ts';
 
 export interface SportCoach {
@@ -32,6 +33,7 @@ export function sportPourCoach(o: {
   journal?: SeanceNotee[];
   historique?: Record<string, PointCharge[]>;
   charges?: Record<string, ChargeExo>;
+  reps?: HistoriqueReps;
   genes?: Gene[];
   jour: string;
 }): SportCoach {
@@ -51,6 +53,8 @@ export function sportPourCoach(o: {
   );
   const meilleurs = records(o.historique ?? {}, o.charges ?? {}).slice(0, 5);
   if (meilleurs.length) lignes.push(`Records : ${meilleurs.map((r) => `${r.nom} ${kg(r.record.kg)}${r.progresKg > 0 ? ` (+${kg(r.progresKg)} depuis le début)` : ''}`).join(' ; ')}.`);
+  const series = recordsReps(o.reps ?? {}).slice(0, 5);
+  if (series.length) lignes.push(`Meilleures séries sans matériel : ${series.map((r) => `${r.nom} ${texteReps(r.nom, r.record.n)}${r.progres > 0 ? ` (+${r.progres} depuis le début)` : ''}`).join(' ; ')}.`);
   if (o.genes?.length) lignes.push(`Zones qui font mal (n'y propose pas d'effort) : ${GENES.filter((g) => o.genes!.includes(g.valeur)).map((g) => g.texte.toLowerCase()).join(', ')}.`);
   return { lignes, prochaine, faites, prevues: semaine.seances.length };
 }

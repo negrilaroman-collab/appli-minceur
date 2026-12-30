@@ -8,6 +8,7 @@ const ETIQUETTES: Record<string, string[]> = {
   noix: ['nuts'],
   arachide: ['peanuts'],
   lait: ['milk'],
+  'protéines de lait': ['milk'],
   gluten: ['gluten'],
   oeuf: ['eggs'],
   poisson: ['fish'],
@@ -19,8 +20,7 @@ const ETIQUETTES: Record<string, string[]> = {
   lupin: ['lupin'],
   sulfites: ['sulphur-dioxide-and-sulphites'],
 };
-const EN_PLUS: [RegExp, string][] = [[/moutarde/, 'moutarde'], [/c[ée]leri/, 'céleri'], [/lupin/, 'lupin'], [/sulfite/, 'sulfites']];
-const NOMS: Record<string, string> = { oeuf: 'œuf', boeuf: 'bœuf', noix: 'fruits à coque' };
+const NOMS: Record<string, string> = { 'protéines de lait': 'lait', oeuf: 'œuf', boeuf: 'bœuf', noix: 'fruits à coque' };
 const nom = (f: string) => NOMS[f] ?? f;
 
 export interface AvisAllergies {
@@ -36,7 +36,7 @@ export interface AvisAllergies {
 export function verifierAllergies(p: Pick<Produit, 'nom' | 'allergenes' | 'traces' | 'ingredients' | 'vegetarien'>, regime?: string): AvisAllergies | null {
   const texte = (regime ?? '').toLowerCase().replace(/œ/g, 'oe');
   if (!texte.trim()) return null;
-  const familles = [...famillesInterdites(texte), ...EN_PLUS.filter(([motif]) => motif.test(texte)).map(([, f]) => f)];
+  const familles = famillesInterdites(texte);
   const avis: AvisAllergies = { contient: [], traces: [], absent: [], inconnu: [] };
   // « beurre de cacao » n'est pas du lait, « vinaigre de vin » ou « d'alcool » n'est pas de l'alcool.
   const morceaux = p.ingredients.toLowerCase().replace(/vinaigre (de vin|d['’]alcool)( rouge| blanc)?/g, 'vinaigre').replace(/beurre de (cacao|karité)/g, 'cacao').split(/[,;()[\]]/);
@@ -47,10 +47,11 @@ export function verifierAllergies(p: Pick<Produit, 'nom' | 'allergenes' | 'trace
     if (etiquettes?.some((e) => p.allergenes.includes(e))) resultat = 'contient';
     else if (etiquettes?.some((e) => p.traces.includes(e))) resultat = 'traces';
     else if (etiquettes) resultat = p.ingredients && !dansLeTexte ? 'absent' : 'inconnu'; // un mot suspect sans étiquette : à vérifier
-    else if (p.vegetarien === true && f !== 'alcool') resultat = 'absent';
+    else if (p.vegetarien === true && ['porc', 'viande', 'boeuf', 'agneau', 'poulet', 'volaille', 'dinde', 'canard', 'jambon'].includes(f)) resultat = 'absent';
     else if (dansLeTexte || (f === 'viande' && p.vegetarien === false && !p.allergenes.includes('fish'))) resultat = 'contient';
-    else resultat = p.ingredients ? 'absent' : 'inconnu';
-    avis[resultat].push(nom(f));
+    // Aliment surveillé seul (« saumon ») : la liste peut n'écrire que « poisson », on ne dit jamais « pas trouvé ».
+    else resultat = p.ingredients && ['porc', 'viande', 'boeuf', 'alcool'].includes(f) ? 'absent' : 'inconnu';
+    if (!avis[resultat].includes(nom(f))) avis[resultat].push(nom(f));
   }
   return avis;
 }

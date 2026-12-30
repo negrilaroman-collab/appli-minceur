@@ -8,6 +8,8 @@ export const FACTEUR_MIN = 0.65;
 export const FACTEUR_MAX = 1.5;
 
 const fr = (n: number) => String(n).replace('.', ',');
+/** « 1,5 » → 1.5, « 1 500 » → 1500. */
+const lire = (n: string) => Number(n.replace(/\s/g, '').replace(',', '.'));
 
 function arrondir(n: number, unite: string): number {
   if (/^(kg|l|litres?)$/i.test(unite)) return Math.max(0.05, Math.round(n * 20) / 20);
@@ -17,8 +19,8 @@ function arrondir(n: number, unite: string): number {
 
 /** « 120 g de poulet » × 1,25 → « 150 g de poulet ». Les textes sans quantité restent tels quels. */
 export function ajusterQuantite(texte: string, facteur: number): string {
-  return texte.replace(/^(\s*)(\d+(?:[.,]\d+)?)(?!\s*(?:[%/\d]|à\s*\d|-))(\s*)(\p{L}+)?/u, (_t, debut: string, n: string, espace: string, unite = '') =>
-    `${debut}${fr(arrondir(Number(n.replace(',', '.')) * facteur, unite))}${espace}${unite}`,
+  return texte.replace(/^(\s*)(\d{1,3}\s\d{3}(?=\s*(?:g|ml)(?!\p{L}))|\d+(?:[.,]\d+)?)(?![.,]?\d|\s*(?:[%/\d]|à\s*\d|-))(\s*)(\p{L}+)?/u, (_t, debut: string, n: string, espace: string, unite = '') =>
+    `${debut}${fr(arrondir(lire(n) * facteur, unite))}${espace}${unite}`,
   );
 }
 
@@ -29,7 +31,7 @@ export function ajusterRepas(r: RepasPlanifie, facteur: number): RepasPlanifie {
 
 /** « Poulet 1,2 kg » : agrandit la première quantité pesée d'un article de courses. */
 export function ajusterArticle(texte: string, facteur: number): string {
-  return texte.replace(/(\d+(?:[.,]\d+)?)(\s*)(kg|g|ml|cl|l)(?![\p{L}\d])/iu, (_t, n: string, espace: string, unite: string) => `${fr(arrondir(Number(n.replace(',', '.')) * facteur, unite))}${espace}${unite}`);
+  return texte.replace(/((?<![\p{L}\d.,])\d{1,3}\s\d{3}(?=\s*(?:g|ml)(?!\p{L}))|\d+(?:[.,]\d+)?)(\s*)(kg|g|ml|cl|l)(?![\p{L}\d])/iu, (_t, n: string, espace: string, unite: string) => `${fr(arrondir(lire(n) * facteur, unite))}${espace}${unite}`);
 }
 
 const borner = (f: number) => Math.min(FACTEUR_MAX, Math.max(FACTEUR_MIN, f));

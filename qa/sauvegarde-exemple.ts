@@ -3,6 +3,7 @@
 import { writeFileSync } from 'node:fs';
 
 import { DONNEES_VIDES, type Donnees } from '../src/lib/donnees.ts';
+import { INGREDIENTS_CUISINE } from '../src/lib/recettes.ts';
 import { creerSauvegarde } from '../src/lib/sauvegarde.ts';
 
 const jour = (n: number) => {
@@ -29,6 +30,13 @@ const donnees: Donnees = {
   ).flat(),
   pesees: [24, 20, 17, 13, 10, 6, 3, 0].map((n, i) => ({ date: jour(n), poidsKg: Math.round((90.2 - i * 0.37) * 10) / 10 })),
   seancesFaites: [`${jour(24)}:1:0`, `${jour(24)}:1:1`, `${jour(24)}:2:0`],
+  // Encore cachées dans la version publique : jouées par qa/android/essai/.
+  historiqueReps: {
+    'Pompes (genoux si besoin)': [[21, 6], [14, 8], [7, 11]].map(([j, n]) => ({ date: jour(j), n, ressenti: 'bien' as const })),
+  },
+  recettesMaison: [
+    { id: 'ex-recette', nom: 'Curry de lentilles', parts: 4, ingredients: INGREDIENTS_CUISINE.slice(0, 3).map((aliment) => ({ aliment, grammes: 200 })) },
+  ],
   eauMl: { [jour(0)]: 1250, [jour(1)]: 2000 },
 };
 

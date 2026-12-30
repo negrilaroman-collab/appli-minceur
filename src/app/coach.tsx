@@ -16,9 +16,10 @@ import { platsDuTexte, suggestionsDuMoment } from '@/lib/coach-plats';
 import { demanderCoach, ErreurAnalyse, quandCaRemarche, type MessageCoach, type ModeCoach, type ReponseCoach } from '@/lib/ia';
 import { sportPourCoach } from '@/lib/coach-sport';
 import { avancement, listeCourses, menusPourCoach, prochainPrevu } from '@/lib/courses';
+import { phraseGrosRepas } from '@/lib/gros-repas';
 import { objectifMacros } from '@/lib/nutrition';
 import { choisirImage } from '@/lib/photo';
-import { LIBELLES_MOMENT, planningEnCours } from '@/lib/planning';
+import { alertesRepas, famillesInterdites, LIBELLES_MOMENT, planningEnCours } from '@/lib/planning';
 import { aujourdhui, cleSeance, semaineEnCours, useStore } from '@/lib/store';
 import { bilanSemaine, decalerJour, vitesseHebdo } from '@/lib/suivi';
 import { genererProgramme } from '@/lib/training';
@@ -35,8 +36,9 @@ type Limite = { jusqua: number; parJour: boolean };
 const platsDe = (m: Message) => (m.role === 'coach' && !m.erreur ? m.plats ?? platsDuTexte(m.texte) : []);
 
 export default function CoachScreen() {
-  const { profil, repas, pesees, ajouterRepas, supprimerRepas, seancesFaites, semaineSport, journalSport, historiqueCharges, charges, remplacements, genes, coach, modifierCoach } = useStore();
+  const { jour, heure, profil, repas, pesees, ajouterRepas, supprimerRepas, seancesFaites, semaineSport, journalSport, historiqueCharges, charges, remplacements, genes, coach, modifierCoach } = useStore();
   const [planning, modifierPlanning] = usePlanning();
+  const { historiqueReps } = useStore();
   const [messages, setMessages] = useState<Message[]>([]);
   const [charge, setCharge] = useState(false);
   // Plat du coach en train d'être ajouté au journal.
@@ -128,11 +130,12 @@ export default function CoachScreen() {
     AsyncStorage.setItem(CLE, JSON.stringify(leger)).catch(() => {});
   }, [messages, charge, attente]);
 
-  const obj = profil ? objectifMacros(profil) : null;
-  const duJour = repas.filter((r) => r.date === aujourdhui());
+  const obj = profil ? objectifMacros(profil, jour) : null;
+  const duJour = repas.filter((r) => r.date === jour);
   const reste = Math.round((obj?.kcal ?? 2000) - duJour.reduce((s, r) => s + r.kcal, 0));
 
   const idsJournal = new Set(repas.map((r) => r.id));
+  const familles = famillesInterdites(regimeComplet(profil?.regime, coach?.souvenirs));
 
   const sport = () => {
     if (!profil) return undefined;
@@ -146,6 +149,7 @@ export default function CoachScreen() {
       journal: journalSport,
       historique: historiqueCharges,
       charges,
+      reps: historiqueReps,
       genes,
       jour: aujourdhui(),
     });
@@ -153,7 +157,7 @@ export default function CoachScreen() {
 
   const contexte = () => {
     const auj = aujourdhui();
-    const semaine = bilanSemaine(pesees, repas, decalerJour(auj, -1), obj?.kcal ?? 2000, () => obj?.kcal ?? 2000);
+    const semaine = bilanSemaine(pesees, repas, auj, obj?.kcal ?? 2000, () => obj?.kcal ?? 2000);
     return {
       objectifKcal: obj?.kcal ?? 2000,
       proteinesG: obj?.proteinesG ?? 120,
@@ -174,6 +178,7 @@ export default function CoachScreen() {
       souvenirs: coach?.souvenirs,
       menus: menusPourCoach(planning, auj, idsJournal),
       sport: sport(),
+      grosRepas: (profil && phraseGrosRepas(profil, auj)) ?? undefined,
       heure: `${new Date().getHours()} h ${String(new Date().getMinutes()).padStart(2, '0')}`,
     };
   };
@@ -266,8 +271,8 @@ export default function CoachScreen() {
   const messageOuvert = aAjouter && messages.find((m) => m.id === aAjouter.message);
   const platOuvert = messageOuvert ? platsDe(messageOuvert)[aAjouter.numero] : null;
   const dernier = messages[messages.length - 1];
-  const prevu = prochainPrevu(planning, aujourdhui(), new Date().getHours(), idsJournal);
-  const courses = planningEnCours(planning, aujourdhui()) ? avancement(listeCourses(planning!)) : null;
+  const prevu = prochainPrevu(planning, jour, heure, idsJournal);
+  const courses = planningEnCours(planning, jour) ? avancement(listeCourses(planning!)) : null;
   const aAcheter = courses ? courses.total - courses.faits : 0;
   const ouvrirMenus = (vue: VuePlanning) => {
     setVueMenus(vue);
@@ -338,7 +343,7 @@ export default function CoachScreen() {
                   <Texte type="petit">{prevu.kcal} kcal · voir la recette ›</Texte>
                 </Pressable>
               )}
-              {suggestionsDuMoment(new Date().getHours(), reste).map((s) => (
+              {suggestionsDuMoment(heure, reste).map((s) => (
                 <Pressable key={s} onPress={() => envoyer(s)} style={{ backgroundColor: C.backgroundElement, borderColor: C.bordure, borderWidth: 1, borderRadius: 14, padding: 12 }}>
                   <Texte>{s}</Texte>
                 </Pressable>
@@ -390,6 +395,7 @@ export default function CoachScreen() {
                     <PlatDuCoach
                       key={i}
                       plat={p}
+                      alertes={alertesRepas({ nom: p.nom, ingredients: [] }, familles)}
                       ajoute={ajoute}
                       onAjouter={() => {
                         Keyboard.dismiss();

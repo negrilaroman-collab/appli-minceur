@@ -16,7 +16,7 @@ import {
   medaille,
   messagePartage,
   moyenneSemaine,
-  scoreJour,
+  nettoyerPrenom,
   NB_JOURS,
   type AmiDefi,
 } from '@/lib/defi';
@@ -29,7 +29,7 @@ import { decalerJour } from '@/lib/suivi';
 const pct = (s: number | null) => (s === null ? '—' : `${s} %`);
 
 export function CarteDefiAmis({ regularite }: { regularite: Regularite }) {
-  const { profil, repas, amisDefi, ajouterCodeAmi, retirerAmi } = useStore();
+  const { profil, amisDefi, ajouterCodeAmi, retirerAmi } = useStore();
   const [texte, setTexte] = useState('');
   const [aide, setAide] = useState(false);
   // Amis dont le score vient d'être ajouté : le classement est plus haut, on confirme sous la zone de texte.
@@ -39,14 +39,13 @@ export function CarteDefiAmis({ regularite }: { regularite: Regularite }) {
   if (!profil) return null;
 
   const { jour, score: monScore } = regularite;
-  const objectif = objectifKcal(profil);
+  const objectif = objectifKcal(profil, jour);
   const hier = decalerJour(jour, -1);
   const mesScores = (fin: string, nb = NB_JOURS) => Array.from({ length: nb }, (_, i) => monScore(decalerJour(fin, i - nb + 1)));
   const semaine = mesScores(hier);
   const monHier = semaine[semaine.length - 1];
   const m = medaille(monHier);
-  const kcalAujourdhui = repas.filter((r) => r.date === jour).reduce((s, r) => s + r.kcal, 0);
-  const enCours = monScore(jour) !== null ? scoreJour(kcalAujourdhui, objectif) : null;
+  const enCours = monScore(jour);
   const medailles30 = compterMedailles(mesScores(hier, 30));
   const amis = amisDefi ?? {};
   const noms = Object.keys(amis);
@@ -82,7 +81,7 @@ export function CarteDefiAmis({ regularite }: { regularite: Regularite }) {
     }
     // Un message de groupe contient aussi mon code : on le laisse de côté. Un code seul à mon prénom
     // peut venir d'un ami qui s'appelle comme moi, sauf si ce sont exactement mes scores.
-    const utiles = codes.length > 1 ? codesUtiles(codes, profil.prenom ?? '', amis) : codes.filter((c) => !(c.prenom === profil.prenom?.trim() && c.scores.join() === semaine.join()));
+    const utiles = codes.length > 1 ? codesUtiles(codes, moi.prenom, amis) : codes.filter((c) => !(c.prenom === nettoyerPrenom(moi.prenom) && c.scores.join() === semaine.join()));
     if (!utiles.length) {
       if (codes.length > 1) Alert.alert('Déjà à jour', 'Tu as déjà tous les scores de ce message.');
       else Alert.alert('C’est ton propre code', 'Colle le message reçu de ton ami, pas celui que tu as envoyé.');

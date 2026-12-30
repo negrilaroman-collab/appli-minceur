@@ -7,19 +7,23 @@ import { BandeauAnnuler, type ActionAnnulable } from '@/components/bandeau-annul
 import { CarteBoissons } from '@/components/boissons';
 import { BudgetRepas } from '@/components/budget-repas';
 import { EstimationRepas } from '@/components/estimation-repas';
+import { LigneGrosRepas } from '@/components/gros-repas';
 import { ModeRestaurant } from '@/components/mode-restaurant';
 import { ModifierRepas } from '@/components/modifier-repas';
 import { PortionRepas } from '@/components/portion-repas';
 import { SaisieManuelle } from '@/components/saisie-manuelle';
+import { RecettesMaison } from '@/components/recettes-maison';
 import { ScannerProduit } from '@/components/scanner-produit';
 import { C, Carte, Choix, Ecran, Segments, Texte } from '@/components/ui';
 import type { Ingredient } from '@/lib/aliments';
 import { finSemaineAffichee } from '@/lib/budget-repas';
+import { disponible } from '@/lib/essai';
 import { copierRepas, estFavori, repasRecents, type RepasFavori } from '@/lib/repas-rapides';
 import { libelleMoment, MOMENTS, momentParDefaut, repasHabituels } from '@/lib/moments';
 import { objectifMacros } from '@/lib/nutrition';
+import { objectifDuJour } from '@/lib/progres';
 import { lirePartage, type PartageRecu } from '@/lib/partage-recu';
-import { aujourdhui, useStore, type Repas } from '@/lib/store';
+import { useStore, type Repas } from '@/lib/store';
 import { decalerJour, kcalParJour } from '@/lib/suivi';
 import { toucher } from '@/lib/toucher';
 
@@ -33,18 +37,23 @@ const MODES = [
 type Mode = (typeof MODES)[number]['valeur'];
 
 export default function RepasScreen() {
-  const { profil, repas, favoris = [], basculerFavori, ajouterRepas, supprimerRepas, remettreRepas, modifierRepas } = useStore();
+  const { jour: auj, heure, bilans, profil, repas, favoris = [], basculerFavori, ajouterRepas, supprimerRepas, remettreRepas, modifierRepas } = useStore();
   const [enEdition, setEnEdition] = useState<Repas | null>(null);
   const [resto, setResto] = useState(false);
   const [momentChoisi, setMoment] = useState<Repas['moment'] | null>(null);
-  const moment = momentChoisi ?? momentParDefaut(undefined, profil?.repasHabituels);
+  const moment = momentChoisi ?? momentParDefaut(heure, profil?.repasHabituels);
+  // Un moment choisi hier soir ne vaut plus ce matin : l'appli reste souvent ouverte d'un jour à l'autre.
+  const [jourVu, setJourVu] = useState(auj);
+  if (auj !== jourVu) {
+    setJourVu(auj);
+    setMoment(null);
+  }
   const [mode, setMode] = useState<Mode>('photo');
   const [etiquette, setEtiquette] = useState(false); // « Manuel » ouvert depuis un produit introuvable
   const [assiette, setAssiette] = useState<Ingredient[]>([]);
   const [aRefaire, setARefaire] = useState<RepasFavori | null>(null);
   const [annulable, setAnnulable] = useState<ActionAnnulable | null>(null);
 
-  const auj = aujourdhui();
   const [choisi, setChoisi] = useState<string | null>(null);
   // Raccourcis de l'accueil (« Repas », « Scanner ») : ouvrent directement le bon mode.
   const { mode: modeDemande, t, partage: partageDemande } = useLocalSearchParams<{ mode?: Mode; t?: string; partage?: string }>();
@@ -70,7 +79,9 @@ export default function RepasScreen() {
   }, [partageDemande]);
   const jour = choisi ?? auj;
   const estAujourdhui = jour === auj;
-  const objectif = profil ? objectifMacros(profil) : { kcal: 2000, proteinesG: 120, glucidesG: 230, lipidesG: 67 };
+  // L'objectif qui valait ce jour-là : un jour de pause ne devient pas « au-dessus » une fois la pause finie.
+  const kcalVisees = (date: string) => (profil ? objectifDuJour(profil, bilans, date) : 2000);
+  const objectif = profil ? { ...objectifMacros(profil, jour), kcal: kcalVisees(jour) } : { kcal: 2000, proteinesG: 120, glucidesG: 230, lipidesG: 67 };
   const objectifKcal = objectif.kcal;
   const semaine = kcalParJour(repas, finSemaineAffichee(jour, auj), 7);
   const libelleJour = estAujourdhui
@@ -130,7 +141,7 @@ export default function RepasScreen() {
             </Texte>
           </Pressable>
           {semaine.map((d) => {
-            const ratio = Math.min(d.kcal / (objectifKcal * 1.3), 1);
+            const ratio = Math.min(d.kcal / (kcalVisees(d.date) * 1.3), 1);
             const selection = d.date === jour;
             return (
               <Pressable
@@ -139,7 +150,7 @@ export default function RepasScreen() {
                 onPress={() => setChoisi(d.date === auj ? null : d.date)}
                 style={{ flex: 1, alignItems: 'center', gap: 3 }}>
                 <View style={{ width: '100%', height: 30, justifyContent: 'flex-end', backgroundColor: C.backgroundSelected, borderRadius: 5, overflow: 'hidden', borderWidth: selection ? 2 : 0, borderColor: C.text }}>
-                  <View style={{ height: `${ratio * 100}%`, backgroundColor: d.kcal > objectifKcal ? C.danger : C.accent }} />
+                  <View style={{ height: `${ratio * 100}%`, backgroundColor: d.kcal > kcalVisees(d.date) ? C.danger : C.accent }} />
                 </View>
                 <Texte type="petit" style={{ fontSize: 11, lineHeight: 14 }} couleur={selection ? C.text : C.textSecondary}>
                   {new Date(`${d.date}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}
@@ -166,7 +177,7 @@ export default function RepasScreen() {
           </View>
         )}
       </View>
-      <BudgetRepas duJour={duJour} objectif={objectif} moment={moment} estAujourdhui={estAujourdhui} habituels={repasHabituels(profil)} />
+      <BudgetRepas profil={profil} jour={jour} duJour={duJour} objectif={objectif} moment={moment} estAujourdhui={estAujourdhui} habituels={repasHabituels(profil)} />
       <Choix valeur={moment} onChange={setMoment} options={MOMENTS} />
       {moment === 'boisson' && <CarteBoissons jour={jour} onAjoute={annoncerAjout} />}
       <Segments
@@ -252,7 +263,10 @@ export default function RepasScreen() {
           }}
         />
       ) : mode === 'aliments' ? (
-        <Assiette assiette={assiette} onChange={setAssiette} dejaNotes={[...favoris, ...repasRecents(repas, favoris, Infinity)]} onRefaire={setARefaire} onValider={ajouter} />
+        <>
+          {disponible('recettes-maison') && <RecettesMaison detail={`${libelleMoment(moment)}, ${libelleJour}`} onValider={ajouter} onSupprimee={setAnnulable} />}
+          <Assiette assiette={assiette} onChange={setAssiette} dejaNotes={[...favoris, ...repasRecents(repas, favoris, Infinity)]} onRefaire={setARefaire} onValider={ajouter} />
+        </>
       ) : mode === 'manuel' ? (
         <SaisieManuelle key={String(etiquette)} etiquette={etiquette} onValider={ajouter} />
       ) : null}
@@ -274,6 +288,7 @@ export default function RepasScreen() {
           <Texte type="gras" couleur={C.orange}>›</Texte>
         </Pressable>
       )}
+      {estAujourdhui && disponible('gros-repas') && <LigneGrosRepas />}
       <ModeRestaurant visible={resto} onFermer={() => setResto(false)} />
 
       {MOMENTS.map((m) => {

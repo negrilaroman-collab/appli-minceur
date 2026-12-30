@@ -40,13 +40,16 @@ function Formulaire({ plat, reste, onFermer, onAjouter }: Props & { plat: PlatCo
   const [jour, setJour] = useState<'aujourdhui' | 'hier'>('aujourdhui');
 
   const changerQuantite = (q: string) => {
+    const avant = platPourJournal(plat, Number(quantite));
     const v = platPourJournal(plat, Number(q));
+    // Une valeur corrigée à la main suit la quantité au lieu de revenir à l'estimation du coach.
+    const suivre = (texte: string, a: number, b: number) => String(n(texte) === a ? b : Math.round((n(texte) * Number(q)) / Number(quantite)));
     setQuantite(q);
-    setNom(v.nom);
-    setKcal(String(v.kcal));
-    setP(String(v.proteinesG));
-    setG(String(v.glucidesG));
-    setL(String(v.lipidesG));
+    if (nom === avant.nom) setNom(v.nom);
+    setKcal(suivre(kcal, avant.kcal, v.kcal));
+    setP(suivre(p, avant.proteinesG, v.proteinesG));
+    setG(suivre(g, avant.glucidesG, v.glucidesG));
+    setL(suivre(l, avant.lipidesG, v.lipidesG));
   };
 
   const ajouter = () => {
@@ -81,7 +84,7 @@ function Formulaire({ plat, reste, onFermer, onAjouter }: Props & { plat: PlatCo
                 ] as const
               ).map(([libelle, valeur, changer]) => (
                 <View key={libelle} style={{ flex: 1 }}>
-                  <Champ libelle={libelle} accessibilityLabel={libelle} keyboardType="number-pad" value={valeur} onChangeText={changer} />
+                  <Champ libelle={libelle} accessibilityLabel={libelle} keyboardType="number-pad" value={valeur} onChangeText={changer} selectTextOnFocus />
                 </View>
               ))}
             </View>

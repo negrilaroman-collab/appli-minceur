@@ -5,6 +5,7 @@ import { ActivityIndicator, View } from 'react-native';
 
 import { Bouton, C, Carte, Texte } from '@/components/ui';
 import { extraireDonnees } from '@/lib/donnees';
+import { demanderAutorisation } from '@/lib/notifications';
 import { decalerJour } from '@/lib/suivi';
 import { creerSauvegarde, dateFr, lireSauvegarde, nomFichierSauvegarde, phraseResume, resumer, type Lecture } from '@/lib/sauvegarde';
 import { choisirFichier, partagerFichier } from '@/lib/sauvegarde-fichier';
@@ -37,12 +38,11 @@ const CLE_REPORT = 'appli-minceur/sauvegarde-reportee';
 
 /** Rappel sur l'accueil quand la dernière sauvegarde a plus de 14 jours. « Plus tard » le cache 3 jours. */
 export function BandeauSauvegarde() {
-  const { repas, derniereSauvegarde } = useStore();
+  const { jour, repas, derniereSauvegarde } = useStore();
   const exporterDonnees = useExport();
   const [reporte, setReporte] = useState<string | null>(null); // null = pas encore lu
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState('');
-  const jour = aujourdhui();
 
   useEffect(() => {
     AsyncStorage.getItem(CLE_REPORT).then((v) => setReporte(v ?? ''), () => setReporte(''));
@@ -68,7 +68,7 @@ export function BandeauSauvegarde() {
     <Carte accent={C.orange}>
       <Texte type="gras">💾 Mets tes données à l’abri</Texte>
       <Texte type="petit">
-        {derniereSauvegarde ? `Ta dernière sauvegarde date du ${dateFr(derniereSauvegarde)}.` : 'Tu n’as encore aucune sauvegarde.'} Si tu perds ton téléphone, elle te rend tout.
+        {derniereSauvegarde ? `Ta dernière sauvegarde date du ${dateFr(derniereSauvegarde)}.` : 'Tu n’as encore aucune sauvegarde.'} Si tu perds ton téléphone, elle te rend tes repas, pesées, séances et réglages.
       </Texte>
       {erreur !== '' && <Texte couleur={C.danger}>{erreur}</Texte>}
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -85,7 +85,7 @@ export function BandeauSauvegarde() {
 
 export function CarteSauvegarde() {
   const store = useStore();
-  const { profil, repas, pesees, derniereSauvegarde, restaurer } = store;
+  const { jour, profil, repas, pesees, derniereSauvegarde, restaurer } = store;
   const exporterDonnees = useExport();
   const [occupe, setOccupe] = useState(false);
   const [message, setMessage] = useState<Message>(null);
@@ -94,7 +94,7 @@ export function CarteSauvegarde() {
   const actuelles = extraireDonnees(store);
   const resumeActuel = resumer(actuelles);
   const rienASauver = !profil && !repas.length && !pesees.length;
-  const enRetard = !rienASauver && (!derniereSauvegarde || derniereSauvegarde < decalerJour(aujourdhui(), -7));
+  const enRetard = !rienASauver && (!derniereSauvegarde || derniereSauvegarde < decalerJour(jour, -7));
 
   const exporter = async () => {
     setOccupe(true);
@@ -124,6 +124,8 @@ export function CarteSauvegarde() {
   const confirmer = () => {
     if (!aConfirmer) return;
     restaurer(aConfirmer.donnees);
+    // Nouveau téléphone : les rappels restaurés ont besoin de l'autorisation d'Android.
+    if (Object.values(aConfirmer.donnees.rappels ?? {}).some((r) => r.actif)) demanderAutorisation().catch(() => {});
     setAConfirmer(null);
     setMessage({
       type: 'ok',
@@ -138,7 +140,7 @@ export function CarteSauvegarde() {
       <Texte type="label">SAUVEGARDE DE MES DONNÉES</Texte>
       <Texte type="petit">
         Tes repas, pesées et séances sont rangés seulement dans ce téléphone. Fais une sauvegarde de temps en temps : si tu perds ou changes de
-        téléphone, tu pourras tout récupérer.
+        téléphone, tu pourras les récupérer. Les photos de progression, les menus et la conversation du coach n’y sont pas.
       </Texte>
       <Texte type="gras" couleur={enRetard ? C.orange : C.textSecondary}>
         {derniereSauvegarde ? `Dernière sauvegarde : ${dateFr(derniereSauvegarde)}` : 'Aucune sauvegarde pour l’instant'}

@@ -13,11 +13,14 @@ const MINIMUM_REPAS = 250;
 /** Un seul repas ne dépasse pas cette part de l'objectif, même si les autres n'ont pas été notés. */
 const PART_MAX = 0.45;
 
+/** Nombre conseillé, `'leger'` s'il ne reste presque rien, `null` si rien à conseiller. */
+export type ViseKcal = number | 'leger' | null;
+
 /**
  * kcal à viser pour ce repas : le reste du jour partagé entre ce repas et les repas habituels qui suivent.
  * null si ce repas est déjà noté (ou une boisson) ; 'leger' s'il ne reste presque rien.
  */
-export function viserKcal(duJour: Pick<Repas, 'moment'>[], moment: Repas['moment'], reste: number, objectif: number, habituels: MomentRepas[] = JOURNEE.map((j) => j.moment)): number | 'leger' | null {
+export function viserKcal(duJour: Pick<Repas, 'moment'>[], moment: Repas['moment'], reste: number, objectif: number, habituels: MomentRepas[] = JOURNEE.map((j) => j.moment)): ViseKcal {
   const rang = JOURNEE.findIndex((j) => j.moment === moment);
   if (rang < 0 || duJour.some((r) => r.moment === moment)) return null;
   const aVenir = JOURNEE.slice(rang).filter((j) => (j.moment === moment || habituels.includes(j.moment)) && !duJour.some((r) => r.moment === j.moment));
