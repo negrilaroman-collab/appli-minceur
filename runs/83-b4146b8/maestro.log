@@ -1,0 +1,55 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+
+Waiting for flows to complete...
+[Passed] 01-premier-lancement (47s)
+[Passed] 02-onglets (8s)
+[Passed] 03-sauvegarde (37s)
+[Passed] 04-restauration (22s)
+[Passed] 05-apres-restauration (11s)
+[Passed] 08-seance-guidee (2m 15s)
+[Passed] 10-modifier-repas (28s)
+[Passed] 07-defi (51s)
+[Passed] 09-rappels (44s)
+[Passed] 07-scanner (46s)
+
+10/10 Flows Passed in 7m 8s
+
+Image partagée : 1000000019
+
+Waiting for flows to complete...
+[Passed] partage-photo (7s)
+
+1/1 Flow Passed in 7s
+
+
+Waiting for flows to complete...
+[Passed] partage-texte (1s)
+
+1/1 Flow Passed in 1s
+
+
+Waiting for flows to complete...
+[Passed] widgets (53s)
+
+1/1 Flow Passed in 53s
+
+
+Waiting for flows to complete...
+[Passed] pdf (26s)
+
+1/1 Flow Passed in 26s
+
+
+Waiting for flows to complete...
+[Passed] sante (53s)
+
+1/1 Flow Passed in 53s
+
+
+Waiting for flows to complete...
+[Failed] verrou (1m 14s) (Assertion is false: "Ouvrir l’appli" is visible)
+
+1/1 Flow Failed
+
+Résultat Maestro : 0
