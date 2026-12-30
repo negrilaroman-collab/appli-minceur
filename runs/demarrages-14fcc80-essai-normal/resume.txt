@@ -1,0 +1,1 @@
+com.appliminceur.app.essai normal : 400 démarrages, 13 fermetures, 5 avec GWP-ASan actif, 5 plantages natifs, 5 dans la remontée de pile
