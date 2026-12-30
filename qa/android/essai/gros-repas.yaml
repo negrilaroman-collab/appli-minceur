@@ -53,6 +53,36 @@ name: gros-repas
     centerElement: true
     timeout: 60000
 - takeScreenshot: 22-gros-repas-accueil
+# Les menus en tiennent compte avant même d'être préparés (la préparation, elle, demande une clé Gemini : testée sur le web).
+- tapOn:
+    point: "50%,96%"
+- extendedWaitUntil:
+    visible: "Menus de la semaine"
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn: "Menus de la semaine"
+- extendedWaitUntil:
+    visible: "Les repas que tu prends"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "(?s).*Gros repas demain soir : environ .* kcal gardées, rien à cuisiner.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- takeScreenshot: 22-gros-repas-menus
+- back
+- waitForAnimationToEnd
+- tapOn:
+    point: "10%,96%"
+- extendedWaitUntil:
+    visible: "Aujourd.hui"
+    timeout: 20000
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element: "Gros repas demain soir.*"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn: "Gros repas demain soir.*"
 - extendedWaitUntil:
     visible: "Annuler : demain soir"

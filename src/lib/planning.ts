@@ -76,6 +76,13 @@ export function resumeReglages(r: ReglagesMenus, moments: MomentPlanning[] = MOM
 
 export const REGLAGES_DEFAUT: ReglagesMenus = { personnes: 1, cuisine: 'normal', petitBudget: false };
 
+/** Un jour qui sort de l'ordinaire : objectif différent, ou repas laissé libre (voir menus-gros-repas.ts). */
+export interface JourPourIA {
+  kcal: number;
+  moments: MomentPlanning[];
+  grosRepas?: MomentPlanning;
+}
+
 export interface ContextePlanning {
   prenom?: string;
   objectifKcal: number;
@@ -92,7 +99,12 @@ export interface ContextePlanning {
   preferees?: string[];
   /** Ce que le coach a retenu sur la personne. */
   souvenirs?: string[];
+  /** Date → jour qui sort de l'ordinaire. */
+  parJour?: Record<string, JourPourIA>;
 }
+
+/** Ce que les menus doivent apporter ce jour-là, et pour quels repas. */
+export const jourVoulu = (c: ContextePlanning, date: string): JourPourIA => c.parJour?.[date] ?? { kcal: c.objectifKcal, moments: c.moments };
 
 // ---------- Dates ----------
 
@@ -148,6 +160,24 @@ export function kcalParRepas(objectif: number, moments: MomentPlanning[]): Recor
   return res;
 }
 
+const listeMoments = (kcal: number, moments: MomentPlanning[]) => {
+  const parRepas = kcalParRepas(kcal, moments);
+  return moments.map((m) => `${LIBELLES_MOMENT[m].toLowerCase()} (environ ${parRepas[m]} kcal)`).join(', ');
+};
+
+/** Consigne pour les jours qui ne suivent pas la règle générale. */
+function exceptions(c: ContextePlanning): string {
+  const lignes = c.dates.flatMap((d) => {
+    const j = c.parJour?.[d];
+    if (!j?.moments.length) return [];
+    const nom = `${nomJour(d)} ${d}`;
+    return j.grosRepas
+      ? [`${nom} : la personne mange à l'extérieur ou fait la fête pour le ${LIBELLES_MOMENT[j.grosRepas].toLowerCase()}, ne le prévois pas. Seulement : ${listeMoments(j.kcal, j.moments)}. Le minimum de protéines ne s'applique pas`]
+      : [`${nom} : ${j.kcal} kcal au total, soit ${listeMoments(j.kcal, j.moments)}`];
+  });
+  return lignes.length ? `\n- Exceptions, qui passent avant les deux règles précédentes : ${lignes.join(' ; ')}.` : '';
+}
+
 export function systemePlanning(c: ContextePlanning): string {
   const { personnes, cuisine, petitBudget } = c.reglages ?? REGLAGES_DEFAUT;
   const pour = personnes > 1 ? `${personnes} personnes` : 'une personne';
@@ -156,13 +186,12 @@ export function systemePlanning(c: ContextePlanning): string {
     rapide: '- Recettes très rapides : 15 minutes maximum, tout compris, tous les jours.',
     avance: '- Cuisine en avance : la personne ne cuisine que 2 fois dans la semaine (le premier jour et vers le milieu). Les déjeuners et dîners des autres jours sont des restes de ces plats, à réchauffer ou à assembler en 10 minutes. Dis dans les étapes quoi cuisiner en double et comment le conserver (3 jours maximum au frigo, sinon congélateur).',
   }[cuisine];
-  const parRepas = kcalParRepas(c.objectifKcal, c.moments);
-  const moments = c.moments.map((m) => `${LIBELLES_MOMENT[m].toLowerCase()} (environ ${parRepas[m]} kcal)`).join(', ');
+  const moments = listeMoments(c.objectifKcal, c.moments);
   return `Tu es le coach nutrition de l'appli Appli Minceur. Tu prépares à l'avance les menus de la semaine d'une personne qui veut perdre du poids sainement, en français, avec tutoiement.
 
 Règles strictes :
 - Chaque jour doit totaliser environ ${c.objectifKcal} kcal (entre ${Math.round(c.objectifKcal * 0.95)} et ${Math.round(c.objectifKcal * 1.05)} kcal), avec au moins ${c.proteinesG} g de protéines sur la journée.
-- Repas de chaque jour, dans cet ordre : ${moments}. La personne ne prend pas d'autre repas : n'en ajoute aucun, et n'en oublie aucun. Tous les jours sont aussi complets les uns que les autres, le dernier comme le premier.${c.regime ? `\n- Régime / allergies : ${c.regime}. N'utilise JAMAIS un aliment, un ingrédient ou une sauce qui ne respecte pas ça, même en petite quantité ou en option.` : ''}
+- Repas de chaque jour, dans cet ordre : ${moments}. La personne ne prend pas d'autre repas : n'en ajoute aucun, et n'en oublie aucun. Tous les jours sont aussi complets les uns que les autres, le dernier comme le premier.${exceptions(c)}${c.regime ? `\n- Régime / allergies : ${c.regime}. N'utilise JAMAIS un aliment, un ingrédient ou une sauce qui ne respecte pas ça, même en petite quantité ou en option.` : ''}
 - Cuisine française du quotidien, ingrédients faciles à trouver en supermarché, ${petitBudget ? 'petit budget : œufs, légumes secs, conserves, surgelés, légumes de saison, peu de viande et de poisson chers' : 'budget raisonnable'}. Varie les repas d'un jour à l'autre, et réutilise les mêmes ingrédients sur plusieurs jours pour limiter les courses et le gaspillage.
 ${rythme}
 - Pour chaque repas : un nom court et appétissant, les kcal et macros d'UNE portion (valeurs réalistes, tables CIQUAL), le temps en minutes, les ingrédients avec leurs quantités pour ${pour} (ex. « ${120 * personnes} g de blanc de poulet »)${personnes > 1 ? ', alors que les kcal et macros restent celles d’une seule portion' : ''}, et 2 à 5 étapes courtes.
@@ -177,8 +206,10 @@ export function demandePlanning(c: ContextePlanning): string {
 
 export function demandeRemplacement(jour: JourPlanifie, repas: RepasPlanifie, raison?: string): string {
   const autres = jour.repas.filter((r) => r.moment !== repas.moment).map((r) => r.nom).join(', ');
-  const article = repas.moment === 'collation' ? 'une autre' : 'un autre';
-  return `Propose ${article} ${LIBELLES_MOMENT[repas.moment].toLowerCase()} pour ${nomJour(jour.date)}, d'environ ${repas.kcal} kcal et ${repas.proteinesG} g de protéines, différent de « ${repas.nom} »${autres ? ` et des autres repas du jour (${autres})` : ''}.${raison ? ` ${raison}` : ''}`;
+  const article = `${repas.moment === 'collation' ? 'une' : 'un'}${repas.nom ? ' autre' : ''}`;
+  // Sans nom : rien n'était prévu à ce moment-là.
+  const differents = [...(repas.nom ? [`de « ${repas.nom} »`] : []), ...(autres ? [`des autres repas du jour (${autres})`] : [])].join(' et ');
+  return `Propose ${article} ${LIBELLES_MOMENT[repas.moment].toLowerCase()} pour ${nomJour(jour.date)}, d'environ ${repas.kcal} kcal et ${repas.proteinesG} g de protéines${differents ? `, différent ${differents}` : ''}.${raison ? ` ${raison}` : ''}`;
 }
 
 // ---------- Schémas de réponse (Gemini) ----------

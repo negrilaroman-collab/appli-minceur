@@ -113,7 +113,7 @@ async function iphone({ installee = true, donnees = true, sw = 'block' } = {}) {
     const demande = q.postDataJSON().contents.at(-1).parts.at(-1).text ?? '';
     const texte = demande.startsWith('Prépare mes menus')
       ? JSON.stringify(menusSemaine(demande, q.postDataJSON().system_instruction.parts[0].text))
-      : /^Propose une? autre/.test(demande)
+      : /^Propose une? /.test(demande)
         ? JSON.stringify(repasMenu('diner', 'Salade de lentilles et feta', 540, ['200 g de lentilles', '80 g de feta']))
         : demande.startsWith('Donne une autre réponse')
           ? 'Autre idée : une soupe de légumes avec deux œufs durs.\n[[SUITE|Merci]]'
@@ -1614,6 +1614,109 @@ const tests = {
     await page.getByPlaceholder('Écris au coach…').fill('Et ce soir ?');
     const q = await appel(() => page.getByText('➤').click());
     assert.match(q.system_instruction.parts[0].text, /dîner : Chili sin carne \(\d+ kcal\)/);
+    return { ctx, erreurs };
+  },
+  async 'Menus : un gros repas prévu met le plat de côté, l’annuler le fait revenir'() {
+    const { ctx, page, erreurs, photo, dialogue, onglet } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const lire = (cle) => page.evaluate((c) => JSON.parse(localStorage.getItem(c)), cle);
+    const appel = (action) => Promise.all([page.waitForRequest((r) => /googleapis/.test(r.url()) && r.method() === 'POST'), action()]).then(([q]) => q.postDataJSON());
+    const essai = process.env.APPLI_ESSAI === '1';
+    const demain = new Date();
+    demain.setDate(demain.getDate() + 1);
+    const ouvrirMenus = async () => {
+      await onglet('Coach');
+      await page.getByRole('button', { name: 'Menus de la semaine' }).click();
+      await page.waitForTimeout(500);
+    };
+    const jourMenu = (n) => page.getByText(String(n), { exact: true }).last().click();
+    await page.goto(`${URL_APPLI}profil`);
+    await page.getByPlaceholder('AIza...').fill('AIzaFAUSSE-CLE-DE-TEST');
+    await page.getByText('3. Tester et enregistrer', { exact: true }).click();
+    await page.getByText('Clé valide et enregistrée').waitFor();
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      d.profil.repasHabituels = ['dejeuner', 'diner'];
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await ouvrirMenus();
+    const avant = (await appel(() => vu('Préparer ma semaine').click())).system_instruction.parts[0].text;
+    assert.doesNotMatch(avant, /Exceptions/);
+    await vu('Chili sin carne').waitFor();
+    await page.waitForFunction(() => !!localStorage.getItem('appli-minceur/planning-v1'));
+    const base = (await lire('appli-minceur/planning-v1')).objectifKcal;
+    const nb = (n) => new RegExp(`/ ${String(n).replace(/(\d)(\d{3})$/, '$1\\s$2')} kcal`);
+
+    // Fête demain soir, annoncée après la préparation des menus.
+    await page.evaluate(([date, legers]) => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      d.profil.grosRepas = [{ date, moment: 'diner', extraKcal: 900, parJourKcal: 150, joursLegers: legers }];
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    }, [demain.toLocaleDateString('sv-SE'), [2, 3, 4, 5, 6, 7].map((n) => new Date(demain.getFullYear(), demain.getMonth(), demain.getDate() + n - 1, 12).toLocaleDateString('sv-SE'))]);
+    await page.reload();
+    await ouvrirMenus();
+    await vu(nb(base)).waitFor();
+    await jourMenu(demain.getDate());
+    // Pas encore validée : la version de tout le monde ne change pas.
+    if (!essai) {
+      await vu('Curry de pois chiches').waitFor();
+      await vu(nb(base)).waitFor();
+      assert.equal(await page.getByText(/Gros repas|mis de côté|Rien de prévu/).filter({ visible: true }).count(), 0);
+      return { ctx, erreurs };
+    }
+    await vu('🎉 Gros repas prévu : rien à cuisiner').waitFor();
+    await vu(nb(base + 900)).waitFor();
+    await vu('✓ dans ton objectif').waitFor();
+    await vu(/^« Curry de pois chiches » est mis de côté/).waitFor();
+    await photo('menus-gros-repas-01-jour-j');
+    // Un jour allégé : les portions s'ajustent à la demande.
+    const apres = new Date(demain);
+    apres.setDate(apres.getDate() + 1);
+    await jourMenu(apres.getDate());
+    await vu(nb(base - 150)).waitFor();
+    await vu('Jour un peu allégé autour de ton gros repas.').waitFor();
+    await photo('menus-gros-repas-02-jour-allege');
+    await vu(/^Ajuster les portions à/i).click();
+    await page.getByText(/^Ajuster les portions à/i).waitFor({ state: 'detached' });
+    const jour2 = (await lire('appli-minceur/planning-v1')).jours[2].repas.reduce((s, r) => s + r.kcal, 0);
+    assert.ok(Math.abs(jour2 - (base - 150)) <= 60, `${jour2}`);
+    // On ne peut pas envoyer un autre plat le soir de la fête.
+    await page.getByText('🔄 Changer').last().click();
+    assert.equal(await page.getByText(/^⇄ /).filter({ visible: true }).count(), 5);
+    assert.equal((await lire('appli-minceur/planning-v1')).jours[1].repas.length, 2);
+
+    // Nouvelle semaine : l'IA sait que demain soir est pris.
+    await vu('Préparer une nouvelle semaine').click();
+    await vu(/Gros repas demain soir : environ .* rien à cuisiner/).scrollIntoViewIfNeeded();
+    await photo('menus-gros-repas-03-preparation');
+    const consigne = (await appel(() => vu('Remplacer mes menus').click())).system_instruction.parts[0].text;
+    assert.match(consigne, /Exceptions, .*pour le dîner, ne le prévois pas/);
+    await vu('Chili sin carne').waitFor();
+    await jourMenu(demain.getDate());
+    await vu('🎉 Gros repas prévu : rien à cuisiner').waitFor();
+    assert.equal(await page.getByText(/est mis de côté/).filter({ visible: true }).count(), 0);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/planning-v1')).jours[1].repas.length === 1);
+
+    // Fête annulée : le dîner manque, le coach en propose un.
+    await page.getByText('✕').filter({ visible: true }).first().click();
+    await onglet('Repas');
+    await vu(/^Gros repas demain soir/).click();
+    await page.getByRole('button', { name: 'Annuler : demain soir' }).click();
+    await dialogue.getByText('Oui, annuler', { exact: true }).click();
+    await page.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+    await ouvrirMenus();
+    await jourMenu(demain.getDate());
+    await vu(/^Rien de prévu\. Il reste environ/).waitFor();
+    assert.equal(await page.getByText(/^Ajuster les/i).filter({ visible: true }).count(), 0);
+    await photo('menus-gros-repas-04-annule');
+    const demande = (await appel(() => vu('Demander un plat au coach').click())).contents[0].parts[0].text;
+    assert.match(demande, /^Propose un dîner pour /);
+    await vu('Salade de lentilles et feta').waitFor();
+    await vu(nb(base)).waitFor();
+    await vu('✓ dans ton objectif').waitFor();
+    const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(large <= 0, `Menus déborde de ${large} px`);
     return { ctx, erreurs };
   },
   async 'Scanner : code-barres lu par la caméra, sans serveur tiers'() {

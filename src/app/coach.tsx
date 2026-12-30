@@ -15,11 +15,13 @@ import { ajouterSouvenirs, basculerGardee, regimeComplet, souvenirsNouveaux } fr
 import { platsDuTexte, suggestionsDuMoment } from '@/lib/coach-plats';
 import { demanderCoach, ErreurAnalyse, quandCaRemarche, type MessageCoach, type ModeCoach, type ReponseCoach } from '@/lib/ia';
 import { sportPourCoach } from '@/lib/coach-sport';
+import { disponible } from '@/lib/essai';
+import { menusVisibles } from '@/lib/menus-gros-repas';
 import { avancement, listeCourses, menusPourCoach, prochainPrevu } from '@/lib/courses';
 import { phraseGrosRepas } from '@/lib/gros-repas';
 import { objectifMacros } from '@/lib/nutrition';
 import { choisirImage } from '@/lib/photo';
-import { alertesRepas, famillesInterdites, LIBELLES_MOMENT, planningEnCours } from '@/lib/planning';
+import { alertesRepas, famillesInterdites, LIBELLES_MOMENT, momentsVoulus, planningEnCours, type Planning } from '@/lib/planning';
 import { aujourdhui, cleSeance, semaineEnCours, useStore } from '@/lib/store';
 import { bilanSemaine, decalerJour, vitesseHebdo } from '@/lib/suivi';
 import { genererProgramme } from '@/lib/training';
@@ -155,6 +157,9 @@ export default function CoachScreen() {
     });
   };
 
+  // Le plat dont un gros repas prend la place n'est plus proposé.
+  const menusDe = (p: Planning | null) => p && menusVisibles(p, disponible('menus-gros-repas') ? profil : null, momentsVoulus(profil?.repasHabituels), idsJournal);
+
   const contexte = () => {
     const auj = aujourdhui();
     const semaine = bilanSemaine(pesees, repas, auj, obj?.kcal ?? 2000, () => obj?.kcal ?? 2000);
@@ -176,7 +181,7 @@ export default function CoachScreen() {
       regime: regimeComplet(profil?.regime, coach?.souvenirs),
       ton: coach?.ton,
       souvenirs: coach?.souvenirs,
-      menus: menusPourCoach(planning, auj, idsJournal),
+      menus: menusPourCoach(menusDe(planning), auj, idsJournal),
       sport: sport(),
       grosRepas: (profil && phraseGrosRepas(profil, auj)) ?? undefined,
       heure: `${new Date().getHours()} h ${String(new Date().getMinutes()).padStart(2, '0')}`,
@@ -271,8 +276,8 @@ export default function CoachScreen() {
   const messageOuvert = aAjouter && messages.find((m) => m.id === aAjouter.message);
   const platOuvert = messageOuvert ? platsDe(messageOuvert)[aAjouter.numero] : null;
   const dernier = messages[messages.length - 1];
-  const prevu = prochainPrevu(planning, jour, heure, idsJournal);
-  const courses = planningEnCours(planning, jour) ? avancement(listeCourses(planning!)) : null;
+  const prevu = prochainPrevu(menusDe(planning), jour, heure, idsJournal);
+  const courses = planningEnCours(planning, jour) ? avancement(listeCourses(menusDe(planning)!)) : null;
   const aAcheter = courses ? courses.total - courses.faits : 0;
   const ouvrirMenus = (vue: VuePlanning) => {
     setVueMenus(vue);
