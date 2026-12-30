@@ -1,0 +1,55 @@
+Anonymous analytics enabled. To opt out, set MAESTRO_CLI_NO_ANALYTICS environment variable to any value before running Maestro.
+
+
+Waiting for flows to complete...
+[Passed] 01-premier-lancement (44s)
+[Passed] 02-onglets (8s)
+[Passed] 03-sauvegarde (37s)
+[Passed] 04-restauration (18s)
+[Passed] 05-apres-restauration (10s)
+[Passed] 08-seance-guidee (2m 17s)
+[Passed] 10-modifier-repas (34s)
+[Passed] 07-defi (50s)
+[Passed] 09-rappels (43s)
+[Passed] 07-scanner (47s)
+
+10/10 Flows Passed in 7m 8s
+
+Image partagée : 1000000019
+
+Waiting for flows to complete...
+[Failed] partage-photo (1m 2s) (No visible element found: "Estimer cette photo")
+
+1/1 Flow Failed
+
+
+Waiting for flows to complete...
+[Passed] partage-texte (1s)
+
+1/1 Flow Passed in 1s
+
+
+Waiting for flows to complete...
+[Passed] widgets (50s)
+
+1/1 Flow Passed in 50s
+
+
+Waiting for flows to complete...
+[Passed] pdf (24s)
+
+1/1 Flow Passed in 24s
+
+
+Waiting for flows to complete...
+[Passed] sante (48s)
+
+1/1 Flow Passed in 48s
+
+
+Waiting for flows to complete...
+[Failed] verrou (1m 11s) (Assertion is false: "OBJECTIFS DU JOUR" is visible)
+
+1/1 Flow Failed
+
+Résultat Maestro : 0

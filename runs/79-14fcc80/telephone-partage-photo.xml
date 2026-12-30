@@ -1,0 +1,8 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<testsuites>
+  <testsuite name="Test Suite" device="test" tests="1" failures="1" time="62.242" timestamp="2026-12-30T01:33:30">
+    <testcase id="partage-photo" name="partage-photo" classname="partage-photo" file="/home/runner/work/appli-minceur/appli-minceur/qa/android/telephone/partage-photo.yaml" time="62.23" timestamp="2026-12-30T01:33:30" status="ERROR">
+      <failure>No visible element found: "Estimer cette photo"</failure>
+    </testcase>
+  </testsuite>
+</testsuites>
