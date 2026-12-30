@@ -11,7 +11,9 @@ import type { ModifierPlanning } from '@/hooks/use-planning';
 import { basculerRecette, estPreferee, regimeComplet, type PreferencesMenus } from '@/lib/coach-perso';
 import { echanger, estMange, persoRestants } from '@/lib/courses';
 import { ErreurAnalyse, lireCleApi } from '@/lib/ia-commun';
-import { objectifMacros } from '@/lib/nutrition';
+import { disponible } from '@/lib/essai';
+import { cibleJour, cibleMenus, joursPourIA, menusVisibles, momentsManquants, phraseMenus, type CibleJour } from '@/lib/menus-gros-repas';
+import { objectifMacros, sansGrosRepas } from '@/lib/nutrition';
 import {
   cleMange,
   ecartJour,
@@ -35,7 +37,7 @@ import {
   type RepasPlanifie,
 } from '@/lib/planning';
 import { genererPlanning, remplacerDans, remplacerRepas } from '@/lib/planning-ia';
-import { ajusterA, ajusterJour } from '@/lib/portions';
+import { ajusterA, ajusterJour, TOLERANCE } from '@/lib/portions';
 import { aujourdhui, useStore } from '@/lib/store';
 
 export type VuePlanning = 'menus' | 'courses' | 'recettes';
@@ -67,10 +69,11 @@ type Props = {
 };
 
 export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modifier }: Props) {
-  const { profil, enregistrerProfil, repas, ajouterRepas, supprimerRepas, coach, modifierCoach } = useStore();
+  const { jour: auj, profil, enregistrerProfil, repas, ajouterRepas, supprimerRepas, coach, modifierCoach } = useStore();
   const [attente, setAttente] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [jourChoisi, setJourChoisi] = useState(aujourdhui());
+  const [choisi, setJourChoisi] = useState<string | null>(null);
+  const jourChoisi = choisi ?? auj;
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [change, setChange] = useState<string | null>(null);
   const [refaire, setRefaire] = useState(false);
@@ -89,12 +92,17 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
   const idsJournal = new Set(repas.map((r) => r.id));
   const preferer = (r: RepasPlanifie) => modifierCoach((c) => ({ recettes: basculerRecette(c.recettes ?? [], r) }));
 
-  const obj = profil ? objectifMacros(profil) : null;
-  const aJour = planningEnCours(planning, aujourdhui()) && !refaire;
+  const obj = profil ? objectifMacros(sansGrosRepas(profil), auj) : null;
+  // Les menus gardent l'objectif habituel ; celui d'un jour particulier (gros repas, jour allégé) est calculé à l'affichage.
+  const suivi = profil && disponible('menus-gros-repas') ? profil : null;
+  const base = obj?.kcal ?? 2000;
+  const cible = (date: string) => (planning ? cibleMenus(planning, suivi, date, moments, idsJournal) : cibleJour(suivi, base, date, moments));
+  const visible7 = planning && menusVisibles(planning, suivi, moments, idsJournal);
+  const aJour = planningEnCours(planning, auj) && !refaire;
 
   const contexte = (dates: string[]): ContextePlanning => ({
     prenom: profil?.prenom,
-    objectifKcal: obj?.kcal ?? 2000,
+    objectifKcal: base,
     proteinesG: obj?.proteinesG ?? 120,
     regime,
     envies: envies.trim() || undefined,
@@ -104,6 +112,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
     frigo: frigo.trim() || undefined,
     preferees: recettes.slice(0, 10).map((r) => r.nom),
     souvenirs: coach?.souvenirs,
+    parJour: joursPourIA(suivi, base, dates, moments),
   });
 
   const cle = async () => {
@@ -135,10 +144,22 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
   const remplacer = (date: string, r: RepasPlanifie) => modifier((p) => p && { ...p, jours: remplacerDans(p.jours, date, r) });
 
   /** Ce qu'un plat doit apporter pour que son jour arrive à l'objectif. */
-  const kcalVoulues = (jour: JourPlanifie, r: RepasPlanifie) => (planning?.objectifKcal ?? 2000) - (totalJour(jour).kcal - r.kcal);
+  const kcalVoulues = (jour: JourPlanifie, r: RepasPlanifie) => cible(jour.date).menus - totalJour({ ...jour, repas: jour.repas.filter((x) => x.moment !== r.moment) }).kcal;
 
   const ajusterPortions = (date: string) =>
-    modifier((p) => p && { ...p, jours: p.jours.map((j) => (j.date === date ? ajusterJour(j, p.objectifKcal, (r) => estMange(p, date, r.moment, idsJournal)) : j)) });
+    modifier((p) => {
+      if (!p) return p;
+      const { menus, gros } = cibleMenus(p, suivi, date, moments, idsJournal);
+      return {
+        ...p,
+        jours: p.jours.map((j) => {
+          if (j.date !== date) return j;
+          // Le plat mis de côté par un gros repas garde sa portion : il revient tel quel si le gros repas est annulé.
+          const cote = gros && j.repas.find((r) => r.moment === gros.moment);
+          return ajusterJour(j, menus + (cote?.kcal ?? 0), (r) => r === cote || estMange(p, date, r.moment, idsJournal));
+        }),
+      };
+    });
 
   const changer = async (jour: JourPlanifie, r: RepasPlanifie, demande?: string) => {
     if (!planning || change) return;
@@ -184,7 +205,17 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
     }
   };
 
-  const jour = planning?.jours.find((j) => j.date === jourChoisi) ?? planning?.jours[0];
+  // Revérifié à chaque affichage : une allergie ajoutée après la préparation doit se voir sur les menus déjà faits.
+  const jourBrut = visible7?.jours.find((j) => j.date === jourChoisi) ?? visible7?.jours[0];
+  const jour = jourBrut && verifierPlanning([jourBrut], regime)[0];
+  const cibleDuJour = jour ? cible(jour.date) : null;
+  const gros = cibleDuJour?.gros;
+  const misDeCote = gros && planning?.jours.find((j) => j.date === jour!.date)?.repas.find((r) => r.moment === gros.moment);
+  const manquants = suivi && planning && jour && jour.date >= auj ? momentsManquants(planning, jour, gros?.moment) : [];
+  const aPrevoir = (j: JourPlanifie, moment: MomentPlanning): RepasPlanifie => {
+    const kcal = Math.max(200, Math.round((cible(j.date).menus - totalJour(j).kcal) / manquants.length / 10) * 10);
+    return { moment, nom: '', kcal, proteinesG: Math.round((kcal * 0.3) / 4), lipidesG: 0, glucidesG: 0, tempsMin: 0, ingredients: [], etapes: [] };
+  };
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onFermer}>
@@ -221,10 +252,11 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
             {(aJour || recettes.length > 0) && <Segments options={VUES} valeur={vue} onChange={onVue} />}
 
             {vue === 'recettes' && (aJour || recettes.length > 0) ? (
-              <RecettesPreferees recettes={recettes} idsJournal={idsJournal} onManger={(r) => manger(aujourdhui(), r)} onAnnuler={supprimerRepas} onRetirer={preferer} onCuisiner={setCuisine} />
+              <RecettesPreferees recettes={verifierPlanning([{ date: '', repas: recettes }], regime)[0].repas} idsJournal={idsJournal} onManger={(r) => manger(aujourdhui(), r)} onAnnuler={supprimerRepas} onRetirer={preferer} onCuisiner={setCuisine} />
             ) : !aJour || !planning || !jour ? (
               <Preparation
                 obj={obj}
+                grosRepas={phraseMenus(suivi, base, septJours(auj), moments, auj)}
                 regime={regime}
                 envies={envies}
                 frigo={frigo}
@@ -239,7 +271,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
             ) : (
               <>
                 {vue === 'courses' ? (
-                  <CoursesSemaine planning={planning} modifier={modifier} />
+                  <CoursesSemaine planning={visible7 ?? planning} modifier={modifier} />
                 ) : (
                   <>
                     <Pressable
@@ -268,7 +300,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
                             }}
                             style={{ alignItems: 'center', width: 54, paddingVertical: 8, borderRadius: 14, backgroundColor: actif ? C.accent : C.backgroundSelected }}>
                             <Texte type="petit" couleur={actif ? C.accentText : C.textSecondary}>
-                              {j.date === aujourdhui() ? 'Auj.' : nomJourCourt(j.date)}
+                              {j.date === auj ? 'Auj.' : nomJourCourt(j.date)}
                             </Texte>
                             <Texte type="gras" couleur={actif ? C.accentText : C.text}>
                               {Number(j.date.slice(8))}
@@ -278,7 +310,13 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
                       })}
                     </ScrollView>
 
-                    <ResumeJour jour={jour} objectif={planning.objectifKcal} onAjuster={() => ajusterPortions(jour.date)} />
+                    <ResumeJour
+                      jour={jour}
+                      cible={cible(jour.date)}
+                      habituel={planning.objectifKcal}
+                      ajustable={!suivi || (!manquants.length && jour.repas.some((r) => !estMange(planning, jour.date, r.moment, idsJournal)))}
+                      onAjuster={() => ajusterPortions(jour.date)}
+                    />
 
                     {jour.repas.map((r) => {
                       const id = cleMange(jour.date, r.moment);
@@ -293,7 +331,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
                           preferee={estPreferee(recettes, r)}
                           recettes={recettes.filter((x) => x.nom !== r.nom && (x.moment === r.moment || (estRepasPrincipal(x) && estRepasPrincipal(r))))}
                           jours={planning.jours
-                            .filter((j) => j.date !== jour.date && j.repas.some((x) => x.moment === r.moment) && !estMange(planning, j.date, r.moment, idsJournal))
+                            .filter((j) => j.date !== jour.date && j.repas.some((x) => x.moment === r.moment) && !estMange(planning, j.date, r.moment, idsJournal) && cible(j.date).gros?.moment !== r.moment)
                             .map((j) => j.date)}
                           onOuvrir={() => setOuvert(ouvert === id ? null : id)}
                           onManger={() => basculerMange(jour, r)}
@@ -303,6 +341,28 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
                           onPreferer={() => preferer(r)}
                           onCuisiner={() => setCuisine(r)}
                         />
+                      );
+                    })}
+
+                    {gros && <CarteGrosRepas gros={gros} plat={misDeCote} />}
+                    {manquants.map((m) => {
+                      const vide = aPrevoir(jour, m);
+                      const choix = recettes.filter((x) => x.moment === m || (estRepasPrincipal(x) && estRepasPrincipal(vide)));
+                      return (
+                        <Carte key={m}>
+                          <Texte type="label" couleur={C.accent}>
+                            {LIBELLES_MOMENT[m].toUpperCase()}
+                          </Texte>
+                          <Texte>Rien de prévu. Il reste environ {fmt(vide.kcal)} kcal.</Texte>
+                          {change === cleMange(jour.date, m) ? <ActivityIndicator color={C.accent} /> : <Bouton titre="Demander un plat au coach" onPress={() => changer(jour, vide)} desactive={!!change} />}
+                          {choix.length > 0 && (
+                            <View style={puces}>
+                              {choix.slice(0, 8).map((x) => (
+                                <Puce key={x.nom} texte={`♥ ${x.nom} · ${fmt(x.kcal)} kcal`} onPress={() => mettrePreferee(jour, vide, x)} />
+                              ))}
+                            </View>
+                          )}
+                        </Carte>
                       );
                     })}
 
@@ -363,8 +423,28 @@ function ChoixRepas({ moments, onChange }: { moments: MomentPlanning[]; onChange
   );
 }
 
+/** À la place du plat, le jour du gros repas. */
+function CarteGrosRepas({ gros, plat }: { gros: NonNullable<CibleJour['gros']>; plat?: RepasPlanifie }) {
+  return (
+    <Carte accent={C.jaune}>
+      <Texte type="label" couleur={C.jaune}>
+        {LIBELLES_MOMENT[gros.moment].toUpperCase()}
+      </Texte>
+      <Texte type="gras">🎉 Gros repas prévu : rien à cuisiner</Texte>
+      <Texte type="petit">Environ {fmt(gros.kcal)} kcal gardées pour lui. Profite, puis note-le dans Repas.</Texte>
+      {plat && (
+        <Texte type="petit">
+          « {plat.nom} » est mis de côté.{plat.ingredients.length ? ` Si tu n’as pas fait tes courses, tu peux acheter en moins : ${plat.ingredients.join(', ')}.` : ''}
+        </Texte>
+      )}
+    </Carte>
+  );
+}
+
 function Preparation(props: {
   obj: { kcal: number; proteinesG: number } | null;
+  /** Ce qu'un gros repas prévu change dans la semaine. */
+  grosRepas: string | null;
   regime?: string;
   envies: string;
   frigo: string;
@@ -422,6 +502,7 @@ function Preparation(props: {
       />
       <Texte type="petit" couleur={props.obj ? undefined : C.orange}>
         {props.obj ? `🎯 ${fmt(props.obj.kcal)} kcal par personne et par jour, dont ${props.obj.proteinesG} g de protéines` : 'Remplis ton profil pour avoir un objectif kcal sur mesure (sinon : 2 000 kcal).'}
+        {props.grosRepas ? `\n🎉 ${props.grosRepas}` : ''}
         {`\n🚫 ${props.regime ?? 'Aucun régime ni allergie indiqué (à remplir dans le Profil si besoin)'}`}
       </Texte>
       <Bouton titre={props.onAnnuler ? 'Remplacer mes menus' : 'Préparer ma semaine'} onPress={props.onPreparer} />
@@ -430,9 +511,13 @@ function Preparation(props: {
   );
 }
 
-function ResumeJour({ jour, objectif, onAjuster }: { jour: JourPlanifie; objectif: number; onAjuster: () => void }) {
+function ResumeJour(props: { jour: JourPlanifie; cible: CibleJour; habituel: number; ajustable: boolean; onAjuster: () => void }) {
+  const { jour, cible, onAjuster } = props;
   const t = totalJour(jour);
-  const ecart = ecartJour(jour, objectif);
+  const { menus } = cible;
+  const ecart = ecartJour(jour, menus);
+  // Un jour allégé : les portions préparées avant sont trop grandes, même si l'écart reste petit.
+  const decale = !cible.gros && cible.objectif !== props.habituel && Math.abs(t.kcal - menus) > menus * TOLERANCE;
   const couleur = ecart === 'ok' ? C.accent : C.orange;
   return (
     <>
@@ -440,8 +525,8 @@ function ResumeJour({ jour, objectif, onAjuster }: { jour: JourPlanifie; objecti
         <View>
           <Texte type="label">{nomJour(jour.date).toUpperCase()}</Texte>
           <Texte type="chiffre">
-            {fmt(t.kcal)}
-            <Texte type="petit">{` / ${fmt(objectif)} kcal`}</Texte>
+            {fmt(t.kcal + (cible.gros?.kcal ?? 0))}
+            <Texte type="petit">{` / ${fmt(cible.objectif)} kcal`}</Texte>
           </Texte>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
@@ -451,7 +536,8 @@ function ResumeJour({ jour, objectif, onAjuster }: { jour: JourPlanifie; objecti
           <Texte type="petit">{fmt(t.proteinesG)} g de protéines</Texte>
         </View>
       </View>
-      {ecart !== 'ok' && <Bouton titre={`Ajuster les portions à ${fmt(objectif)} kcal`} secondaire onPress={onAjuster} />}
+      {cible.objectif < props.habituel && <Texte type="petit">Jour un peu allégé autour de ton gros repas.</Texte>}
+      {(ecart !== 'ok' || decale) && props.ajustable && <Bouton titre={cible.gros ? 'Ajuster les autres portions' : `Ajuster les portions à ${fmt(menus)} kcal`} secondaire onPress={onAjuster} />}
     </>
   );
 }
@@ -518,6 +604,7 @@ function CarteRepas(props: {
   onPreferer: () => void;
   onCuisiner: () => void;
 }) {
+  const { jour: auj } = useStore();
   const [choix, setChoix] = useState(false);
   const r = props.repas;
   const alerte = !!r.alertes?.length;
@@ -587,7 +674,7 @@ function CarteRepas(props: {
               <Texte type="label">ÉCHANGER AVEC UN AUTRE JOUR</Texte>
               <View style={puces}>
                 {props.jours.map((d) => (
-                  <Puce key={d} texte={`⇄ ${d === aujourdhui() ? 'Aujourd’hui' : nomJour(d)}`} onPress={choisir(() => props.onEchanger(d))} />
+                  <Puce key={d} texte={`⇄ ${d === auj ? 'Aujourd’hui' : nomJour(d)}`} onPress={choisir(() => props.onEchanger(d))} />
                 ))}
               </View>
             </>
@@ -622,6 +709,7 @@ function RecettesPreferees(props: {
                 <Texte type="petit">
                   {fmt(r.kcal)} kcal · {r.proteinesG} g protéines · {ouverte === r.nom ? 'Fermer ▲' : 'Recette ▼'}
                 </Texte>
+                {r.alertes?.length ? <Texte couleur={C.orange}>⚠️ Contient peut-être : {r.alertes.join(', ')}.</Texte> : null}
               </Pressable>
               <Coeur nom={r.nom} actif onPress={() => props.onRetirer(r)} />
             </View>

@@ -9,7 +9,7 @@ import { libelleMoment } from '@/lib/moments';
 import type { Repas } from '@/lib/store';
 
 /** Un plat du coach, avec son bouton « + Ajouter » (ou « ✓ Ajouté » une fois dans le journal). */
-export function PlatDuCoach({ plat, ajoute, onAjouter, onAnnuler }: { plat: PlatCoach; ajoute?: Repas; onAjouter: () => void; onAnnuler: () => void }) {
+export function PlatDuCoach({ plat, alertes = [], ajoute, onAjouter, onAnnuler }: { plat: PlatCoach; alertes?: string[]; ajoute?: Repas; onAjouter: () => void; onAnnuler: () => void }) {
   return (
     <View
       style={{
@@ -32,6 +32,11 @@ export function PlatDuCoach({ plat, ajoute, onAjouter, onAnnuler }: { plat: Plat
         <Texte type="petit" couleur={ajoute ? C.accent : C.textSecondary}>
           {ajoute ? `✓ ${ajoute.kcal} kcal ${libelleMoment(ajoute.moment)}` : `${plat.kcal} kcal${plat.proteinesG ? ` · ${plat.proteinesG} g de protéines` : ''}`}
         </Texte>
+        {alertes.length > 0 && (
+          <Texte type="petit" couleur={C.orange}>
+            ⚠️ Contient peut-être : {alertes.join(', ')}. Vérifie les ingrédients.
+          </Texte>
+        )}
       </View>
       <Pressable
         accessibilityRole="button"

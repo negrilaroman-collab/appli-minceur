@@ -22,6 +22,19 @@ export interface Profil {
   regime?: string;
   /** Pause (fêtes, vacances) : on mange au maintien du premier au dernier jour, compris. */
   pause?: { debut: string; fin: string };
+  /** Gros repas prévus (soirée, restaurant) et jours allégés autour. Gardés après coup, pour l'objectif des jours passés. */
+  grosRepas?: GrosRepas[];
+}
+
+/** Un repas plus riche prévu d'avance (voir gros-repas.ts). */
+export interface GrosRepas {
+  date: string; // YYYY-MM-DD
+  moment: 'dejeuner' | 'diner';
+  /** kcal en plus ce jour-là ; 0 si annulé (seuls les jours allégés déjà passés sont gardés). */
+  extraKcal: number;
+  /** kcal en moins chacun des `joursLegers`. */
+  parJourKcal: number;
+  joursLegers: string[];
 }
 
 function dateDuJour(): string {
@@ -74,9 +87,33 @@ export function plancherKcal(p: Profil): number {
   return Math.max(minimumSexe, metabolismeDeBase(p));
 }
 
-export function objectifKcal(p: Profil): number {
+/** kcal en plus (jour du gros repas) ou en moins (jour allégé) ; 0 les autres jours. */
+export function correctionGrosRepas(p: Pick<Profil, 'grosRepas'>, jour: string): number {
+  const liste = p.grosRepas ?? [];
+  const prevu = liste.find((g) => g.date === jour && g.extraKcal > 0);
+  if (prevu) return prevu.extraKcal;
+  const leger = liste.find((g) => g.joursLegers.includes(jour));
+  return leger ? -leger.parJourKcal : 0;
+}
+
+/** Applique cette correction à l'objectif d'un jour. Un jour allégé ne descend jamais sous le plancher. */
+export function avecGrosRepas(p: Profil, kcal: number, jour = dateDuJour()): number {
+  const correction = correctionGrosRepas(p, jour);
+  return correction < 0 ? Math.min(kcal, Math.max(kcal + correction, Math.ceil(plancherKcal(p) / 10) * 10)) : kcal + correction;
+}
+
+/** Le profil sans ses gros repas : pour l'objectif habituel (Profil, bilan, menus), le même tous les jours. */
+export const sansGrosRepas = <P extends Profil>(p: P): P => ({ ...p, grosRepas: undefined });
+
+/** `jour` : à donner dans l'affichage, sinon le React Compiler garde l'objectif de la pause après son dernier jour. */
+export function objectifKcal(p: Profil, jour?: string): number {
+  const enMaintienForce = enPause(p, jour) && p.poidsCibleKg < p.poidsKg;
+  return enMaintienForce ? objectifHabituel(p, jour) : avecGrosRepas(p, objectifHabituel(p, jour), jour);
+}
+
+function objectifHabituel(p: Profil, jour?: string): number {
   const tdee = depenseTotale(p);
-  if (enPause(p) && p.poidsCibleKg < p.poidsKg) return Math.round(tdee / 10) * 10;
+  if (enPause(p, jour) && p.poidsCibleKg < p.poidsKg) return Math.round(tdee / 10) * 10;
   // maintien (l'ajustement des bilans s'applique aussi, sinon accepter une proposition ne changerait rien)
   if (p.poidsCibleKg >= p.poidsKg) return p.ajustementKcal ? Math.round(Math.max(tdee + p.ajustementKcal, plancherKcal(p)) / 10) * 10 : tdee;
   const deficit = Math.min(tdee * DEFICIT_PAR_RYTHME[p.rythme], DEFICIT_MAX_KCAL);
@@ -96,8 +133,8 @@ export function imc(p: Pick<Profil, 'poidsKg' | 'tailleCm'>): number {
   return p.poidsKg / (m * m);
 }
 
-export function objectifMacros(p: Profil): Macros {
-  const kcal = objectifKcal(p);
+export function objectifMacros(p: Profil, jour?: string): Macros {
+  const kcal = objectifKcal(p, jour);
   // 1,8 g/kg du poids « de référence » : le poids actuel, plafonné au poids correspondant à un IMC de 25
   // (évite des quantités énormes en cas de surpoids, sans saut brutal ni dépendance à la cible).
   const poidsRef = Math.min(p.poidsKg, 25 * (p.tailleCm / 100) ** 2);

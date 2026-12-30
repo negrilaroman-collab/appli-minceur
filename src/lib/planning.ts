@@ -76,6 +76,13 @@ export function resumeReglages(r: ReglagesMenus, moments: MomentPlanning[] = MOM
 
 export const REGLAGES_DEFAUT: ReglagesMenus = { personnes: 1, cuisine: 'normal', petitBudget: false };
 
+/** Un jour qui sort de l'ordinaire : objectif différent, ou repas laissé libre (voir menus-gros-repas.ts). */
+export interface JourPourIA {
+  kcal: number;
+  moments: MomentPlanning[];
+  grosRepas?: MomentPlanning;
+}
+
 export interface ContextePlanning {
   prenom?: string;
   objectifKcal: number;
@@ -92,7 +99,12 @@ export interface ContextePlanning {
   preferees?: string[];
   /** Ce que le coach a retenu sur la personne. */
   souvenirs?: string[];
+  /** Date → jour qui sort de l'ordinaire. */
+  parJour?: Record<string, JourPourIA>;
 }
+
+/** Ce que les menus doivent apporter ce jour-là, et pour quels repas. */
+export const jourVoulu = (c: ContextePlanning, date: string): JourPourIA => c.parJour?.[date] ?? { kcal: c.objectifKcal, moments: c.moments };
 
 // ---------- Dates ----------
 
@@ -148,6 +160,24 @@ export function kcalParRepas(objectif: number, moments: MomentPlanning[]): Recor
   return res;
 }
 
+const listeMoments = (kcal: number, moments: MomentPlanning[]) => {
+  const parRepas = kcalParRepas(kcal, moments);
+  return moments.map((m) => `${LIBELLES_MOMENT[m].toLowerCase()} (environ ${parRepas[m]} kcal)`).join(', ');
+};
+
+/** Consigne pour les jours qui ne suivent pas la règle générale. */
+function exceptions(c: ContextePlanning): string {
+  const lignes = c.dates.flatMap((d) => {
+    const j = c.parJour?.[d];
+    if (!j?.moments.length) return [];
+    const nom = `${nomJour(d)} ${d}`;
+    return j.grosRepas
+      ? [`${nom} : la personne mange à l'extérieur ou fait la fête pour le ${LIBELLES_MOMENT[j.grosRepas].toLowerCase()}, ne le prévois pas. Seulement : ${listeMoments(j.kcal, j.moments)}. Le minimum de protéines ne s'applique pas`]
+      : [`${nom} : ${j.kcal} kcal au total, soit ${listeMoments(j.kcal, j.moments)}`];
+  });
+  return lignes.length ? `\n- Exceptions, qui passent avant les deux règles précédentes : ${lignes.join(' ; ')}.` : '';
+}
+
 export function systemePlanning(c: ContextePlanning): string {
   const { personnes, cuisine, petitBudget } = c.reglages ?? REGLAGES_DEFAUT;
   const pour = personnes > 1 ? `${personnes} personnes` : 'une personne';
@@ -156,13 +186,12 @@ export function systemePlanning(c: ContextePlanning): string {
     rapide: '- Recettes très rapides : 15 minutes maximum, tout compris, tous les jours.',
     avance: '- Cuisine en avance : la personne ne cuisine que 2 fois dans la semaine (le premier jour et vers le milieu). Les déjeuners et dîners des autres jours sont des restes de ces plats, à réchauffer ou à assembler en 10 minutes. Dis dans les étapes quoi cuisiner en double et comment le conserver (3 jours maximum au frigo, sinon congélateur).',
   }[cuisine];
-  const parRepas = kcalParRepas(c.objectifKcal, c.moments);
-  const moments = c.moments.map((m) => `${LIBELLES_MOMENT[m].toLowerCase()} (environ ${parRepas[m]} kcal)`).join(', ');
+  const moments = listeMoments(c.objectifKcal, c.moments);
   return `Tu es le coach nutrition de l'appli Appli Minceur. Tu prépares à l'avance les menus de la semaine d'une personne qui veut perdre du poids sainement, en français, avec tutoiement.
 
 Règles strictes :
 - Chaque jour doit totaliser environ ${c.objectifKcal} kcal (entre ${Math.round(c.objectifKcal * 0.95)} et ${Math.round(c.objectifKcal * 1.05)} kcal), avec au moins ${c.proteinesG} g de protéines sur la journée.
-- Repas de chaque jour, dans cet ordre : ${moments}. La personne ne prend pas d'autre repas : n'en ajoute aucun, et n'en oublie aucun. Tous les jours sont aussi complets les uns que les autres, le dernier comme le premier.${c.regime ? `\n- Régime / allergies : ${c.regime}. N'utilise JAMAIS un aliment, un ingrédient ou une sauce qui ne respecte pas ça, même en petite quantité ou en option.` : ''}
+- Repas de chaque jour, dans cet ordre : ${moments}. La personne ne prend pas d'autre repas : n'en ajoute aucun, et n'en oublie aucun. Tous les jours sont aussi complets les uns que les autres, le dernier comme le premier.${exceptions(c)}${c.regime ? `\n- Régime / allergies : ${c.regime}. N'utilise JAMAIS un aliment, un ingrédient ou une sauce qui ne respecte pas ça, même en petite quantité ou en option.` : ''}
 - Cuisine française du quotidien, ingrédients faciles à trouver en supermarché, ${petitBudget ? 'petit budget : œufs, légumes secs, conserves, surgelés, légumes de saison, peu de viande et de poisson chers' : 'budget raisonnable'}. Varie les repas d'un jour à l'autre, et réutilise les mêmes ingrédients sur plusieurs jours pour limiter les courses et le gaspillage.
 ${rythme}
 - Pour chaque repas : un nom court et appétissant, les kcal et macros d'UNE portion (valeurs réalistes, tables CIQUAL), le temps en minutes, les ingrédients avec leurs quantités pour ${pour} (ex. « ${120 * personnes} g de blanc de poulet »)${personnes > 1 ? ', alors que les kcal et macros restent celles d’une seule portion' : ''}, et 2 à 5 étapes courtes.
@@ -177,8 +206,10 @@ export function demandePlanning(c: ContextePlanning): string {
 
 export function demandeRemplacement(jour: JourPlanifie, repas: RepasPlanifie, raison?: string): string {
   const autres = jour.repas.filter((r) => r.moment !== repas.moment).map((r) => r.nom).join(', ');
-  const article = repas.moment === 'collation' ? 'une autre' : 'un autre';
-  return `Propose ${article} ${LIBELLES_MOMENT[repas.moment].toLowerCase()} pour ${nomJour(jour.date)}, d'environ ${repas.kcal} kcal et ${repas.proteinesG} g de protéines, différent de « ${repas.nom} »${autres ? ` et des autres repas du jour (${autres})` : ''}.${raison ? ` ${raison}` : ''}`;
+  const article = `${repas.moment === 'collation' ? 'une' : 'un'}${repas.nom ? ' autre' : ''}`;
+  // Sans nom : rien n'était prévu à ce moment-là.
+  const differents = [...(repas.nom ? [`de « ${repas.nom} »`] : []), ...(autres ? [`des autres repas du jour (${autres})`] : [])].join(' et ');
+  return `Propose ${article} ${LIBELLES_MOMENT[repas.moment].toLowerCase()} pour ${nomJour(jour.date)}, d'environ ${repas.kcal} kcal et ${repas.proteinesG} g de protéines${differents ? `, différent ${differents}` : ''}.${raison ? ` ${raison}` : ''}`;
 }
 
 // ---------- Schémas de réponse (Gemini) ----------
@@ -254,7 +285,7 @@ export function nettoyerRepas(brut: any, momentParDefaut?: MomentPlanning): Repa
 export function nettoyerPlanning(brut: any, dates: string[]): Pick<Planning, 'jours' | 'courses' | 'conseil'> {
   const joursBruts: any[] = Array.isArray(brut?.jours) ? brut.jours : [];
   const jours: JourPlanifie[] = dates.map((date, i) => {
-    const source = joursBruts.find((j) => j?.date === date) ?? joursBruts[i];
+    const source = joursBruts.find((j) => j?.date === date) ?? (dates.includes(joursBruts[i]?.date) ? undefined : joursBruts[i]);
     const repas: RepasPlanifie[] = [];
     for (const r of Array.isArray(source?.repas) ? source.repas : []) {
       const propre = nettoyerRepas(r);
@@ -287,27 +318,41 @@ export function ecartJour(j: JourPlanifie, objectif: number): 'ok' | 'trop' | 'p
 // ---------- Vérification régime / allergies (filet de sécurité) ----------
 
 const FAMILLES: Record<string, string[]> = {
-  porc: ['porc', 'jambon', 'lardon', 'bacon', 'chorizo', 'saucisson', 'saucisse', 'rillette', 'pancetta', 'coppa', 'andouille', 'boudin'],
-  noix: ['noix', 'noisette', 'amande', 'cajou', 'pistache', 'pécan', 'pecan', 'macadamia', 'praliné', 'nutella', 'frangipane'],
-  arachide: ['arachide', 'cacahuète', 'cacahuete', 'beurre de cacahuète'],
-  lait: ['lait', 'fromage', 'yaourt', 'yogourt', 'crème', 'creme', 'beurre', 'skyr', 'mozzarella', 'emmental', 'parmesan', 'comté', 'feta', 'ricotta', 'fromage blanc', 'cottage', 'whey', 'chèvre', 'gruyère', 'raclette', 'béchamel'],
-  gluten: ['blé', 'farine', 'pain', 'pâtes', 'pates', 'spaghetti', 'penne', 'tagliatelle', 'semoule', 'couscous', 'boulgour', 'orge', 'seigle', 'épeautre', 'biscotte', 'tortilla', 'wrap', 'chapelure', 'pita', 'lasagne', 'nouilles de blé', 'muesli', 'avoine'],
-  oeuf: ['œuf', 'oeuf', 'omelette', 'mayonnaise'],
-  poisson: ['poisson', 'saumon', 'thon', 'cabillaud', 'colin', 'merlu', 'sardine', 'maquereau', 'truite', 'lieu noir', 'sole', 'dorade', 'bar', 'surimi', 'anchois', 'hareng'],
-  'fruits de mer': ['crevette', 'moule', 'huître', 'crabe', 'homard', 'langoustine', 'calamar', 'seiche', 'poulpe', 'saint-jacques', 'coquillage', 'gambas', 'surimi'],
-  soja: ['soja', 'tofu', 'tempeh', 'edamame', 'tamari'],
-  sésame: ['sésame', 'sesame', 'tahini', 'houmous', 'hummus'],
-  boeuf: ['bœuf', 'boeuf', 'steak', 'veau', 'bavette', 'entrecôte', 'rumsteak'],
-  alcool: ['vin', 'vin blanc', 'vin rouge', 'bière', 'rhum', 'cognac', 'porto', 'calvados'],
+  porc: ['porc', 'jambon', 'lardon', 'bacon', 'chorizo', 'saucisson', 'saucisse', 'rillette', 'pancetta', 'coppa', 'andouille', 'boudin', 'salami', 'pepperoni', 'chipolata', 'mortadelle', 'guanciale', 'speck', 'lard', 'cochon', 'saindoux', 'prosciutto', 'serrano', 'jambonneau', 'andouillette', 'cervelas', 'knack', 'knacki', 'poitrine fumée', 'allumettes fumées', 'échine', 'petit salé', 'rosette', 'porcelet', 'nduja', 'carbonara', 'croque-monsieur', 'quiche lorraine', 'tartiflette', 'charcuterie'],
+  noix: ['noix', 'noisette', 'amande', 'cajou', 'pistache', 'pécan', 'pecan', 'macadamia', 'praliné', 'nutella', 'frangipane', 'massepain', 'gianduja', 'pralin', 'praline', 'nougat', 'nougatine', 'calisson', 'amaretti', 'amaretto', 'dukkah', 'baklava', 'macaron', 'financier', 'galette des rois', 'pesto', 'fruits à coque', 'fruit à coque', 'oléagineux', 'pâte à tartiner', 'amandine'],
+  arachide: ['arachide', 'cacahuète', 'cacahuete', 'cacahouète', 'cacahouete', 'beurre de cacahuète', 'cacahuette', 'cacahouette', 'peanut', 'satay', 'saté', 'mafé', 'pad thaï'],
+  lait: ['lait', 'fromage', 'yaourt', 'yogourt', 'crème', 'creme', 'beurre', 'skyr', 'mozzarella', 'emmental', 'parmesan', 'comté', 'feta', 'ricotta', 'fromage blanc', 'cottage', 'whey', 'chèvre', 'gruyère', 'raclette', 'béchamel', 'mascarpone', 'camembert', 'brie', 'cheddar', 'burrata', 'roquefort', 'reblochon', 'halloumi', 'kéfir', 'petit-suisse', 'gouda', 'edam', 'mimolette', 'cantal', 'saint-nectaire', 'munster', 'gorgonzola', 'pecorino', 'grana padano', 'provolone', 'boursin', 'philadelphia', 'cream cheese', 'cheeseburger', 'saint-môret', 'st môret', 'tomme', 'morbier', 'beaufort', 'faisselle', 'lassi', 'ghee', 'lactosérum', 'caséine', 'babeurre', 'petits-suisse', 'petits suisse', 'petit suisse', 'bleu d\'auvergne', 'fourme', 'mozza', 'emmenthal', 'cancoillotte', 'maroilles', 'époisses', 'paneer', 'labneh', 'fêta', 'parmigiano', 'tzatziki', 'raita', 'panna cotta', 'tiramisu', 'gratin dauphinois', 'quiche', 'tartiflette', 'aligot', 'carbonara', 'pesto', 'milkshake', 'cheesecake', 'flan'],
+  gluten: ['blé', 'farine', 'pain', 'pâtes', 'pates', 'spaghetti', 'penne', 'tagliatelle', 'semoule', 'couscous', 'boulgour', 'orge', 'seigle', 'épeautre', 'biscotte', 'tortilla', 'wrap', 'chapelure', 'pita', 'lasagne', 'nouilles de blé', 'muesli', 'avoine', 'pâte brisée', 'pâte feuilletée', 'pâte à pizza', 'pizza', 'baguette', 'brioche', 'croissant', 'gnocchi', 'macaroni', 'fusilli', 'vermicelle', 'crouton', 'croûton', 'seitan', 'froment', 'kamut', 'boulghour', 'bulgur', 'pâte à tarte', 'pâte filo', 'pâte sablée', 'pâte à pain', 'feuille de brick', 'feuilles de brick', 'brick', 'naan', 'bagel', 'focaccia', 'ciabatta', 'fougasse', 'bretzel', 'cracker', 'blini', 'pancake', 'crêpe', 'gaufre', 'cookie', 'biscuit', 'gâteau', 'cake', 'muffin', 'madeleine', 'burger', 'hamburger', 'cheeseburger', 'sandwich', 'croque-monsieur', 'quiche', 'tarte', 'kebab', 'fajitas', 'burrito', 'samoussa', 'ramen', 'udon', 'ravioli', 'tortellini', 'linguine', 'rigatoni', 'farfalle', 'coquillette', 'cannelloni', 'panko', 'panure', 'pané', 'nugget', 'cordon bleu', 'taboulé', 'malt', 'bière', 'sauce soja', 'nouille'],
+  oeuf: ['œuf', 'oeuf', 'omelette', 'mayonnaise', 'mayo', 'aïoli', 'béarnaise', 'hollandaise', 'meringue', 'crème anglaise', 'carbonara', 'flan', 'frittata', 'clafoutis', 'pain perdu', 'tortilla espagnole', 'quiche', 'crêpe', 'gaufre', 'pancake', 'brioche', 'tiramisu', 'soufflé', 'macaron', 'chakchouka', 'shakshuka', 'albumine'],
+  poisson: ['poisson', 'saumon', 'thon', 'cabillaud', 'colin', 'merlu', 'sardine', 'maquereau', 'truite', 'lieu noir', 'sole', 'dorade', 'bar', 'surimi', 'anchois', 'hareng', 'daurade', 'lieu jaune', 'merlan', 'morue', 'brandade', 'haddock', 'flétan', 'lotte', 'raie', 'rouget', 'espadon', 'tilapia', 'panga', 'sandre', 'brochet', 'églefin', 'limande', 'turbot', 'anguille', 'nuoc-mâm', 'nuoc mam', 'tarama', 'sushi', 'sashimi', 'bouillabaisse', 'tapenade', 'worcestershire', 'fish and chips'],
+  'fruits de mer': ['crevette', 'moule', 'huître', 'crabe', 'homard', 'langoustine', 'calamar', 'seiche', 'poulpe', 'saint-jacques', 'coquillage', 'gambas', 'surimi', 'calmar', 'encornet', 'langouste', 'écrevisse', 'bulot', 'huitre', 'fruits de mer', 'crustacé', 'tourteau', 'saint jacques', 'st-jacques', 'st jacques', 'palourde', 'pétoncle', 'bigorneau', 'scampi', 'paella', 'bisque', 'chipiron', 'supion', 'pieuvre'],
+  soja: ['soja', 'tofu', 'tempeh', 'edamame', 'tamari', 'miso', 'shoyu', 'teriyaki', 'natto'],
+  sésame: ['sésame', 'sesame', 'tahini', 'houmous', 'hummus', 'tahin', 'tahiné', 'houmos', 'hoummous', 'gomasio', 'halva', 'zaatar', 'falafel', 'dukkah'],
+  boeuf: ['bœuf', 'boeuf', 'steak', 'veau', 'bavette', 'entrecôte', 'rumsteak', 'rosbif', 'faux-filet', 'onglet', 'bourguignon', 'bolognaise', 'pot-au-feu', 'rumsteck', 'bifteck', 'bresaola', 'pastrami', 'carpaccio'],
+  alcool: ['vin', 'vin blanc', 'vin rouge', 'bière', 'rhum', 'cognac', 'porto', 'calvados', 'cidre', 'champagne', 'whisky', 'vodka', 'marsala', 'madère', 'kirsch', 'liqueur', 'armagnac', 'amaretto', 'limoncello', 'saké', 'mirin', 'bourguignon', 'tequila', 'pastis', 'grand marnier'],
+  moutarde: ['moutarde', 'vinaigrette', 'mayonnaise'],
+  céleri: ['céleri', 'celeri', 'rémoulade'],
+  lupin: ['lupin'],
+  sulfites: ['sulfite'],
 };
-FAMILLES.viande = ['viande', 'poulet', 'dinde', 'canard', 'agneau', 'lapin', 'jambon', 'steak', 'haché', 'merguez', ...FAMILLES.porc, ...FAMILLES.boeuf];
+FAMILLES.viande = ['viande', 'poulet', 'dinde', 'canard', 'agneau', 'lapin', 'jambon', 'steak', 'merguez', 'escalope', 'volaille', 'poule', 'pintade', 'magret', 'foie gras', 'gésier', 'caille', 'gigot', 'filet mignon', 'kebab', 'kefta', 'nugget', 'cordon bleu', 'hachis parmentier', 'chili con carne', ...FAMILLES.porc, ...FAMILLES.boeuf];
+
+// « sans lactose » contient encore les protéines du lait : il n'excuse que l'intolérance au lactose.
+FAMILLES['protéines de lait'] = FAMILLES.lait;
+/** Aliments surveillés seuls : « allergie au saumon » ne doit pas interdire tous les poissons. */
+const SEULS = ['saumon', 'thon', 'cabillaud', 'crabe', 'homard', 'moule', 'huître', 'calamar', 'tofu', 'poulet', 'volaille', 'dinde', 'agneau', 'canard', 'jambon', 'kiwi', 'fraise', 'banane', 'mangue', 'ananas', 'pêche', 'pomme', 'tomate', 'avocat', 'carotte', 'lentille', 'pois chiche', 'petits pois', 'fève', 'maïs', 'sarrasin', 'ail', 'oignon', 'champignon', 'châtaigne', 'coco', 'muscade', 'pignon', 'seigle', 'orge', 'avoine', 'vin'];
+for (const m of SEULS) FAMILLES[m] ??= [m];
+const motEntier = (mot: string) => new RegExp(`(^|[^\\p{L}])${mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(e?s|x|e)?(?![\\p{L}])`, 'u');
 
 const SYNONYMES: [RegExp, string[]][] = [
-  [/porc|halal|casher|kasher/, ['porc']],
-  [/noix|fruits? (à|a) coque|amande|noisette|cajou|pistache/, ['noix']],
-  [/arachide|cacahu/, ['arachide']],
-  [/lactose|lait|laitier|fromage/, ['lait']],
-  [/gluten|c(œ|oe)liaque|bl(é|e)\b/, ['gluten']],
+  [/porc|cochon|charcuterie|hall?[aâ]l|[ck]as?c?h[eè]r|kosher|musulman/, ['porc']],
+  [/hall?[aâ]l|musulman/, ['alcool']],
+  [/noix(?! de (coco|muscade))|fruits? (à|a) coque|amande|noisette|cajou|pistache|p[ée]can|macadamia/, ['noix']],
+  [/arachide|cacah(u|ou)|peanut/, ['arachide']],
+  [/lactose/, ['lait']],
+  [/lait(?! de coco)|fromage|cas[ée]ine|(?<!\p{L})a?plv(?!\p{L})|yaourt|cr[èe]me|(?<!\p{L})beurre(?! de cacah)|dairy/u, ['lait', 'protéines de lait']],
+  // Pas de \b après « é » : ce n'est pas une lettre pour \b, et « allergie au blé » passait à travers.
+  [/gluten|c(œ|oe|é|e)liaque|froment|[ée]peautre|(?<!\p{L})bl(é|e)(?!\p{L})/u, ['gluten']],
   [/\b(œ|oe)ufs?\b/, ['oeuf']],
   [/poisson/, ['poisson']],
   [/fruits? de mer|crustac|coquillage|mollusque|crevette/, ['fruits de mer']],
@@ -315,22 +360,57 @@ const SYNONYMES: [RegExp, string[]][] = [
   [/s(é|e)same/, ['sésame']],
   [/b(œ|oe)uf/, ['boeuf']],
   [/alcool/, ['alcool']],
-  [/v(é|e)g(é|e)tarien|pas de viande|sans viande/, ['viande', 'poisson', 'fruits de mer']],
-  [/v(é|e)gan|v(é|e)g(é|e)talien/, ['viande', 'poisson', 'fruits de mer', 'lait', 'oeuf']],
-  [/pesco/, ['viande']],
+  [/moutarde/, ['moutarde']],
+  [/c(é|e)leri/, ['céleri']],
+  [/lupin/, ['lupin']],
+  [/sulfite|dioxyde de soufre|(?<!\p{L})e ?22[0-8]/u, ['sulfites']],
+  [/v(é|e)g(é|e)tar|(?<!\p{L})v(é|e)g(é|e)(?!\p{L})|veggie|(pas|plus|aucune|sans|jamais|ni)( de)? viandes?(?!\p{L}| rouge)/u, ['viande', 'poisson', 'fruits de mer']],
+  [/v(é|e)gan|v(é|e)g(é|e)tali/, ['viande', 'poisson', 'fruits de mer', 'lait', 'protéines de lait', 'oeuf']],
+  [/viande rouge/, ['boeuf', 'agneau']],
+  [/pesco|pesc(é|e)t/, ['viande']],
 ];
 
 /** Familles d'aliments à éviter, devinées depuis le texte libre « régime ou allergies ». */
 export function famillesInterdites(regime?: string): string[] {
   // « œ » n'est pas une lettre pour \b : sans ce remplacement, « allergie aux œufs » ne serait pas reconnu.
-  const t = (regime ?? '').toLowerCase().replace(/œ/g, 'oe');
+  const t = (regime ?? '').normalize('NFC').toLowerCase().replace(/œ/g, 'oe');
   if (!t.trim()) return [];
   const res = new Set<string>();
   for (const [motif, familles] of SYNONYMES) if (motif.test(t)) familles.forEach((f) => res.add(f));
+  for (const m of SEULS) if (motEntier(m).test(t) && !(m === 'coco' && /noix \(sauf|sauf|hors/.test(t))) res.add(m);
   // « pescetarien » mange du poisson : on retire ce que « végétarien » aurait pu ajouter.
-  if (/pesco|pesc(é|e)tarien/.test(t)) ['poisson', 'fruits de mer'].forEach((f) => res.delete(f));
+  if (/pesco|pesc(é|e)t/.test(t)) ['poisson', 'fruits de mer'].forEach((f) => res.delete(f));
   return [...res];
 }
+
+/** Ce qui suit « sans » : « sans gluten ni lait » → « gluten », « lait ». Vide si le texte ne dit pas « sans ». */
+const SANS = /(?<!\p{L})sans\s+(?!lait\s+cru)(?:aucune?\s+)?((?:produits?\s+)?\p{L}+(?:\s+(?:à coque|de mer))?)((?:\s+ni\s+(?:de\s+)?\p{L}+)*)/gu;
+// « sans noisettes » ne dit rien des amandes, « sans blé » rien du seigle : seul le nom de toute la famille l'excuse.
+const PARTIEL = /^(noix|amande|noisette|cajou|pistache|pécan|bl[ée]|froment|épeautre|fromage|cr[èe]me|beurre|yaourt|crevette|coquillage|crustac|mollusque)/;
+function ditSans(texte: string): string[] {
+  return [...texte.matchAll(SANS)].flatMap((m) => [m[1], ...m[2].split(/\s+ni\s+(?:de\s+)?/).filter(Boolean)]).filter((x) => !PARTIEL.test(x));
+}
+
+/** Faux amis : le mot interdit n'est là que par le nom (« noix de coco », « haricots beurre »). */
+const VEGETAL = "(?:végéta\\p{L}+|v[ée]gan\\p{L}*|veggie|(?:de|au) (?:soja|tofu|lentilles|pois chiches|seitan))";
+const SANS_DANGER: [RegExp, string][] = [
+  [/noix de (coco|muscade|veau|bœuf|boeuf|porc|jambon|beurre|(?:saint|st)[- ]jacques)/g, '$1'],
+  [/noisettes? de beurre|beurre noisette/g, 'beurre'],
+  [/pommes? noisettes?/g, 'pomme de terre'],
+  [/lait (?:d'|de |au )?(amande|avoine|soja|coco|riz|noisette|végétal)/g, '$1'],
+  [/(?:crème|yaourt|beurre) (?:d'|de |au |à la )(amande|avoine|soja|coco|riz|noisette|cajou|marron|cacao|karité|sésame)/gu, '$1'],
+  [/(?:yaourt|fromage) (?:végétal|vegan|végane)/g, 'végétal'],
+  [/haricots? beurre/g, 'haricots'],
+  [/(?:farines?|pains?|semoules?|pâtes?|tortillas?|vermicelles?|nouilles?|galettes?) (?:d'|de )(riz|maïs|lentilles|pois chiches?|coco|châtaigne|quinoa|soja|amande)/g, '$1'],
+  [/farine de sarrasin/g, 'sarrasin'],
+  [/courges? spaghettis?|(?:spaghettis?|tagliatelles?|lasagnes?) de courgettes?/g, 'courge'],
+  [/tortilla espagnole/g, 'omelette'],
+  [/vinaigre (?:de vin|de cidre|d'alcool)/g, 'vinaigre'],
+  [/(?:jambon|lardons?|allumettes|bacon|rillettes) de (dinde|volaille|poulet|bœuf|boeuf|canard|thon|saumon)/g, '$1'],
+  [new RegExp(`(?:steaks?|escalopes?|saucisses?|jambon|lardons?|bacon|nuggets?|bolognaise|kebab|merguez|chipolatas?|kefta|burgers?) (?:hachés? )?(${VEGETAL})`, 'gu'), '$1'],
+  [/steaks? de (thon|saumon|dinde)/g, '$1'],
+  [/moules? à (?:gâteau|cake|tarte|manqué)/g, 'plat'],
+];
 
 /** Mots interdits trouvés dans le nom ou les ingrédients d'un repas. */
 export function alertesRepas(r: Pick<RepasPlanifie, 'nom' | 'ingredients'>, familles: string[]): string[] {
@@ -338,18 +418,19 @@ export function alertesRepas(r: Pick<RepasPlanifie, 'nom' | 'ingredients'>, fami
   // « pâtes sans gluten », « yaourt sans lactose » : l'ingrédient est choisi exprès. On le saute,
   // et le même mot dans le nom du plat (« Pâtes au pesto ») est alors excusé.
   // « lait d'amande » n'est pas du lait de vache (mais l'amande reste vérifiée).
-  const morceaux = [r.nom, ...r.ingredients].map((t) => t.toLowerCase());
-  const voulus = morceaux.filter((t) => /\bsans\s/.test(t)).join(' | ');
-  const texte = morceaux
-    .filter((t) => !/\bsans\s/.test(t))
-    .join(' | ')
-    .replace(/lait (d'|d’|de )(amande|avoine|soja|coco|riz|noisette)/g, '$2');
+  // « beurre de cacahuète sans sucre » contient bien de l'arachide : « sans » n'excuse que ce qui le suit.
+  const morceaux = [r.nom, ...r.ingredients].map((t) => {
+    const texte = SANS_DANGER.reduce((x, [motif, par]) => x.replace(motif, par), t.normalize('NFC').toLowerCase().replace(/’/g, "'"));
+    return { texte: texte.replace(SANS, ' '), sans: ditSans(texte).flatMap((x) => famillesInterdites(x)) };
+  });
   const trouves = new Set<string>();
   for (const f of familles) {
+    // « pâtes sans gluten » excuse le nom du plat, jamais une autre ligne d'ingrédient (« pain de mie »).
+    const voulus = morceaux.some((m) => m.sans.includes(f));
+    const texte = morceaux.filter((m, i) => !m.sans.includes(f) && !(i === 0 && voulus)).map((m) => m.texte).join(' | ').replace(f === 'arachide' ? /(?!)/ : /beurre de (?=cacah)/g, '');
     for (const mot of FAMILLES[f] ?? []) {
       // Mot entier (pluriel accepté) : « lait » ne doit pas trouver « laitue ».
-      const motif = new RegExp(`(^|[^\\p{L}])${mot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(e?s|x|e)?(?![\\p{L}])`, 'u');
-      if (motif.test(texte) && !motif.test(voulus)) trouves.add(mot);
+      if (motEntier(mot).test(texte)) trouves.add(mot);
     }
   }
   return [...trouves];

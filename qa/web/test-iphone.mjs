@@ -113,7 +113,7 @@ async function iphone({ installee = true, donnees = true, sw = 'block' } = {}) {
     const demande = q.postDataJSON().contents.at(-1).parts.at(-1).text ?? '';
     const texte = demande.startsWith('Prépare mes menus')
       ? JSON.stringify(menusSemaine(demande, q.postDataJSON().system_instruction.parts[0].text))
-      : /^Propose une? autre/.test(demande)
+      : /^Propose une? /.test(demande)
         ? JSON.stringify(repasMenu('diner', 'Salade de lentilles et feta', 540, ['200 g de lentilles', '80 g de feta']))
         : demande.startsWith('Donne une autre réponse')
           ? 'Autre idée : une soupe de légumes avec deux œufs durs.\n[[SUITE|Merci]]'
@@ -634,6 +634,101 @@ const tests = {
     await page.getByText('Prénom (facultatif)').filter({ visible: true }).waitFor();
     return { ctx, erreurs };
   },
+  async 'Sport : progresser sans matériel (répétitions, objectif, records)'() {
+    const { ctx, page, photo, erreurs, onglet } = await iphone();
+    const donnees = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const essai = process.env.APPLI_ESSAI === '1';
+    await page.goto(URL_APPLI);
+    await page.evaluate((essai) => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      const jour = (n) => new Date(Date.now() - n * 864e5).toLocaleDateString('sv-SE');
+      d.sansEchauffement = true;
+      if (essai) d.historiqueReps = {
+        'Pompes (genoux si besoin)': [[21, 6], [14, 8], [7, 9], [3, 11]].map(([n, r]) => ({ date: jour(n), n: r, ressenti: 'bien' })),
+        'Squat au poids du corps': [{ date: jour(3), n: 18, ressenti: 'facile' }],
+      };
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    }, essai);
+    await page.reload();
+    await onglet('Sport');
+    await vu('▶ Démarrer la séance guidée').waitFor();
+    if (essai) {
+      await vu('repos 60 s · dernière fois 11 reps').scrollIntoViewIfNeeded();
+      await photo('reps-01-programme');
+    }
+    await vu('▶ Démarrer la séance guidée').click();
+    if (essai) await vu(/18 reps\. 15 reps suffisent cette semaine/).waitFor();
+    const champ = page.getByLabel('RÉPÉTITIONS').or(page.getByRole('textbox')).filter({ visible: true }).first();
+    const exos = ['Squat au poids du corps', 'Pompes (genoux si besoin)', 'Fentes alternées', 'Rowing avec une serviette ou sous une table', 'Gainage planche'];
+    for (const [k, nom] of exos.entries()) {
+      await vu(nom, { exact: true }).waitFor();
+      if (essai && k === 1) {
+        await vu('Dernière fois : 11 reps · vise 12 reps').waitFor();
+        await page.waitForTimeout(500);
+        await photo('reps-02-objectif');
+      }
+      await vu(/érie faite ✓/).click();
+      await vu('Passer le repos').click();
+      await vu(/érie faite ✓/).click();
+      if (essai) {
+        await vu(`${nom} : fini ✓`).waitFor();
+        if (k === 1) {
+          assert.equal(await champ.inputValue(), '12'); // proposé : l'objectif
+          await page.getByRole('button', { name: 'Ajouter 1 rep' }).click();
+          await page.waitForTimeout(300);
+          await photo('reps-03-saisie');
+          await vu('🙂 Juste bien').click();
+        } else if (k === 2) {
+          // Vide : impossible de valider ; puis tapé à la main.
+          await champ.fill('');
+          assert.ok(await page.getByRole('button', { name: /Trop dur/ }).isDisabled());
+          await champ.fill('9');
+          await vu('🥵 Trop dur').click();
+        } else if (k === 4) {
+          await vu('j’aurais pu tenir plus longtemps').waitFor();
+          await page.getByRole('button', { name: 'Ajouter 5 s' }).click();
+          await vu('😎 Facile').click();
+        } else await vu('Passer (sans noter)').click();
+      }
+      if (k < 4) await vu('Passer le repos').click();
+    }
+    await vu('Séance terminée !').waitFor();
+    const d = await donnees();
+    assert.equal(d.seancesFaites.length, 1);
+    if (!essai) {
+      // Pas encore validée : rien ne change dans la version de tout le monde.
+      assert.equal(d.historiqueReps, undefined);
+      await vu('Fermer', { exact: true }).click();
+      await vu('Progrès', { exact: true }).click();
+      await vu(/^Avec des haltères ou à la salle/).waitFor();
+      await vu('Une charge en hausse').waitFor();
+      return { ctx, erreurs };
+    }
+    await vu('🏆 Record ! Pompes (genoux si besoin) : 13 reps').waitFor();
+    await photo('reps-04-fin');
+    const h = Object.entries(d.historiqueReps).map(([nom, l]) => [nom, l.length, l.at(-1).n, l.at(-1).ressenti]);
+    assert.deepEqual(h, [['Pompes (genoux si besoin)', 5, 13, 'bien'], ['Squat au poids du corps', 1, 18, 'facile'], ['Fentes alternées', 1, 9, 'dur'], ['Gainage planche', 1, 25, 'facile']]);
+    await vu('Fermer', { exact: true }).click();
+    await vu('Progrès', { exact: true }).click();
+    await page.getByRole('button', { name: /^Pompes \(genoux/ }).click();
+    await page.getByLabel(/^Courbe : 6 reps le .*, 13 reps le/).waitFor();
+    await vu('Fentes alternées', { exact: true }).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await photo('reps-05-courbe');
+    await vu('Un record battu').waitFor();
+    await vu('Un record battu').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await photo('reps-06-trophees');
+    const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(large <= 0, `Progrès déborde de ${large} px`);
+    // Relance : la prochaine fois, l'objectif part de la nouvelle série.
+    await page.reload();
+    await onglet('Sport');
+    await vu('Programme', { exact: true }).click();
+    await vu(/dernière fois 13 reps/).waitFor();
+    return { ctx, erreurs };
+  },
   async 'Sport : échauffement, séance, remplacement et progrès'() {
     const { ctx, page, photo, erreurs, onglet } = await iphone();
     const donnees = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
@@ -704,6 +799,8 @@ const tests = {
         // Pompes : pas de charge. Dernier exercice (rowing haltère) : on passe la saisie.
         if (serie === 8) await vu('Passer (sans noter de charge)').click();
       }
+      // Sans charge (pompes, pont fessier) : l'appli d'essai demande les répétitions.
+      if (process.env.APPLI_ESSAI === '1' && (serie === 4 || serie === 6)) await vu('Passer (sans noter)').click();
       if (serie < 8) await vu('Passer le repos').click();
     }
     await vu('Séance terminée !').waitFor();
@@ -934,6 +1031,174 @@ const tests = {
     await page.getByLabel(`Voir les repas du ${jour}`).waitFor();
     await page.getByLabel('Jour suivant').click();
     await vu('Revenir à aujourd’hui').click();
+    return { ctx, erreurs };
+  },
+  async 'Repas : gros repas prévu (annoncer, accueil, jour J, profil, annuler)'() {
+    const { ctx, page, erreurs, photo, dialogue, onglet } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const profil = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')).profil);
+    const midi = new Date();
+    midi.setHours(12, 0, 0, 0);
+    await page.clock.install({ time: midi });
+    await page.goto(`${URL_APPLI}repas`);
+    await vu('Au restaurant ? Le coach t’aide à choisir').waitFor();
+    // Pas encore validée : absente de la version de tout le monde.
+    if (process.env.APPLI_ESSAI !== '1') {
+      assert.equal(await page.getByText(/Gros repas/).count(), 0);
+      return { ctx, erreurs };
+    }
+    const total = async () => Number((await vu(/^\d+ \/ \d+ kcal/i).textContent()).match(/\/ (\d+)/)[1]);
+    const base = await total();
+    await vu('Gros repas prévu ? Prépare ta semaine').click();
+    await vu('TON OBJECTIF, JOUR PAR JOUR').waitFor();
+    await page.clock.runFor(600);
+    await photo('gros-repas-01-fenetre');
+    await vu('Demain', { exact: true }).click();
+    await vu('Fête', { exact: true }).click();
+    await vu(/^150 kcal de moins pendant 6 jours.*Ta moyenne ne bouge pas/).waitFor();
+    await photo('gros-repas-02-fete');
+    await vu('C’est prévu').click();
+    await vu(/^Gros repas demain soir : 900 kcal en plus ce jour-là/).waitFor();
+    assert.equal(await total(), base);
+    // Un deuxième gros repas : les jours déjà allégés ne le sont pas deux fois.
+    await vu(/^Gros repas demain soir/).click();
+    await vu(/^Tes autres jours ne sont pas allégés davantage : ce serait trop bas/).waitFor();
+    await page.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+    // L'accueil le rappelle ; enregistrer le Profil ne l'efface pas et montre l'objectif habituel.
+    await onglet("Aujourd'hui");
+    await vu(/^Gros repas demain soir/).waitFor();
+    await page.clock.runFor(2000);
+    await page.waitForTimeout(500);
+    await photo('gros-repas-03-accueil');
+    await onglet('Profil');
+    await vu(new RegExp(`^Objectif : ${base} kcal`)).waitFor();
+    await page.getByPlaceholder('Roman').filter({ visible: true }).fill('Sam');
+    await vu('Enregistrer', { exact: true }).click();
+    await vu('Salut Sam 👋').waitFor();
+    assert.equal((await profil()).grosRepas.length, 1);
+    // Le jour J, puis un jour allégé.
+    const aller = async (n) => {
+      const d = new Date(midi);
+      d.setDate(d.getDate() + n);
+      await page.clock.setSystemTime(d);
+      await page.goto(`${URL_APPLI}repas`);
+      await vu('Dîner', { exact: true }).click();
+    };
+    await aller(1);
+    await vu(/^Gros repas ce soir : 900 kcal en plus aujourd’hui/).waitFor();
+    assert.equal(await total(), base + 900);
+    await photo('gros-repas-04-jour-j');
+    const dinerPrevu = Number((await vu(/Au dîner, vise environ/).textContent()).match(/(\d+) kcal/)[1]);
+    await vu('Déjeuner', { exact: true }).click();
+    const midiPrevu = Number((await vu(/Au déjeuner, vise environ/).textContent()).match(/(\d+) kcal/)[1]);
+    assert.ok(dinerPrevu > 1300 && midiPrevu < base * 0.6, `${dinerPrevu} / ${midiPrevu}`);
+    await aller(2);
+    await vu(/^Gros repas hier soir : 150 kcal de moins aujourd’hui/).waitFor();
+    assert.equal(await total(), base - 150);
+    await photo('gros-repas-05-lendemain');
+    // Arrêter : l'objectif habituel revient, hier garde le sien.
+    await vu(/^Gros repas hier soir/).click();
+    await page.getByRole('button', { name: 'Arrêter : hier soir' }).click();
+    await dialogue.getByText('Arrêter', { exact: true }).click();
+    await page.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+    await vu('Gros repas prévu ? Prépare ta semaine').waitFor();
+    assert.equal(await total(), base);
+    await page.getByLabel('Jour précédent').click();
+    assert.equal(await total(), base + 900);
+    return { ctx, erreurs };
+  },
+  async 'Repas : recettes maison (créer, noter une part, au poids, modifier, supprimer)'() {
+    const { ctx, page, erreurs, photo, dialogue } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const donnees = () => page.evaluate(() => JSON.parse(localStorage.getItem('appli-minceur/v1')));
+    await page.goto(`${URL_APPLI}repas`);
+    await vu('Dîner', { exact: true }).click();
+    await vu('Aliments', { exact: true }).click();
+    await vu('Compose ton assiette').waitFor();
+    // Pas encore validée : absente de la version de tout le monde.
+    if (process.env.APPLI_ESSAI !== '1') {
+      assert.equal(await page.getByText('Mes recettes maison').count(), 0);
+      return { ctx, erreurs };
+    }
+    // Un produit déjà scanné sert d'ingrédient.
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      const produit = { code: '1', nom: 'Épices chili', marque: 'Test', image: null, kcal100g: 300, proteines100g: 10, glucides100g: 40, lipides100g: 10, sucres100g: null, sel100g: null, graissesSaturees100g: null, portionG: null, portionTexte: null, nutriScore: null, nova: null, additifs: [], niveaux: {}, bio: false, liquide: false, allergenes: [], traces: [], ingredients: '', vegetarien: null };
+      d.produitsScannes = [{ produit, grammes: 20 }];
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await vu('Dîner', { exact: true }).click();
+    await vu('Aliments', { exact: true }).click();
+    await page.waitForTimeout(400);
+    await photo('recettes-01-vide');
+    await vu('+ Créer une recette').click();
+    await vu('Enregistrer la recette').click();
+    await vu('Donne un nom à ta recette.').waitFor();
+    await page.getByLabel('Nom du plat').fill('Chili maison');
+    const chercher = page.getByLabel('Chercher un aliment').last();
+    for (const [mot, nom] of [['boeuf hache 5', 'Bœuf haché 5 % cru'], ['haricots rouges', 'Haricots rouges cuits'], ['tomates conc', 'Tomates concassées en boîte'], ['epices', 'Épices chili (Test)']]) {
+      await chercher.fill(mot);
+      await page.getByLabel(`Ajouter ${nom}`).click();
+    }
+    // Clavier ouvert (écran réduit) et 4 ingrédients déjà choisis : le résultat reste visible au-dessus du bouton.
+    const taille = page.viewportSize();
+    await page.setViewportSize({ width: taille.width, height: 480 });
+    await chercher.fill('riz');
+    await page.waitForTimeout(600);
+    const [riz, bouton] = await Promise.all([page.getByLabel('Ajouter Riz blanc cuit').last().boundingBox(), vu('Enregistrer la recette').boundingBox()]);
+    assert.ok(riz.y > 0 && riz.y + riz.height < bouton.y, `Résultat caché par le bas de la fenêtre : ${riz.y} / ${bouton.y}`);
+    await chercher.fill('');
+    await page.setViewportSize(taille);
+    // Toucher un poids le sélectionne : taper le remplace.
+    await page.getByLabel('Grammes de Bœuf haché 5 % cru').click();
+    await page.waitForTimeout(200);
+    await page.keyboard.type('500');
+    await page.getByLabel('Grammes de Haricots rouges cuits').fill('400');
+    // 625 + 460 + 100 + 60 = 1 245 kcal, en 4 parts.
+    await vu('1 part = 311 kcal').waitFor();
+    await page.waitForTimeout(400);
+    await photo('recettes-02-creer');
+    assert.ok(await vu('Enregistrer la recette').boundingBox().then((b) => b.y + b.height < 740), 'Enregistrer doit être visible sans défiler');
+    // Fermer sans enregistrer prévient, et ne perd rien si on continue.
+    await page.getByLabel('Fermer la fenêtre').click();
+    await dialogue.getByRole('button', { name: 'Continuer la recette' }).click();
+    await vu('Enregistrer la recette').click();
+    await vu('311 kcal la part · 4 parts').waitFor();
+    // Une part et demie au dîner.
+    await page.getByRole('button', { name: 'Manger Chili maison' }).click();
+    await vu('1,5', { exact: true }).click();
+    await page.waitForTimeout(400);
+    await photo('recettes-03-part');
+    await vu('Ajouter 467 kcal').click();
+    await vu(/^✓ Ajouté : Chili maison \(×1,5\)/).waitFor();
+    // Plat cuit pesé : 1 000 g, donc 200 g = 249 kcal.
+    await page.getByRole('button', { name: 'Modifier la recette Chili maison' }).click();
+    await page.getByLabel('Poids du plat cuit').fill('1000');
+    await vu('Enregistrer la recette').click();
+    await page.reload();
+    await vu('Dîner', { exact: true }).click();
+    await vu('Aliments', { exact: true }).click();
+    await page.getByRole('button', { name: 'Manger Chili maison' }).click();
+    await vu('Au poids', { exact: true }).click();
+    assert.equal(await page.getByLabel('Poids dans ton assiette').inputValue(), '250');
+    await page.getByLabel('Poids dans ton assiette').fill('200');
+    await vu('Ajouter 249 kcal').click();
+    await vu(/^✓ Ajouté : Chili maison 200 g/).waitFor();
+    await page.waitForTimeout(400);
+    await photo('recettes-04-liste');
+    const d = await donnees();
+    assert.deepEqual(d.repas.slice(1).map((r) => [r.nom, r.moment, r.kcal]), [['Chili maison (×1,5)', 'diner', 467], ['Chili maison 200 g', 'diner', 249]]);
+    assert.deepEqual(d.recettesMaison.map((r) => [r.nom, r.parts, r.poidsCuitG, r.ingredients.length]), [['Chili maison', 4, 1000, 4]]);
+    // Supprimer, puis annuler ; les repas notés restent.
+    await page.getByRole('button', { name: 'Modifier la recette Chili maison' }).click();
+    await vu('Supprimer cette recette').click();
+    await page.getByRole('button', { name: 'Manger Chili maison' }).waitFor({ state: 'detached' });
+    await vu('Annuler', { exact: true }).click();
+    await page.getByRole('button', { name: 'Manger Chili maison' }).waitFor();
+    assert.equal((await donnees()).repas.length, 3);
+    const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(large <= 0, `Recettes déborde de ${large} px`);
     return { ctx, erreurs };
   },
   async 'Photo d’un repas : part mangée, grammes, aliment oublié ; restaurant retenu'() {
@@ -1349,6 +1614,109 @@ const tests = {
     await page.getByPlaceholder('Écris au coach…').fill('Et ce soir ?');
     const q = await appel(() => page.getByText('➤').click());
     assert.match(q.system_instruction.parts[0].text, /dîner : Chili sin carne \(\d+ kcal\)/);
+    return { ctx, erreurs };
+  },
+  async 'Menus : un gros repas prévu met le plat de côté, l’annuler le fait revenir'() {
+    const { ctx, page, erreurs, photo, dialogue, onglet } = await iphone();
+    const vu = (t, o) => page.getByText(t, o).filter({ visible: true }).first();
+    const lire = (cle) => page.evaluate((c) => JSON.parse(localStorage.getItem(c)), cle);
+    const appel = (action) => Promise.all([page.waitForRequest((r) => /googleapis/.test(r.url()) && r.method() === 'POST'), action()]).then(([q]) => q.postDataJSON());
+    const essai = process.env.APPLI_ESSAI === '1';
+    const demain = new Date();
+    demain.setDate(demain.getDate() + 1);
+    const ouvrirMenus = async () => {
+      await onglet('Coach');
+      await page.getByRole('button', { name: 'Menus de la semaine' }).click();
+      await page.waitForTimeout(500);
+    };
+    const jourMenu = (n) => page.getByText(String(n), { exact: true }).last().click();
+    await page.goto(`${URL_APPLI}profil`);
+    await page.getByPlaceholder('AIza...').fill('AIzaFAUSSE-CLE-DE-TEST');
+    await page.getByText('3. Tester et enregistrer', { exact: true }).click();
+    await page.getByText('Clé valide et enregistrée').waitFor();
+    await page.evaluate(() => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      d.profil.repasHabituels = ['dejeuner', 'diner'];
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    });
+    await page.reload();
+    await ouvrirMenus();
+    const avant = (await appel(() => vu('Préparer ma semaine').click())).system_instruction.parts[0].text;
+    assert.doesNotMatch(avant, /Exceptions/);
+    await vu('Chili sin carne').waitFor();
+    await page.waitForFunction(() => !!localStorage.getItem('appli-minceur/planning-v1'));
+    const base = (await lire('appli-minceur/planning-v1')).objectifKcal;
+    const nb = (n) => new RegExp(`/ ${String(n).replace(/(\d)(\d{3})$/, '$1\\s$2')} kcal`);
+
+    // Fête demain soir, annoncée après la préparation des menus.
+    await page.evaluate(([date, legers]) => {
+      const d = JSON.parse(localStorage.getItem('appli-minceur/v1'));
+      d.profil.grosRepas = [{ date, moment: 'diner', extraKcal: 900, parJourKcal: 150, joursLegers: legers }];
+      localStorage.setItem('appli-minceur/v1', JSON.stringify(d));
+    }, [demain.toLocaleDateString('sv-SE'), [2, 3, 4, 5, 6, 7].map((n) => new Date(demain.getFullYear(), demain.getMonth(), demain.getDate() + n - 1, 12).toLocaleDateString('sv-SE'))]);
+    await page.reload();
+    await ouvrirMenus();
+    await vu(nb(base)).waitFor();
+    await jourMenu(demain.getDate());
+    // Pas encore validée : la version de tout le monde ne change pas.
+    if (!essai) {
+      await vu('Curry de pois chiches').waitFor();
+      await vu(nb(base)).waitFor();
+      assert.equal(await page.getByText(/Gros repas|mis de côté|Rien de prévu/).filter({ visible: true }).count(), 0);
+      return { ctx, erreurs };
+    }
+    await vu('🎉 Gros repas prévu : rien à cuisiner').waitFor();
+    await vu(nb(base + 900)).waitFor();
+    await vu('✓ dans ton objectif').waitFor();
+    await vu(/^« Curry de pois chiches » est mis de côté/).waitFor();
+    await photo('menus-gros-repas-01-jour-j');
+    // Un jour allégé : les portions s'ajustent à la demande.
+    const apres = new Date(demain);
+    apres.setDate(apres.getDate() + 1);
+    await jourMenu(apres.getDate());
+    await vu(nb(base - 150)).waitFor();
+    await vu('Jour un peu allégé autour de ton gros repas.').waitFor();
+    await photo('menus-gros-repas-02-jour-allege');
+    await vu(/^Ajuster les portions à/i).click();
+    await page.getByText(/^Ajuster les portions à/i).waitFor({ state: 'detached' });
+    const jour2 = (await lire('appli-minceur/planning-v1')).jours[2].repas.reduce((s, r) => s + r.kcal, 0);
+    assert.ok(Math.abs(jour2 - (base - 150)) <= 60, `${jour2}`);
+    // On ne peut pas envoyer un autre plat le soir de la fête.
+    await page.getByText('🔄 Changer').last().click();
+    assert.equal(await page.getByText(/^⇄ /).filter({ visible: true }).count(), 5);
+    assert.equal((await lire('appli-minceur/planning-v1')).jours[1].repas.length, 2);
+
+    // Nouvelle semaine : l'IA sait que demain soir est pris.
+    await vu('Préparer une nouvelle semaine').click();
+    await vu(/Gros repas demain soir : environ .* rien à cuisiner/).scrollIntoViewIfNeeded();
+    await photo('menus-gros-repas-03-preparation');
+    const consigne = (await appel(() => vu('Remplacer mes menus').click())).system_instruction.parts[0].text;
+    assert.match(consigne, /Exceptions, .*pour le dîner, ne le prévois pas/);
+    await vu('Chili sin carne').waitFor();
+    await jourMenu(demain.getDate());
+    await vu('🎉 Gros repas prévu : rien à cuisiner').waitFor();
+    assert.equal(await page.getByText(/est mis de côté/).filter({ visible: true }).count(), 0);
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('appli-minceur/planning-v1')).jours[1].repas.length === 1);
+
+    // Fête annulée : le dîner manque, le coach en propose un.
+    await page.getByText('✕').filter({ visible: true }).first().click();
+    await onglet('Repas');
+    await vu(/^Gros repas demain soir/).click();
+    await page.getByRole('button', { name: 'Annuler : demain soir' }).click();
+    await dialogue.getByText('Oui, annuler', { exact: true }).click();
+    await page.getByRole('button', { name: 'Fermer la fenêtre' }).click();
+    await ouvrirMenus();
+    await jourMenu(demain.getDate());
+    await vu(/^Rien de prévu\. Il reste environ/).waitFor();
+    assert.equal(await page.getByText(/^Ajuster les/i).filter({ visible: true }).count(), 0);
+    await photo('menus-gros-repas-04-annule');
+    const demande = (await appel(() => vu('Demander un plat au coach').click())).contents[0].parts[0].text;
+    assert.match(demande, /^Propose un dîner pour /);
+    await vu('Salade de lentilles et feta').waitFor();
+    await vu(nb(base)).waitFor();
+    await vu('✓ dans ton objectif').waitFor();
+    const large = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    assert.ok(large <= 0, `Menus déborde de ${large} px`);
     return { ctx, erreurs };
   },
   async 'Scanner : code-barres lu par la caméra, sans serveur tiers'() {

@@ -48,7 +48,7 @@ const momentRepas = (): Moment => {
 type Etape = { nom: 'saisie' } | { nom: 'attente' } | { nom: 'erreur'; message: string } | { nom: 'resultat'; conseil: ConseilRestaurant };
 
 export function ModeRestaurant({ visible, onFermer }: { visible: boolean; onFermer: () => void }) {
-  const { profil, repas, restos = [], ajouterRepas, noterResto, coach } = useStore();
+  const { jour, profil, repas, restos = [], ajouterRepas, noterResto, coach } = useStore();
   const regime = regimeComplet(profil?.regime, coach?.souvenirs);
   const [etape, setEtape] = useState<Etape>({ nom: 'saisie' });
   const [lieu, setLieu] = useState('');
@@ -57,8 +57,8 @@ export function ModeRestaurant({ visible, onFermer }: { visible: boolean; onFerm
   const [erreurPhoto, setErreurPhoto] = useState('');
   const scroll = useRef<ScrollViewInstance>(null);
 
-  const obj = profil ? objectifMacros(profil) : { kcal: 2000, proteinesG: 120 };
-  const duJour = repas.filter((r) => r.date === aujourdhui());
+  const obj = profil ? objectifMacros(profil, jour) : { kcal: 2000, proteinesG: 120 };
+  const duJour = repas.filter((r) => r.date === jour);
   const contexte: ContexteRestaurant = {
     prenom: profil?.prenom,
     objectifKcal: obj.kcal,
@@ -354,6 +354,7 @@ function CartePlat({
           </Texte>
         )}
       </View>
+      {plat.alertes?.length ? <Texte couleur={C.orange}>⚠️ Contient peut-être : {plat.alertes.join(', ')}. Demande au serveur.</Texte> : null}
       {plat.pourquoi ? <Texte type="petit" couleur={C.text}>{plat.pourquoi}</Texte> : null}
       {plat.astuce ? <Texte type="petit">💡 {plat.astuce}</Texte> : null}
 

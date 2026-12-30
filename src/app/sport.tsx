@@ -12,6 +12,7 @@ import { alternatives, CATALOGUE } from '@/lib/catalogue';
 import { ECHAUFFEMENT, ETIREMENTS, minutesCircuit, segmentsCardio, segmentsCircuit, type Circuit } from '@/lib/circuits';
 import { aEviter, GENES, type Gene } from '@/lib/genes';
 import { datesSeances, kcalEffort, MET_CARDIO, MET_CIRCUIT, MET_MUSCU, serieSemaines } from '@/lib/journal-sport';
+import { texteReps } from '@/lib/reps';
 import { garderSeanceEnCours, lireSeanceEnCours, type SeanceEnCours } from '@/lib/seance-en-cours';
 import { aujourdhui, cleSeance, semaineEnCours, useStore } from '@/lib/store';
 import { avecRepos, dureeEstimee, genererProgramme, versionExpress, type Lieu, type Seance } from '@/lib/training';
@@ -28,7 +29,7 @@ const LIEUX: { valeur: Lieu; texte: string }[] = [
 ];
 
 export default function SportScreen() {
-  const { profil, enregistrerProfil, seancesFaites, semaineSport, choisirSemaine, basculerSeance, journalSport, noterSeance, remplacements, remplacerExercice, sansEchauffement, definirEchauffement, genes = SANS_GENE, basculerGene, reposSport = 'normal', definirRepos } = useStore();
+  const { jour, profil, enregistrerProfil, seancesFaites, semaineSport, choisirSemaine, basculerSeance, journalSport, noterSeance, remplacements, remplacerExercice, sansEchauffement, definirEchauffement, genes = SANS_GENE, basculerGene, reposSport = 'normal', definirRepos } = useStore();
   const [onglet, setOnglet] = useState<'programme' | 'bonus' | 'progres'>('programme');
   const [choisie, setChoisie] = useState<number | null>(null); // semaine affichée
   const [seanceVue, setSeanceVue] = useState<number | null>(null); // séance affichée dans la semaine
@@ -41,6 +42,7 @@ export default function SportScreen() {
   useEffect(() => {
     if (!ouverte) lireSeanceEnCours().then(setArretee);
   }, [ouverte]);
+  const { historiqueReps } = useStore();
   const lieu = lieuJour ?? profil?.lieuSport ?? 'maison';
   const programme = useMemo(
     () => (profil ? genererProgramme({ niveau: profil.niveauSport, lieu, joursParSemaine: profil.joursSport, remplacements, genes }) : []),
@@ -61,7 +63,6 @@ export default function SportScreen() {
     );
   }
 
-  const jour = aujourdhui();
   const actuelle = semaineEnCours({ profil, seancesFaites, semaineSport }, programme);
   const seanceFaite = (n: number, i: number) => seancesFaites.includes(cleSeance(profil.debutProgramme, n, i));
   const semaineFinie = (n: number) => programme[n - 1].seances.every((_, i) => seanceFaite(n, i));
@@ -81,6 +82,11 @@ export default function SportScreen() {
   const kcal = (met: number, min: number) => kcalEffort(met, profil.poidsKg, min);
   const muscles = [...new Set(seance.exercices.flatMap((e) => CATALOGUE[e.nom]?.muscles.split(', ') ?? []))].slice(0, 4).join(', ');
   const serie = serieSemaines(datesSeances(journalSport ?? [], seancesFaites, jour), jour);
+
+  const derniereSerie = (nom: string) => {
+    const p = historiqueReps?.[nom]?.at(-1);
+    return p ? ` · dernière fois ${texteReps(nom, p.n)}` : '';
+  };
 
   const allerSemaine = (n: number) => {
     setChoisie(Math.min(12, Math.max(1, n)));
@@ -103,13 +109,16 @@ export default function SportScreen() {
   };
   const lancer = (lancee: Lancee) => setEnCours({ ecran: lancee.seance.planCardio ? 'cardio' : sansEchauffement ? 'guidee' : 'echauffement', lancee });
   const noter = ({ seance: s, cle: c }: Lancee, dureeMin: number) => {
-    garderSeanceEnCours(null);
+    // Un cardio terminé ne fait pas perdre la place gardée dans une séance de muscu.
+    if (!s.planCardio) garderSeanceEnCours(null);
+    setSeanceVue(null);
     const notee = { date: aujourdhui(), titre: s.titre, type: s.planCardio ? ('cardio' as const) : ('muscu' as const), dureeMin, kcal: kcal(metSeance(s), dureeMin) };
     // Séance refaite : elle reste cochée, on ajoute juste une ligne au journal.
     if (seancesFaites.includes(c)) noterSeance(notee);
     else basculerSeance(c, notee);
   };
   const cocher = () => {
+    if (!seancesFaites.includes(cle)) setSeanceVue(null);
     basculerSeance(cle, {
       date: jour,
       titre: seance.titre,
@@ -297,7 +306,7 @@ export default function SportScreen() {
                   <LigneExercice
                     key={e.original ?? e.nom}
                     nom={e.nom}
-                    detail={`repos ${e.reposS} s${e.adapte ? ' · adapté' : e.original ? ' · remplacé' : ''}`}
+                    detail={`repos ${e.reposS} s${derniereSerie(e.nom)}${e.adapte ? ' · adapté' : e.original ? ' · remplacé' : ''}`}
                     droite={`${e.series} × ${e.reps}`}
                     reposS={e.reposS}
                     remplacement={{

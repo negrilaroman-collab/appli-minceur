@@ -19,6 +19,7 @@ import {
   metabolismeDeBase,
   objectifMacros,
   perteHebdoAttendue,
+  sansGrosRepas,
   type NiveauActivite,
   type Rythme,
   type Sexe,
@@ -31,7 +32,7 @@ import type { Lieu, Niveau } from '@/lib/training';
 const nombre = (s: string) => Number(s.replace(',', '.'));
 
 export default function ProfilScreen() {
-  const { profil, enregistrerProfil, ajouterPesee } = useStore();
+  const { jour, profil, enregistrerProfil, ajouterPesee } = useStore();
   // Venu d'un message « ajoute ta clé » ou « choisis tes rappels » : la carte demandée passe en premier.
   const params = useLocalSearchParams<{ cle?: string; haut?: 'cle' | 'rappels' }>();
   const cleEnHaut = params.haut ? params.haut === 'cle' : params.cle === '1';
@@ -84,6 +85,7 @@ export default function ProfilScreen() {
     prenom: prenom.trim() || undefined,
     regime: regime.trim() || undefined,
     pause: profil?.pause,
+    grosRepas: profil?.grosRepas,
     repasHabituels: mesRepas.length ? repasHabituels({ repasHabituels: mesRepas }) : undefined,
   };
   const valide = mesuresValides(brouillon);
@@ -94,7 +96,7 @@ export default function ProfilScreen() {
       Alert.alert('Profil incomplet', "Vérifie l'âge (16-100), la taille en cm et le poids en kg.");
       return;
     }
-    const probleme = problemePoids(brouillon);
+    const probleme = problemePoids(brouillon, profil?.poidsCibleKg);
     if (probleme) {
       Alert.alert(probleme.titre, probleme.message);
       return;
@@ -108,11 +110,11 @@ export default function ProfilScreen() {
     router.navigate('/');
   };
 
-  const macros = valide ? objectifMacros(brouillon) : null;
-  const kcalEnregistre = profil ? objectifMacros(profil).kcal : null;
-  const modifie = !!profil && (Object.keys(brouillon) as (keyof ProfilComplet)[]).some((k) => k !== 'pause' && String(brouillon[k] ?? '') !== String(profil[k] ?? ''));
+  const macros = valide ? objectifMacros(sansGrosRepas(brouillon), jour) : null;
+  const kcalEnregistre = profil ? objectifMacros(sansGrosRepas(profil), jour).kcal : null;
+  const modifie = !!profil && (Object.keys(brouillon) as (keyof ProfilComplet)[]).some((k) => k !== 'pause' && k !== 'grosRepas' && String(brouillon[k] ?? '') !== String(profil[k] ?? ''));
   // La pause met la perte à zéro : la vitesse affichée est celle d'après.
-  const perte = valide ? perteHebdoAttendue({ ...brouillon, pause: undefined }, objectifMacros({ ...brouillon, pause: undefined }).kcal) : 0;
+  const perte = valide ? perteHebdoAttendue({ ...brouillon, pause: undefined }, objectifMacros({ ...sansGrosRepas(brouillon), pause: undefined }).kcal) : 0;
 
   return (
     <Ecran titre="Mon profil">
@@ -219,7 +221,7 @@ export default function ProfilScreen() {
       {macros && (
         <Carte>
           <ThemedText type="smallBold">Tes chiffres</ThemedText>
-          {enPause(brouillon) && <ThemedText type="small">🏖️ Pause en cours : objectif au maintien.</ThemedText>}
+          {enPause(brouillon, jour) && <ThemedText type="small">🏖️ Pause en cours : objectif au maintien.</ThemedText>}
           {modifie && kcalEnregistre !== null && kcalEnregistre !== macros.kcal && (
             <ThemedText type="smallBold">
               Avec tes changements : {kcalEnregistre} → {macros.kcal} kcal par jour

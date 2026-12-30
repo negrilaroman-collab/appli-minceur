@@ -9,8 +9,11 @@ import { CATALOGUE } from './catalogue.ts';
 import type { PointCharge, SeanceNotee } from './journal-sport.ts';
 import { lireMensurations } from './progres.ts';
 import { lireGenes } from './genes.ts';
+import { lireGrosRepas } from './gros-repas.ts';
+import { lireReps } from './reps.ts';
 import { lireProduitsGardes } from './produit.ts';
 import { lireRappels } from './rappels.ts';
+import { lireRecettes } from './recettes.ts';
 import type { RepasFavori } from './repas-rapides.ts';
 import type { TourTaille } from './seance-guidee.ts';
 
@@ -72,6 +75,8 @@ function tableNombres(v: unknown): Record<string, number> {
   return Object.fromEntries(Object.entries(v).filter(([k, n]) => estDate(k) && estNombre(n))) as Record<string, number>;
 }
 
+const MOMENTS_REPAS: Donnees['repas'][number]['moment'][] = ['petit-dej', 'dejeuner', 'diner', 'collation', 'boisson'];
+
 const TYPES_SEANCE = ['muscu', 'cardio', 'souplesse', 'activite'];
 
 /** Partie sport : journal, historique des charges, exercices remplacés, séances créées. */
@@ -89,6 +94,8 @@ function lireSport(d: Record<string, unknown>, donnees: Donnees): void {
     }
     if (Object.keys(historique).length) donnees.historiqueCharges = historique;
   }
+  const reps = lireReps(d.historiqueReps);
+  if (Object.keys(reps).length) donnees.historiqueReps = reps;
   if (estObjet(d.remplacements)) {
     const choix = Object.entries(d.remplacements).filter((r): r is [string, string] => r[0] in CATALOGUE && typeof r[1] === 'string' && r[1] in CATALOGUE);
     if (choix.length) donnees.remplacements = Object.fromEntries(choix);
@@ -123,10 +130,15 @@ export function lireSauvegarde(texte: string): Lecture {
     return { ok: false, erreur: "Cette sauvegarde vient d'une version plus récente de l'appli. Mets l'appli à jour, puis réessaie." };
   }
   const d = brut.donnees;
-  const repas = (Array.isArray(d.repas) ? d.repas : []).filter(
-    (r): r is Donnees['repas'][number] =>
-      estObjet(r) && typeof r.id === 'string' && estDate(r.date) && typeof r.nom === 'string' && estNombre(r.kcal),
-  );
+  const repas = (Array.isArray(d.repas) ? d.repas : [])
+    .filter((r): r is Donnees['repas'][number] => estObjet(r) && typeof r.id === 'string' && estDate(r.date) && typeof r.nom === 'string' && estNombre(r.kcal))
+    .map((r) => ({
+      ...r,
+      moment: MOMENTS_REPAS.includes(r.moment) ? r.moment : ('collation' as const),
+      proteinesG: estNombre(r.proteinesG) ? r.proteinesG : 0,
+      glucidesG: estNombre(r.glucidesG) ? r.glucidesG : 0,
+      lipidesG: estNombre(r.lipidesG) ? r.lipidesG : 0,
+    }));
   const pesees = (Array.isArray(d.pesees) ? d.pesees : [])
     .filter((p): p is Donnees['pesees'][number] => estObjet(p) && estDate(p.date) && estNombre(p.poidsKg))
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -134,6 +146,12 @@ export function lireSauvegarde(texte: string): Lecture {
     (b): b is Donnees['bilans'][number] => estObjet(b) && estDate(b.date) && estNombre(b.kcalAvant) && estNombre(b.kcalApres),
   );
   const profil = estObjet(d.profil) && estNombre(d.profil.poidsKg) && estNombre(d.profil.tailleCm) ? (d.profil as unknown as Donnees['profil']) : null;
+
+  if (profil) {
+    const grosRepas = lireGrosRepas(profil.grosRepas);
+    if (grosRepas.length) profil.grosRepas = grosRepas;
+    else delete profil.grosRepas;
+  }
 
   const donnees: Donnees = {
     ...DONNEES_VIDES,
@@ -170,6 +188,8 @@ export function lireSauvegarde(texte: string): Lecture {
   if (mensurations) donnees.mensurations = mensurations;
   const produits = lireProduitsGardes(d.produitsScannes);
   if (produits.length) donnees.produitsScannes = produits;
+  const recettes = lireRecettes(d.recettesMaison);
+  if (recettes.length) donnees.recettesMaison = recettes;
   const restos = (Array.isArray(d.restos) ? d.restos : []).filter((r): r is string => typeof r === 'string');
   if (restos.length) donnees.restos = restos;
   const coach = lireCoachPerso(d.coach);

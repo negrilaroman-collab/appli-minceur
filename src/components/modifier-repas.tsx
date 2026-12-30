@@ -8,7 +8,7 @@ import { faireSuivre, memeNom, recalculerSansIA, type Valeur } from '@/lib/corri
 import { demarrerAnalyse, ErreurAnalyse } from '@/lib/ia';
 import { arrondirTotaux, totaux } from '@/lib/photo-logic';
 import { multiplierRepas, type RepasFavori } from '@/lib/repas-rapides';
-import { aujourdhui, type Repas } from '@/lib/store';
+import { useStore, type Repas } from '@/lib/store';
 import { decalerJour } from '@/lib/suivi';
 
 const n = (s: string) => Math.max(0, Number(s.replace(',', '.')) || 0);
@@ -46,7 +46,7 @@ function Formulaire({
   const [jour, setJour] = useState(repas.date);
   const [quantite, setQuantite] = useState('1');
 
-  const auj = aujourdhui();
+  const { jour: auj } = useStore();
   const nomJour = (d: string) => (d === auj ? 'Aujourd’hui' : d === decalerJour(auj, -1) ? 'Hier' : new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }));
   const jours = [...new Set([auj, decalerJour(auj, -1), decalerJour(auj, -2), repas.date])].map((d) => ({ valeur: d, texte: nomJour(d) }));
 
