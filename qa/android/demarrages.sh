@@ -2,7 +2,8 @@
 # Démarre l'appli à froid N fois sur l'émulateur et compte les fermetures.
 # Usage : demarrages.sh <paquet> <nombre> <normal|force|coupe> <dossier de sortie>
 #   normal : réglage d'Android (contrôle mémoire GWP-ASan actif sur environ 1 démarrage sur 128)
-#   force  : GWP-ASan actif à chaque démarrage, pour provoquer le plantage à volonté
+#   force  : GWP-ASan actif à chaque démarrage, pour provoquer le plantage à volonté (~3 fois sur 4)
+# Laisse adb en root et le réglage en place : à lancer sur un émulateur jetable.
 #   coupe  : GWP-ASan coupé, comme dans lancer.sh
 set -u
 PAQUET=$1 N=$2 MODE=$3 SORTIE=$4

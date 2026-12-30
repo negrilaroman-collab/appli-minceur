@@ -7,10 +7,12 @@ APK="$1"
 
 adb install -r "$APK"
 
-# Contrôle mémoire GWP-ASan d'Android 14 (actif sur ~1 démarrage sur 128) : coupé sur l'émulateur, car il fait
-# planter Hermes au démarrage. Il remonte la pile avec le registre rbp, que la version PC (x86_64) de Hermes utilise
-# pour autre chose. Les téléphones ne sont pas concernés : leur version (arm64) garde ce registre pour la pile.
-# Même effet que android:gwpAsanMode="never", sans toucher à l'APK. Mesure : qa/android/demarrages.sh.
+# Contrôle mémoire GWP-ASan d'Android 14 (actif sur ~1 démarrage sur 128) : coupé, car il ferme l'appli au démarrage
+# sur l'émulateur. Le code système x86_64 garde dans rbp l'adresse de ses compteurs, puis la prend pour une adresse de
+# pile. Sur la pile normale un garde-fou l'arrête ; sur la pile à part où Hermes exécute le JavaScript, non.
+# Ce n'est pas facebook/hermes#2225 : sa correction est déjà dans notre Hermes. Les téléphones sont en arm64, où ce
+# registre (x29) reste réservé à la pile : pas concernés d'après le code, pas mesuré sur un vrai téléphone.
+# Même effet que android:gwpAsanMode="never", sans toucher à l'APK. Pour mesurer : qa/android/demarrages.sh.
 adb root >/dev/null 2>&1; adb wait-for-device
 adb shell setprop persist.device_config.memory_safety_native.gwp_asan_recoverable_apps false
 echo "GWP-ASan (applis) : $(adb shell getprop persist.device_config.memory_safety_native.gwp_asan_recoverable_apps)" | tee "$SORTIE/gwp-asan.txt"
