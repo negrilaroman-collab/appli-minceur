@@ -41,6 +41,9 @@ export function changementsSante(
   const existe = new Set([...d.pesees.map((p) => `poids-${p.date}`), ...(d.journalSport ?? []).map((s) => `seance-${s.id}`)]);
   return {
     ajouter: voulus.filter((e) => envoyes[e.cle] !== contenu(e)),
-    retirer: Object.keys(envoyes).filter((c) => !cles.has(c) && !existe.has(c)),
+    retirer: Object.keys(envoyes).filter(
+      // Effacé dans l'appli, ou pesée déjà mise par une balance le même jour.
+      (c) => (!cles.has(c) && !existe.has(c)) || (c.startsWith('poids-') && pris.has(c.slice(6))),
+    ),
   };
 }

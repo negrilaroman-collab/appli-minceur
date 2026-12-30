@@ -91,7 +91,8 @@ export function LecteurCircuit({ titre, segments, onFermer, onFini, kcal, suite 
       {
         text: `Garder ${minutes} min`,
         onPress: () => {
-          onFini(minutes);
+          // Le minuteur a pu finir derrière cette fenêtre : la séance est alors déjà notée.
+          if (vu.current < segments.length) onFini(minutes);
           onFermer();
         },
       },

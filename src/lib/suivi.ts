@@ -109,7 +109,7 @@ export interface Bilan {
 }
 
 /**
- * Bilan de la semaine. `ajuster` est la règle d'ajustement (ajusterObjectif) : on ne baisse pas l'objectif
+ * Bilan de la semaine : pesées jusqu'à `finISO` compris, repas des 7 jours d'avant. `ajuster` est la règle d'ajustement (ajusterObjectif) : on ne baisse pas l'objectif
  * si la personne n'a pas noté assez de repas ou a mangé nettement au-dessus de son objectif.
  */
 export function bilanSemaine(
@@ -120,7 +120,8 @@ export function bilanSemaine(
   ajuster: (pertes: [number, number]) => number,
 ): Bilan {
   const notes = new Set(repas.filter(estRepasNote).map((r) => r.date));
-  const jours = kcalParJour(repas, finISO, 7).filter((j) => j.kcal > 0 && notes.has(j.date));
+  // La journée en cours n'est pas finie : la compter ferait baisser la moyenne, et l'objectif avec.
+  const jours = kcalParJour(repas, decalerJour(finISO, -1), 7).filter((j) => j.kcal > 0 && notes.has(j.date));
   const moyenneKcal = jours.length ? Math.round(jours.reduce((s, j) => s + j.kcal, 0) / jours.length) : null;
   const pertes = pertesHebdo(pesees, finISO);
   const base = { date: finISO, perteKg: pertes ? pertes[1] : null, moyenneKcal, joursNotes: jours.length, kcalActuel };

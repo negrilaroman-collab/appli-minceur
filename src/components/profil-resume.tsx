@@ -6,7 +6,7 @@ import { depenseTotale, enPause, objectifKcal } from '@/lib/nutrition';
 import { poidsMinimum } from '@/lib/profil';
 import { cheminParcouru, signe, virgule } from '@/lib/progres';
 import { dateFr } from '@/lib/sauvegarde';
-import { aujourdhui, useStore } from '@/lib/store';
+import { useStore } from '@/lib/store';
 import { decalerJour, ecartJours } from '@/lib/suivi';
 
 export function BarreChemin({ pct }: { pct: number }) {
@@ -21,9 +21,8 @@ export function BarreChemin({ pct }: { pct: number }) {
 }
 
 export function CarteIdentite() {
-  const { profil, pesees } = useStore();
+  const { jour, profil, pesees } = useStore();
   if (!profil) return null;
-  const jour = aujourdhui();
   const chemin = cheminParcouru(pesees, profil.poidsCibleKg, jour);
   const mini = poidsMinimum(profil.tailleCm);
   const maxi = Math.floor(24.9 * (profil.tailleCm / 100) ** 2);
@@ -51,9 +50,8 @@ export function CarteIdentite() {
 }
 
 export function CartePause({ modifie }: { modifie: boolean }) {
-  const { profil, enregistrerProfil } = useStore();
+  const { jour, profil, enregistrerProfil } = useStore();
   if (!profil || profil.poidsCibleKg >= profil.poidsKg) return null;
-  const jour = aujourdhui();
   const active = enPause(profil, jour);
   const maintien = Math.round(depenseTotale(profil) / 10) * 10;
   const normal = objectifKcal({ ...profil, pause: undefined });

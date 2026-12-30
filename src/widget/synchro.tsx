@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { requestPinWidget, requestWidgetUpdate } from 'react-native-android-widget';
 
-import { aujourdhui, useStore } from '@/lib/store';
+import { useStore } from '@/lib/store';
 import { resumeWidget } from '@/lib/widget-resume';
 import { dessinerWidget } from './dessin';
 
@@ -12,9 +12,9 @@ const NOMS = ['Kcal', 'Journee'] as const;
 
 export function SynchroWidget() {
   const store = useStore();
-  const { pret } = store;
+  const { pret, jour } = store;
   // Le texte ne change que si un chiffre affiché change.
-  const resume = pret ? JSON.stringify(resumeWidget(store, aujourdhui())) : null;
+  const resume = pret ? JSON.stringify(resumeWidget(store, jour)) : null;
 
   useEffect(() => {
     if (!WIDGET_POSSIBLE || resume === null) return;

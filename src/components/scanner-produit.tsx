@@ -6,6 +6,7 @@ import { ActivityIndicator, Image, Linking, Pressable, ScrollView, View } from '
 
 import { Bouton, C, Carte, Champ, Texte } from '@/components/ui';
 import { verifierAllergies } from '@/lib/allergies-produit';
+import { regimeComplet } from '@/lib/coach-perso';
 import { chercherProduit, ErreurProduit } from '@/lib/open-food-facts';
 import { preparerLecteurCode } from '@/lib/lecteur-code';
 import { evaluer, nettoyerCode, pourQuantite, TEXTE_NOTE, type Note, type Produit, type ResultatQuantite } from '@/lib/produit';
@@ -37,7 +38,7 @@ export function ScannerProduit({ reste, onValider, onManuel }: {
   /** Ouvre la saisie à la main (produit introuvable). */
   onManuel: () => void;
 }) {
-  const { profil, produitsScannes = [], noterProduit } = useStore();
+  const { profil, coach, produitsScannes = [], noterProduit } = useStore();
   const [etape, setEtape] = useState<Etape>({ nom: 'repos' });
   const [saisie, setSaisie] = useState('');
   const [ajoute, setAjoute] = useState<string | null>(null);
@@ -187,7 +188,7 @@ export function ScannerProduit({ reste, onValider, onManuel }: {
           produit={etape.produit}
           depart={etape.grammes}
           reste={reste}
-          regime={profil?.regime}
+          regime={regimeComplet(profil?.regime, coach?.souvenirs)}
           onAjouter={(r, grammes) => {
             onValider(r);
             noterProduit({ produit: etape.produit, grammes });
@@ -305,7 +306,7 @@ function Fiche({ produit: p, depart, reste, regime, onAjouter, onAutre, onFermer
       <View style={{ gap: 4 }}>
         <Texte type="label">ADDITIFS ({p.additifs.length})</Texte>
         {p.additifs.length === 0 ? (
-          <Texte type="petit">Aucun additif.</Texte>
+          <Texte type="petit">{p.ingredients ? 'Aucun additif.' : 'Inconnus : la base n’a pas la liste d’ingrédients.'}</Texte>
         ) : (
           <Texte type="petit">
             {p.additifs.map((a, i) => {
@@ -339,7 +340,7 @@ function Fiche({ produit: p, depart, reste, regime, onAjouter, onAutre, onFermer
             );
           })}
         </View>
-        <Champ libelle={`QUANTITÉ (${unite.toUpperCase()})`} keyboardType="number-pad" value={grammes} onChangeText={setGrammes} />
+        <Champ libelle={`QUANTITÉ (${unite.toUpperCase()})`} keyboardType="number-pad" value={grammes} onChangeText={setGrammes} selectTextOnFocus />
         <View style={{ alignItems: 'center' }}>
           <Texte type="grosChiffre" couleur={C.accent}>
             {r.kcal}

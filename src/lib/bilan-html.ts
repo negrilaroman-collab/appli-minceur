@@ -37,7 +37,7 @@ export function bilanHtml(d: Donnees, jour: string): string | null {
   const pesees = d.pesees.filter((p) => dedans(p.date));
   const jours = joursNotes(d.repas);
   const seances = datesSeances(d.journalSport ?? [], d.seancesFaites, jour);
-  const objectif = objectifMacros(profil);
+  const objectif = objectifMacros(profil, jour);
 
   const lundis: string[] = [];
   for (let l = lundiDe(debut); l <= jour; l = decalerJour(l, 7)) lundis.push(l);
@@ -70,7 +70,7 @@ ${carte('Moyenne mangée', ouTiret(moyenne((j) => j.kcal), ' kcal / jour'))}${ca
 <table><tr><th>Semaine du</th><th>Poids moyen</th><th>kcal / jour</th><th>Protéines</th><th>Jours notés</th><th>Séances</th></tr>
 ${semaines.map((s) => `<tr><td>${jjmm(s.lundi)}</td><td>${ouTiret(s.poidsMoyen === null ? null : virgule(s.poidsMoyen), ' kg')}</td><td>${ouTiret(s.moyenneKcal)}</td><td>${ouTiret(s.moyenneProteines, ' g')}</td><td>${s.joursNotes} / 7</td><td>${s.seances}</td></tr>`).join('')}
 </table>
-${mesures.length ? `<h2>Mensurations</h2><table><tr><th>Zone</th><th>Première mesure</th><th>Dernière mesure</th><th>Écart</th></tr>${mesures.map(({ texte, liste }) => { const [a, b] = [liste[0], liste[liste.length - 1]]; return `<tr><td>${texte}</td><td>${virgule(a.cm)} cm (${jjmm(a.date)})</td><td>${virgule(b.cm)} cm (${jjmm(b.date)})</td><td>${signe(b.cm - a.cm)} cm</td></tr>`; }).join('')}</table>` : ''}
+${mesures.length ? `<h2>Mensurations</h2><table><tr><th>Zone</th><th>Première mesure</th><th>Dernière mesure</th><th>Écart</th></tr>${mesures.map(({ texte, liste }) => { const [a, b] = [liste[0], liste[liste.length - 1]]; return `<tr><td>${texte}</td><td>${virgule(a.cm)} cm (${jjmmaaaa(a.date)})</td><td>${virgule(b.cm)} cm (${jjmmaaaa(b.date)})</td><td>${signe(b.cm - a.cm)} cm</td></tr>`; }).join('')}</table>` : ''}
 <h2>Objectif actuel</h2>
 <p>${objectif.kcal} kcal par jour, dont ${objectif.proteinesG} g de protéines. Dépense estimée : ${depenseTotale(profil)} kcal par jour.${profil.regime ? `<br>Régime ou allergies : ${propre(profil.regime)}.` : ''}</p>
 <p class="gris">Valeurs notées par la personne et kcal estimées, à titre indicatif. Fait avec Appli Minceur.</p>

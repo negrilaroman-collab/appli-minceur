@@ -30,17 +30,16 @@ import { classement, place } from '@/lib/defi-groupe';
 import { bilanTourTaille } from '@/lib/seance-guidee';
 import { moyenne7Jours, objectifMacros } from '@/lib/nutrition';
 import { conseilDuMoment } from '@/lib/objectifs-jour';
-import { aujourdhui, cleSeance, semaineEnCours, useStore } from '@/lib/store';
+import { cleSeance, semaineEnCours, useStore } from '@/lib/store';
 import { dateArrivee, decalerJour, libelleDateArrivee, semainesJusquaCible, vitesseHebdo } from '@/lib/suivi';
 import { genererProgramme } from '@/lib/training';
 
-function dateLongue(): string {
-  return new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+function dateLongue(jour: string): string {
+  return new Date(`${jour}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
 }
 
 export default function AujourdhuiScreen() {
-  const { pret, profil, repas, pesees, ajouterPesee, seancesFaites, semaineSport, tourTaille, eauMl, ajouterEau, amisDefi, accueilMasque, coach } = useStore();
-  const jour = aujourdhui();
+  const { pret, jour, heure, profil, repas, pesees, ajouterPesee, seancesFaites, semaineSport, tourTaille, eauMl, ajouterEau, amisDefi, accueilMasque, coach } = useStore();
   const regularite = useRegularite(jour);
   const [poids, setPoids] = useState('');
   const [joursAvant, setJoursAvant] = useState<'0' | '1' | '2'>('0');
@@ -55,7 +54,7 @@ export default function AujourdhuiScreen() {
 
   if (!profil || !regularite) return <PremierLancement />;
 
-  const objectif = objectifMacros(profil);
+  const objectif = objectifMacros(profil, jour);
   const duJour = repas.filter((r) => r.date === jour);
   const total = duJour.reduce(
     (t, r) => ({ kcal: t.kcal + r.kcal, p: t.p + r.proteinesG, l: t.l + r.lipidesG, g: t.g + r.glucidesG }),
@@ -66,10 +65,9 @@ export default function AujourdhuiScreen() {
   const perdu = pesees.length > 0 ? pesees[0].poidsKg - (moyenne ?? profil.poidsKg) : 0;
   const vitesse = vitesseHebdo(pesees, jour);
   const semainesRestantes = semainesJusquaCible(moyenne ?? profil.poidsKg, profil.poidsCibleKg, vitesse);
-  const maintenant = new Date();
   const conseil = conseilDuMoment({
-    heure: maintenant.getHours(),
-    jourDuMois: maintenant.getDate(),
+    heure,
+    jourDuMois: Number(jour.slice(8)),
     repasNotes: duJour.filter((r) => r.moment !== 'boisson').length,
     restantKcal: restant,
     restantProteinesG: objectif.proteinesG - total.p,
@@ -116,7 +114,7 @@ export default function AujourdhuiScreen() {
   return (
     <Ecran
       titre={profil.prenom?.trim() ? `Salut ${profil.prenom.trim()} 👋` : "Aujourd'hui"}
-      sousTitre={ESSAI ? `Essai · ${dateLongue()}` : dateLongue()}
+      sousTitre={ESSAI ? `Essai · ${dateLongue(jour)}` : dateLongue(jour)}
       droite={<BoutonSerie jours={regularite.serie.jours} onPress={() => setVoirRegularite(true)} />}
       dessus={fete.fete && <FeteObjectifs fete={fete.fete} onFin={fete.finir} />}>
       <BandeauMiseAJour />

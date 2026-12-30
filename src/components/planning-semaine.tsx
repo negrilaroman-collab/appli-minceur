@@ -67,10 +67,11 @@ type Props = {
 };
 
 export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modifier }: Props) {
-  const { profil, enregistrerProfil, repas, ajouterRepas, supprimerRepas, coach, modifierCoach } = useStore();
+  const { jour: auj, profil, enregistrerProfil, repas, ajouterRepas, supprimerRepas, coach, modifierCoach } = useStore();
   const [attente, setAttente] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
-  const [jourChoisi, setJourChoisi] = useState(aujourdhui());
+  const [choisi, setJourChoisi] = useState<string | null>(null);
+  const jourChoisi = choisi ?? auj;
   const [ouvert, setOuvert] = useState<string | null>(null);
   const [change, setChange] = useState<string | null>(null);
   const [refaire, setRefaire] = useState(false);
@@ -89,8 +90,8 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
   const idsJournal = new Set(repas.map((r) => r.id));
   const preferer = (r: RepasPlanifie) => modifierCoach((c) => ({ recettes: basculerRecette(c.recettes ?? [], r) }));
 
-  const obj = profil ? objectifMacros(profil) : null;
-  const aJour = planningEnCours(planning, aujourdhui()) && !refaire;
+  const obj = profil ? objectifMacros(profil, auj) : null;
+  const aJour = planningEnCours(planning, auj) && !refaire;
 
   const contexte = (dates: string[]): ContextePlanning => ({
     prenom: profil?.prenom,
@@ -184,7 +185,9 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
     }
   };
 
-  const jour = planning?.jours.find((j) => j.date === jourChoisi) ?? planning?.jours[0];
+  // Revérifié à chaque affichage : une allergie ajoutée après la préparation doit se voir sur les menus déjà faits.
+  const jourBrut = planning?.jours.find((j) => j.date === jourChoisi) ?? planning?.jours[0];
+  const jour = jourBrut && verifierPlanning([jourBrut], regime)[0];
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onFermer}>
@@ -221,7 +224,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
             {(aJour || recettes.length > 0) && <Segments options={VUES} valeur={vue} onChange={onVue} />}
 
             {vue === 'recettes' && (aJour || recettes.length > 0) ? (
-              <RecettesPreferees recettes={recettes} idsJournal={idsJournal} onManger={(r) => manger(aujourdhui(), r)} onAnnuler={supprimerRepas} onRetirer={preferer} onCuisiner={setCuisine} />
+              <RecettesPreferees recettes={verifierPlanning([{ date: '', repas: recettes }], regime)[0].repas} idsJournal={idsJournal} onManger={(r) => manger(aujourdhui(), r)} onAnnuler={supprimerRepas} onRetirer={preferer} onCuisiner={setCuisine} />
             ) : !aJour || !planning || !jour ? (
               <Preparation
                 obj={obj}
@@ -268,7 +271,7 @@ export function PlanningSemaine({ visible, onFermer, vue, onVue, planning, modif
                             }}
                             style={{ alignItems: 'center', width: 54, paddingVertical: 8, borderRadius: 14, backgroundColor: actif ? C.accent : C.backgroundSelected }}>
                             <Texte type="petit" couleur={actif ? C.accentText : C.textSecondary}>
-                              {j.date === aujourdhui() ? 'Auj.' : nomJourCourt(j.date)}
+                              {j.date === auj ? 'Auj.' : nomJourCourt(j.date)}
                             </Texte>
                             <Texte type="gras" couleur={actif ? C.accentText : C.text}>
                               {Number(j.date.slice(8))}
@@ -518,6 +521,7 @@ function CarteRepas(props: {
   onPreferer: () => void;
   onCuisiner: () => void;
 }) {
+  const { jour: auj } = useStore();
   const [choix, setChoix] = useState(false);
   const r = props.repas;
   const alerte = !!r.alertes?.length;
@@ -587,7 +591,7 @@ function CarteRepas(props: {
               <Texte type="label">ÉCHANGER AVEC UN AUTRE JOUR</Texte>
               <View style={puces}>
                 {props.jours.map((d) => (
-                  <Puce key={d} texte={`⇄ ${d === aujourdhui() ? 'Aujourd’hui' : nomJour(d)}`} onPress={choisir(() => props.onEchanger(d))} />
+                  <Puce key={d} texte={`⇄ ${d === auj ? 'Aujourd’hui' : nomJour(d)}`} onPress={choisir(() => props.onEchanger(d))} />
                 ))}
               </View>
             </>
@@ -622,6 +626,7 @@ function RecettesPreferees(props: {
                 <Texte type="petit">
                   {fmt(r.kcal)} kcal · {r.proteinesG} g protéines · {ouverte === r.nom ? 'Fermer ▲' : 'Recette ▼'}
                 </Texte>
+                {r.alertes?.length ? <Texte couleur={C.orange}>⚠️ Contient peut-être : {r.alertes.join(', ')}.</Texte> : null}
               </Pressable>
               <Coeur nom={r.nom} actif onPress={() => props.onRetirer(r)} />
             </View>

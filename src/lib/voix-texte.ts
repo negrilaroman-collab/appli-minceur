@@ -3,9 +3,10 @@
 /** « 12-15 » → « 12 à 15 répétitions » ; « 30-45 s » → « tenir 30 à 45 secondes ». */
 export function direReps(reps: string): string {
   const t = reps.replace(/(\d)\s*[-–]\s*(\d)/g, '$1 à $2').replace(/\s*\/\s*/g, ' par ');
-  if (/\bs\b/.test(t)) return `tenir ${t.replace(/\bs\b/g, 'secondes')}`;
+  // « 15-25, descente lente (3 s) » : les 3 secondes sont une précision, pas un temps à tenir.
+  if (/\bs\b/.test(t.split(',')[0])) return `tenir ${t.replace(/\bs\b/g, 'secondes')}`;
   if (/^\d+( à \d+)?$/.test(t)) return `${t} répétitions`;
-  return t.replace(/^(\d+(?: à \d+)?)\b/, '$1 répétitions');
+  return t.replace(/\bs\b/g, 'secondes').replace(/^(\d+(?: à \d+)?)(?!\d)/, '$1 répétitions');
 }
 
 export const direSerie = (nom: string, serie: number, total: number, reps: string) => `${nom}. Série ${serie} sur ${total}. ${direReps(reps)}.`;

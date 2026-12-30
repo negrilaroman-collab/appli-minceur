@@ -2,6 +2,7 @@
 // le régime et les allergies. Logique pure (sans React ni module natif), testable avec node --test.
 import { appelerGemini, type TourGemini } from './gemini.ts';
 import { ErreurAnalyse } from './ia-texte.ts';
+import { alertesRepas, famillesInterdites } from './planning.ts';
 
 export type CategoriePlat = 'conseille' | 'possible' | 'eviter';
 
@@ -16,6 +17,8 @@ export interface PlatConseille {
   lipidesG: number;
   pourquoi: string;
   astuce: string;
+  /** Mots du régime ou des allergies trouvés dans le nom ou la description (aide seulement). */
+  alertes?: string[];
 }
 
 export interface ConseilRestaurant {
@@ -130,14 +133,16 @@ const texte = (x: unknown) => (typeof x === 'string' ? x.trim() : '');
 const ORDRE: Record<CategoriePlat, number> = { conseille: 0, possible: 1, eviter: 2 };
 
 /** Remet la réponse de l'IA d'aplomb : chiffres positifs, fourchette cohérente, catégories connues, ordre. */
-export function nettoyerConseil(brut: any): ConseilRestaurant {
+export function nettoyerConseil(brut: any, regime?: string): ConseilRestaurant {
+  const familles = famillesInterdites(regime);
   const liste: any[] = Array.isArray(brut?.plats) ? brut.plats : [];
   const plats = liste
     .map((p): PlatConseille | null => {
       const nom = texte(p?.nom);
       if (!nom) return null;
-      const categorie: CategoriePlat = ['conseille', 'possible', 'eviter'].includes(p?.categorie) ? p.categorie : 'possible';
-      const kcal = nombre(p?.kcal);
+      const alertes = alertesRepas({ nom, ingredients: [texte(p?.pourquoi)] }, familles);
+      const categorie: CategoriePlat = alertes.length ? 'eviter' : ['conseille', 'possible', 'eviter'].includes(p?.categorie) ? p.categorie : 'possible';
+      const kcal = nombre(p?.kcal) || Math.round((nombre(p?.kcalMin) + nombre(p?.kcalMax)) / 2);
       const kcalMin = Math.min(nombre(p?.kcalMin) || kcal, kcal);
       const kcalMax = Math.max(nombre(p?.kcalMax) || kcal, kcal);
       return {
@@ -151,6 +156,7 @@ export function nettoyerConseil(brut: any): ConseilRestaurant {
         lipidesG: nombre(p?.lipidesG),
         pourquoi: texte(p?.pourquoi),
         astuce: texte(p?.astuce),
+        ...(alertes.length ? { alertes } : {}),
       };
     })
     .filter((p): p is PlatConseille => p !== null)
@@ -192,7 +198,7 @@ export async function demanderConseilRestaurant(
   if (!candidat) throw new ErreurAnalyse(json?.promptFeedback?.blockReason ? 'La photo a été refusée par le service.' : 'Réponse vide, réessaie.');
   const brut: string = (candidat.content?.parts ?? []).map((p: any) => p.text ?? '').join('');
   try {
-    return nettoyerConseil(JSON.parse(brut));
+    return nettoyerConseil(JSON.parse(brut), c.regime);
   } catch {
     throw new ErreurAnalyse('Réponse illisible, réessaie.');
   }

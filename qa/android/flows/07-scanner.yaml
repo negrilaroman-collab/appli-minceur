@@ -21,6 +21,12 @@ name: 07-scanner
     direction: DOWN
     timeout: 60000
 - tapOn: "Annuler|Retour"
+# Un jour sans repas noté affiche un conseil de plus : le champ peut être sous le bas de l'écran.
+- scrollUntilVisible:
+    element: "3017620422003"
+    direction: DOWN
+    centerElement: true
+    timeout: 60000
 - tapOn:
     text: "3017620422003"
 - inputText: "3017620422003"

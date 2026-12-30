@@ -1,6 +1,6 @@
 // Défi à plusieurs : classement du groupe, un seul message pour tout le monde et défi de la semaine.
 // Pas de serveur : le classement voyage dans un message, avec le code de chacun.
-import { codeAmi, creerCode, lireCode, medaille, NB_JOURS, type AmiDefi, type CodeDefi } from './defi.ts';
+import { codeAmi, creerCode, lireCode, medaille, NB_JOURS, nettoyerPrenom, type AmiDefi, type CodeDefi } from './defi.ts';
 import { lundiDe } from './journal-sport.ts';
 import { decalerJour, ecartJours } from './suivi.ts';
 
@@ -61,9 +61,10 @@ export function lireCodes(texte: string): CodeDefi[] {
  * les scores plus récents que ceux déjà reçus d'eux.
  */
 export function codesUtiles(codes: CodeDefi[], monPrenom: string, amis: Record<string, AmiDefi>): CodeDefi[] {
-  const moi = monPrenom.trim().toLowerCase();
+  // Nettoyé comme dans le code envoyé (20 lettres au plus), sinon on ne reconnaît pas le sien.
+  const moi = nettoyerPrenom(monPrenom).toLowerCase();
   return codes.filter((c, i) => {
-    if (moi && c.prenom.toLowerCase() === moi) return false;
+    if (c.prenom.toLowerCase() === moi) return false;
     const connu = amis[c.prenom];
     return i === 0 || !connu || c.date > connu.dernierJour;
   });

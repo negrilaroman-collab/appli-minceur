@@ -115,11 +115,20 @@ export function genererProgramme(opts: {
         return [seance[i]];
       });
     };
-    const selonChoix = (noms: string[]): Exercice[] =>
-      noms.map((prevu) => {
+    const selonChoix = (noms: string[]): Exercice[] => {
+      const voulus = noms.map((prevu) => {
         const choix = opts.remplacements?.[prevu];
-        const remplace = !!choix && choix !== prevu && faisable(choix, opts.lieu) && !noms.includes(choix);
-        const nom = remplace ? choix : prevu;
+        return choix && faisable(choix, opts.lieu) ? choix : prevu;
+      });
+      // Jamais deux fois le même exercice dans une séance : en cas de doublon, on revient à celui prévu.
+      for (let k = 0; k < noms.length; k++) {
+        voulus.forEach((v, i) => {
+          if (v !== noms[i] && voulus.indexOf(v) !== voulus.lastIndexOf(v)) voulus[i] = noms[i];
+        });
+      }
+      return noms.map((prevu, i) => {
+        const nom = voulus[i];
+        const remplace = nom !== prevu;
         const reps = remplace && CATALOGUE[nom].materiel === 'rien' ? pPoidsDuCorps.reps : p.reps;
         return {
           nom,
@@ -129,6 +138,7 @@ export function genererProgramme(opts: {
           ...(remplace ? { original: prevu } : {}),
         };
       });
+    };
     const seances: Seance[] = [];
 
     const splitHautBas = bloc !== 'Fondations' && bloc !== 'Allègement' && muscu >= 3;
@@ -204,7 +214,8 @@ export function dureeEstimee(s: Seance): number {
 /** Double progression : augmente la charge si toutes les séries atteignent le haut de la fourchette avec RPE ≤ 8. */
 export function chargeSuivante(chargeKg: number, repsFaites: number[], fourchetteHaute: number, rpe: number): number {
   const reussi = repsFaites.length > 0 && repsFaites.every((r) => r >= fourchetteHaute) && rpe <= 8;
-  if (rpe >= 10) return Math.round(chargeKg * 0.95 * 2) / 2;
+  // Au moins 0,5 kg de moins : l'arrondi laissait 2, 4 ou 5 kg inchangés.
+  if (rpe >= 10) return Math.max(0.5, Math.min(chargeKg - 0.5, Math.round(chargeKg * 0.95 * 2) / 2));
   if (!reussi) return chargeKg;
   const hausse = Math.max(chargeKg * 0.025, 1);
   return Math.round((chargeKg + hausse) * 2) / 2;
