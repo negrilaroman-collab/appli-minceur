@@ -1,0 +1,2 @@
+com.appliminceur.app force : 60 démarrages, 0 fermetures, 0 avec GWP-ASan actif, 0 plantages natifs, 0 dans la remontée de pile
+com.appliminceur.app coupe : 400 démarrages, 0 fermetures, 0 avec GWP-ASan actif, 0 plantages natifs, 0 dans la remontée de pile
