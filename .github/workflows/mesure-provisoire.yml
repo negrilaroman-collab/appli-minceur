@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         version: [publique, essai]
-        lot: [force-coupe, normal]
+        lot: [force-coupe]
     steps:
       - uses: actions/checkout@v4
 

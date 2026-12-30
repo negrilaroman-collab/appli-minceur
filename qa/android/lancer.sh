@@ -14,6 +14,8 @@ adb install -r "$APK"
 adb root >/dev/null 2>&1; adb wait-for-device
 adb shell setprop persist.device_config.memory_safety_native.gwp_asan_recoverable_apps false
 echo "GWP-ASan (applis) : $(adb shell getprop persist.device_config.memory_safety_native.gwp_asan_recoverable_apps)" | tee "$SORTIE/gwp-asan.txt"
+# Retour au compte normal : en root, adb ne peut plus prêter une photo à l'appli (parcours partage-photo).
+adb unroot >/dev/null 2>&1; adb wait-for-device
 
 # Fichier de sauvegarde d'exemple dans « Téléchargements » pour le test de restauration.
 node qa/sauvegarde-exemple.ts /tmp/appli-minceur-sauvegarde-test.json
